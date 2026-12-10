@@ -1,5 +1,30 @@
 # TEST_REPORT
 
+## CI — GitHub Actions (Issue #1, branch `feature/ci-github-actions`)
+
+ไฟล์ `.github/workflows/ci.yml` รันทุกครั้งที่ push และเปิด Pull Request หรือสั่งรันเองได้ (workflow_dispatch) แบ่งเป็น 2 job ที่รันคู่กัน:
+
+| Job | สภาพแวดล้อม | ขั้นตอน |
+|---|---|---|
+| `web` | ubuntu-latest, Node 26 | `npm ci` → `npx tsc -b` → `npx vitest run` → `npx vite build` → `npx playwright install --with-deps chromium` → `npm run e2e` (ถ้าไม่ผ่านจะแนบ `web/test-results/` เป็น artifact เก็บไว้ 7 วัน) |
+| `engine` | ubuntu-latest, Python 3.15 | `pip install -e ".[test]"` → `python -m pytest -q` |
+
+**ผลรันในเครื่องบน branch นี้ (commit ฐาน `834cdec`, 2026-12-10)** ใช้คำสั่งเดียวกับ workflow:
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 138 / 138 (10 ไฟล์) |
+| `cd web; npx vite build` | ✅ (ยังมีคำเตือน chunk ใหญ่เหมือนเดิม) |
+| `cd web; npm run e2e` | ✅ 10 / 10 |
+| `cd engine; python -m pytest -q` | ✅ 113 / 113 |
+
+- รัน e2e ในเครื่องที่พอร์ต 5199 เพราะพอร์ต 5173 มี dev server ของงานอื่นเปิดอยู่ บน CI ใช้ `playwright.config.ts` ตามเดิม
+- ยังไม่ได้รัน `npm ci` จริงในเครื่อง ใช้ `node_modules` ที่มีอยู่แล้ว ผลของ `npm ci` และผลบน GitHub Actions ดูได้ที่แท็บ Actions ของ PR
+- workflow ไม่ได้แก้ไฟล์ใน `web/src`, `engine/civilverse_engine` หรือ `samples/`
+
+---
+
 ## Development Package 01.4 — Revit-style Modeling Workflows (รันจริง 2026-12-10)
 
 | ชุดทดสอบ | คำสั่ง | ผล |
