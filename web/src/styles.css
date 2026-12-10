@@ -59,7 +59,9 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .properties { border-left: 1px solid var(--line); padding-bottom: 12px; }
 .panel-title { font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 7px 10px; background: var(--panel2); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
 .center { display: grid; grid-template-rows: 1fr 150px; min-height: 0; min-width: 0; }
-.viewport { position: relative; min-height: 0; background: #f4f6f8; }
+/* isolation: drei <Html> labels use z-index up to ~16.7M; a stacking context keeps them inside the viewport,
+   below menus (z 20) and modals (z 50) */
+.viewport { position: relative; min-height: 0; background: #f4f6f8; isolation: isolate; }
 .viewport-canvas { position: absolute !important; inset: 0; }
 .loading { padding: 20px; color: var(--mut); }
 .vp-hint { position: absolute; left: 8px; bottom: 6px; background: rgba(255,255,255,.85); border: 1px solid var(--line); padding: 3px 8px; font-size: 12px; pointer-events: none; }
@@ -146,6 +148,8 @@ select.pedit { max-width: 100%; }
 .btn { padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; background: #fff; }
 .btn:hover:not(:disabled) { background: var(--hover); }
 .btn.pri { background: var(--acc); color: #fff; border-color: var(--acc); }
+/* keep white text readable on hover (the generic .btn:hover background is light) */
+.btn.pri:hover:not(:disabled) { background: var(--acc); filter: brightness(0.9); }
 .note { color: var(--mut); font-size: 12px; margin: 6px 0; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .tbl { border-collapse: collapse; width: 100%; font-size: 12px; }

@@ -23,6 +23,8 @@
 
 ### Fixed
 - Section Library อ่านขนาดหน้าตัดด้วยหน่วยระยะอาคาร ค่าเริ่มต้น 300 × 600 จึงกลายเป็น 300 ม. × 600 ม. เมื่อใช้หน่วย m
+- ป้ายกริด ป้ายชั้น และป้ายชิ้นส่วนในภาพ 3D ลอยทับหน้าต่าง modal และเมนู (`.viewport` ใช้ `isolation: isolate`)
+- ปุ่มหลักอ่านไม่ออกตอนเอาเมาส์ชี้ (ตัวอักษรขาวบนพื้นสีอ่อน)
 
 ## [0.1.2] — 2026-12-10 — Development Package 01.2 (Engineering Integrity)
 ตอบ Independent Re-review ของ 611ef71 รายละเอียดอยู่ใน `docs/handoff/FIX_RESPONSE_PACKAGE_01_2.md`

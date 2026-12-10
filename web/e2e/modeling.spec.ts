@@ -129,6 +129,23 @@ test('units per quantity kind: status bar button, presets, section sizes in thei
   await expect(page.getByTestId('status-units')).toContainText('MKS ไทย');
   await expect(dlg.getByLabel('unit structureLength')).toHaveValue('m');
   await expect(dlg.getByLabel('unit sectionLength')).toHaveValue('cm');
+  // 3D labels (drei <Html>) must stay under the modal: every label point is covered by the backdrop
+  const labelsOnTop = () => page.evaluate(() => {
+    const els = [...document.querySelectorAll<HTMLElement>('.grid-bubble, .member-label')];
+    // labels are pointer-events:none, which elementFromPoint skips; enable hit-testing for the check
+    for (const el of els) { el.style.pointerEvents = 'auto'; if (el.parentElement) el.parentElement.style.pointerEvents = 'auto'; }
+    const n = els.filter(el => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return false;
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !!top && (el === top || el.contains(top));
+    }).length;
+    for (const el of els) { el.style.pointerEvents = ''; if (el.parentElement) el.parentElement.style.pointerEvents = 'none'; }
+    return { n, total: els.length };
+  });
+  const cover = await labelsOnTop();
+  expect(cover.total).toBeGreaterThan(0);
+  expect(cover.n).toBe(0);
   await page.screenshot({ path: '../docs/screenshots/package01-3-units.png' });
   // a custom choice is shown as Custom and changes only display settings
   await dlg.getByLabel('unit sectionLength').selectOption('mm');

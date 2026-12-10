@@ -10,9 +10,10 @@
   - มีปุ่ม Units ที่ Status Bar
 - **แก้บั๊ก:** ขนาดหน้าตัดใน Section Library ถูกอ่านเป็นเมตร
 - ผลทดสอบ: tsc ✅, Vitest 127/127, Playwright 9/9, Pytest 113/113, build ✅
-- **ยังไม่ได้ทำ:**
-  - `describeSection()` ยังแสดงขนาดหน้าตัดเป็น mm เสมอ
-  - ป้ายกริดและป้ายชั้นแสดงทับหน้าต่าง modal (ปัญหาเดิม)
+- **แก้เพิ่ม (ปัญหาเดิม):**
+  - ป้ายกริด ป้ายชั้น และป้ายชิ้นส่วนของภาพ 3D (drei `<Html>`) ลอยทับหน้าต่าง modal และเมนู
+  - ปุ่มหลัก (`.btn.pri`) อ่านไม่ออกตอนเอาเมาส์ชี้
+- **ยังไม่ได้ทำ:** `describeSection()` ยังแสดงขนาดหน้าตัดเป็น mm เสมอ
 
 ## Package 01.2 — Engineering Integrity & Final Core Acceptance (รอ Independent Re-review)
 - Branch: `feature/package-01-2-engineering-integrity` แตกจาก `611ef71`

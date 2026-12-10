@@ -14,9 +14,12 @@
 | — TS ↔ Python contract | `python -m pytest tests/test_contract.py` | ✅ 64 / 64 (schema 47 กรณี + validation 17 กรณี) |
 
 - **บั๊กที่แก้และมี regression test:** ใน Section Library ขนาดหน้าตัดถูกอ่านด้วยหน่วยความยาวของอาคาร เมื่อใช้ชุดหน่วยเริ่มต้น (m) ค่าเริ่มต้น `300 × 600` จึงกลายเป็น 300 ม. × 600 ม. (`package01_3.test.ts` › BUG และ e2e › units per quantity kind)
+- **ป้ายภาพ 3D ทับหน้าต่าง (ปัญหาเดิม แก้แล้ว):**
+  - สาเหตุ: drei `<Html>` ตั้ง z-index สูงถึงประมาณ 16.7 ล้าน จึงอยู่เหนือ modal (z 50)
+  - แก้: ตั้ง `.viewport { isolation: isolate }` ให้ป้ายอยู่ภายในพื้นที่ภาพ 3D เท่านั้น
+  - e2e ตรวจว่าไม่มีป้ายใดอยู่บนสุดขณะเปิดหน้าต่าง: ก่อนแก้ 13 ป้าย ❌ หลังแก้ 0 ✅
 - **contract:** ไฟล์ v2 ที่ถูก migrate บันทึกผล `settings.units` ไว้ใน `schema-contract.json` และ Python ต้องได้ผลเหมือนกันทุก key
 - **ยังไม่ได้ทดสอบ:**
-  - ป้ายกริดและป้ายชั้นของภาพ 3D (drei `<Html>`) แสดงทับหน้าต่าง modal เห็นได้ใน `docs/screenshots/package01-3-units.png` เป็นปัญหาเดิม ไม่ได้เกิดจาก Package นี้ และยังไม่ได้แก้
   - ไม่ได้ทดสอบเปิดไฟล์ v2 ที่ผู้ใช้บันทึกไว้จริงนอกจากไฟล์ใน `samples/`
 
 ---
