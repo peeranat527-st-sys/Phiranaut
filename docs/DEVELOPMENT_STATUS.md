@@ -1,0 +1,75 @@
+# DEVELOPMENT_STATUS — Module 02 / Package 01
+
+อัปเดต: 2026-12-10
+
+## Completed Features
+- **Project management:**
+  - New, Open, Save, Save As, Import, Export
+  - Auto Save ลง localStorage และเตือนเมื่อมีงานยังไม่บันทึก
+  - ไฟล์ `.cvp.json` มี schema version และตรวจด้วย zod ฝั่ง web / Pydantic ฝั่ง engine
+- **Unit system:** ใช้หน่วยภายในเดียว (N, mm, MPa) มี preset 3 ชุด (SI kN-m, SI N-mm, MKS ไทย tf-m-ksc) และแปลงหน่วยเฉพาะตอนรับและแสดงค่า
+- **Coordinate system:** right-handed Z-up พร้อม transform layer ไปยัง three.js Y-up, local axes ของชิ้นส่วน และแสดงแกน global/local
+- **Grid:**
+  - สร้างแบบ uniform / variable / custom
+  - เพิ่ม ลบ แก้ชื่อหรือระยะ เปิดหรือปิดการแสดง
+  - วิเคราะห์ผลกระทบก่อนแก้ (ย้ายองค์อาคารตาม หรือยกเลิกการอ้างอิง)
+  - snap จุดตัด และแสดง label แบบวงกลม
+- **Story:** Add, Edit, Delete (มี cascade พร้อมเตือน), Duplicate, Activate, Show Active/All, ตรวจระดับและชื่อซ้ำ
+- **Node:**
+  - สร้างจากพิกัด, จุดตัดกริด, คลิกในภาพ หรือคำสั่งพิมพ์
+  - Edit, Move, Delete (เตือนเรื่องชิ้นส่วนที่ต่ออยู่)
+  - Merge duplicates และ snap กับจุดต่อเดิม ปรับ tolerance ได้
+- **Material library:** คอนกรีต, เหล็กเสริม, เหล็กรูปพรรณ เพิ่ม/แก้/คัดลอก/ลบได้ ค่าตัวอย่างระบุ Sample Data และป้องกันการลบวัสดุที่ถูกใช้อยู่
+- **Section library:**
+  - คำนวณคุณสมบัติหน้าตัดสี่เหลี่ยม จัตุรัส และวงกลมตัน
+  - หน้าตัดเหล็ก 7 แบบเก็บขนาดได้และแสดงสถานะ *Pending*
+- **Column / Beam:**
+  - สร้างจากจุดตัดกริด, พิกัด, ระหว่างสองจุดต่อ, คลิกในภาพ หรือสร้างอัตโนมัติทั้งชั้น
+  - Modify, Move, Copy (หลายชุด), Delete
+  - Rotation, End Offset, Length, Clear length, Volume
+- **3D Viewport:**
+  - Orbit, Pan, Zoom, Fit; มุม 3D/Top/Front/Side/Iso; Perspective หรือ Orthographic
+  - โหมด Solid, Wireframe, Analytical centerline
+  - เปิดหรือปิดการแสดงผลได้ทีละชนิด
+  - hover และ selection highlight, เลือกหลายชิ้น
+- **Properties panel:** อ่านค่าจริงจากโมเดลและแก้ไขได้ ทุกการแก้บันทึกใน undo history
+- **Validation engine:** มี 20+ รหัสตรวจ แบ่ง 3 ระดับ คลิกผลตรวจแล้วเลือกองค์อาคารที่เกี่ยวข้อง
+- **Undo/Redo:** 200 ขั้น
+- **Command panel:** log ทุกการทำงาน และพิมพ์คำสั่ง node / column / beam / select
+- **Demonstration model** (48 / 36 / 51) และไฟล์ `samples/demo-project.cvp.json`
+- **Legacy import:** นำเข้า JSON จาก Artifact "3D Frame วิเคราะห์โครงสร้าง" เดิมได้
+- **Engine (Python):** schema mirror, validation, model summary และ unit API (FastAPI)
+
+## Partially Completed Features
+- **Save / Open:** เลือกไฟล์จริงได้เฉพาะ Chrome และ Edge (File System Access API) เบราว์เซอร์อื่นจะดาวน์โหลดไฟล์แทน
+- **Auto Save:** เก็บในเบราว์เซอร์เท่านั้น ยังไม่เขียนลงดิสก์
+- **Grid dimension ใน 2D view:** มี label และ Top View แต่ยังไม่มีเส้นบอกระยะ (dimension line) ระหว่างกริด ดูระยะได้ในตาราง Grid dialog
+- **Mouse picking เพื่อสร้าง node:** ทำได้บนระนาบ Active Story เท่านั้น ยังวางจุดกลางอากาศด้วยเมาส์ไม่ได้
+- **Engine:** ยังไม่เชื่อมกับ web (web ทำงาน offline ได้)
+
+## Pending Features
+- Slab, Wall, Foundation (ปุ่มแสดง Coming Soon)
+- Load cases, combinations, boundary conditions, end releases (มี schema รอไว้แล้ว)
+- Structural solver (ย้ายจาก Artifact เดิมมาเป็น Python), Design, Drawing, Quantity, BOQ
+- สูตรคุณสมบัติหน้าตัดเหล็ก
+- ยืนยันค่าวัสดุตามมาตรฐาน มยผ., วสท. และ มอก. (รอเอกสารมาตรฐาน)
+
+## Known Bugs
+1. ใน dev mode มี console error *"Attempted to synchronously unmount a root while React was already rendering"* จาก drei `<Html>` (label กริดและระดับชั้น) ภายใต้ React 19 StrictMode ไม่กระทบการทำงาน แต่ต้องแก้ เช่น เปลี่ยน label เป็น sprite หรือ troika text
+2. Vite build เตือน chunk 3D ขนาด 957 kB (ยังไม่ได้แยก three.js เป็น chunk ย่อย)
+3. คานแสดงโดยให้กึ่งกลางหน้าตัดอยู่ที่แนว node (ยังไม่มี cardinal point หรือ insertion point) ทำให้ภาพคานกับเสาซ้อนกันที่จุดต่อ
+4. ป้าย label กริดซ้อนกันในบางมุมกล้องเมื่อโมเดลมีขนาดเล็ก
+
+## Technical Limitations
+- render ทีละชิ้นส่วน (1 draw call ต่อชิ้น) เพียงพอระดับหลายพันชิ้น ถ้ามากกว่านั้นต้องใช้ instancing ตามหน้าตัด
+- Validation รันทั้งโมเดลทุกครั้งที่แก้ (O(n) ด้วย spatial hash) ถ้าโมเดลใหญ่มากควรทำแบบ incremental
+- ระบบพิกัดมีแค่ Global ยังไม่มี user coordinate system
+- Python 3.15 และ TypeScript 7 เป็นรุ่นใหม่มาก ถ้าเครื่องอื่นใช้รุ่นต่ำกว่าควรตรวจ compatibility
+
+## Next Development Tasks (เสนอสำหรับ Package 02)
+1. Boundary conditions และ end releases (UI + schema ที่มีอยู่)
+2. Load cases, combinations และ nodal/member loads
+3. ย้าย direct-stiffness solver จาก Artifact เดิมมาเป็น `engine/` (NumPy/SciPy sparse) พร้อม verification test กับตัวอย่างตำราหรือ SAP2000
+4. เชื่อม web กับ engine (POST โมเดล → ผลวิเคราะห์) และแสดงไดอะแกรม M/V/N
+5. Slab objects และการถ่ายน้ำหนักลงคาน
+6. แก้ Known Bugs ข้อ 1–3

@@ -1,0 +1,62 @@
+# TEST_REPORT — Development Package 01
+
+วันที่รัน: 2026-12-10 · เครื่อง: Windows 11, Node 26.13.0, Python 3.15.0
+รายงานนี้เป็นผลจากการรันจริงทั้งหมด
+
+## สรุป
+
+| ชุดทดสอบ | คำสั่ง | ผล |
+|---|---|---|
+| TypeScript typecheck | `cd web; npx tsc -b` | ✅ ไม่มี error |
+| Unit + integration (Vitest 5.1.2) | `cd web; npm test` | ✅ 44 / 44 ผ่าน (5 ไฟล์) |
+| UI end-to-end (Playwright 1.65.2, Chromium) | `cd web; npm run e2e` | ✅ 6 / 6 ผ่าน |
+| Engine (Pytest 9.2.0) | `cd engine; .venv\Scripts\python -m pytest -q` | ✅ 7 / 7 ผ่าน |
+| Production build | `cd web; npx vite build` | ✅ build สำเร็จ (มีคำเตือน chunk 957 kB — ดู Known Bugs) |
+
+## รายละเอียดตามหัวข้อที่สเปกกำหนด
+
+| หัวข้อ | ทดสอบที่ | ครอบคลุม |
+|---|---|---|
+| Project Creation | `model.test.ts › project creation` | ค่าเริ่มต้น, metadata, schemaVersion, รูปแบบ ID |
+| Project Serialization | `model.test.ts › serialization`, `sample.test.ts`, `test_engine.py` | round-trip ไม่สูญข้อมูล (TS และ Python), ปฏิเสธ JSON เสีย / schema ผิด / ไฟล์รุ่นใหม่กว่า |
+| Unit Conversion | `units.test.ts`, `test_units_*` | ทุก dimension, round-trip ทุกหน่วย, แยก kg↔kgf และ tonne↔tf (ทั้ง type-level และ runtime), ksc, tf·m |
+| Coordinate Transformation | `transform.test.ts` | eng↔render round-trip, handedness, local axes ของคาน/เสา/ชิ้นเอียง + rotation |
+| Grid Generation | `model.test.ts › grid` | spacing → coords, label A.. / 1.., กริดซ้ำ, rename, impact + move/detach, delete |
+| Story Generation | `model.test.ts › stories` | ความสูงชั้น, ระดับ/ชื่อซ้ำ, ป้องกันการลบ/ย้าย, cascade, duplicate |
+| Node Creation | `model.test.ts › nodes` | snap ใน tolerance, merge duplicates + ลบชิ้นส่วนยาวศูนย์, ป้องกันลบจุดที่มีชิ้นส่วน, ย้ายทับจุดอื่น |
+| Material Validation | `model.test.ts › materials and sections` | ค่าผิด, ป้องกันลบวัสดุที่ใช้อยู่ |
+| Section Properties | เดียวกัน | A, Iy, Iz, Sy ของสี่เหลี่ยม; J จัตุรัส ≈ 0.1406a⁴; วงกลม J = 2I; ขนาดผิด; H-section = pending |
+| Column / Beam Generation | `model.test.ts › columns and beams` | จำนวนในโมเดลตัวอย่าง, ความยาว, ปริมาตร, ห้ามยาวศูนย์/ซ้ำ, สร้างจากจุดตัดกริด, copy/move/delete |
+| Object Selection | `store.test.ts`, e2e `select a member…`, `validation result…` | เลือกเดี่ยว/หลายชิ้น, คลิกใน viewport จริง, คลิก validation แล้วเลือกองค์อาคาร |
+| Property Editing | `store.test.ts`, e2e | เปลี่ยน section ผ่าน Properties panel, ค่าผิดไม่เปลี่ยนโมเดล, object อื่นคง identity |
+| Undo/Redo | `store.test.ts`, e2e (Ctrl+Z) | undo/redo คืน object เดิมทุกประการ |
+| Save and Reopen | `serialization`, `sample.test.ts`, `test_sample_file_parses_and_round_trips` | serialize → parse ได้โมเดลเท่าเดิม (deep equal) ทั้ง TS และ Python |
+| Validation | `model.test.ts › validation`, `test_validation_detects_errors` | duplicate id/node/member, zero length, missing ref, invalid section, unknown units, disconnected |
+| Modeling tool ใน 3D | e2e `modelling tool…` | คลิกบน work plane 2 ครั้ง → เกิดคาน 1 ชิ้น |
+| Command input | e2e `command line…` | node / beam ซ้ำ (ถูกปฏิเสธ) / column หลังเปลี่ยน Active Story |
+| Coming Soon | e2e `coming-soon menus…` | Run Analysis ถูก disable และมีป้าย Coming Soon |
+
+## Acceptance Criteria
+
+| # | เกณฑ์ | ผล | หลักฐาน |
+|---|---|---|---|
+| 1 | เปิดโปรแกรมได้โดยไม่มี Critical Error | ✅ | e2e test 1 (มี console warning จาก drei `<Html>` — ดู Known Bugs) |
+| 2 | สร้าง Project ใหม่ได้ | ✅ | unit test; UI ผ่าน File › New (ตรวจด้วยมือ) |
+| 3 | สร้าง Grid และ Story ตามค่าที่กำหนดได้ | ✅ | unit tests |
+| 4 | สร้าง Node ตามพิกัดจริง | ✅ | unit + e2e command `node 2 2.5` |
+| 5 | สร้างเสาและคานเชื่อมระหว่าง Node | ✅ | unit + e2e |
+| 6 | แสดงหน้าตัดและความยาวตามข้อมูลจริง | ✅ | Properties panel แสดง 250 × 500 mm, 4.000 m (screenshot) |
+| 7 | หมุน ซูม เลือกองค์อาคาร | ✅ | e2e selection; หมุน/ซูมตรวจด้วยมือใน Browser pane |
+| 8 | แก้ Property แล้วโมเดลเปลี่ยนตาม | ✅ | e2e section change |
+| 9 | Save และ Open โดยข้อมูลไม่สูญหาย | ✅ (ระดับข้อมูล) | round-trip tests · ⚠ ยังไม่ได้ทดสอบ dialog บันทึกไฟล์ของเบราว์เซอร์แบบอัตโนมัติ |
+| 10 | โมเดลตัวอย่าง 48 / 36 / 51 | ✅ | unit + e2e + pytest |
+| 11 | ตรวจจับข้อมูลผิดพลาดได้ | ✅ | validation tests |
+| 12 | รายงานผลตามจริง | ✅ | เอกสารนี้ |
+
+## สิ่งที่ยังไม่ได้ทดสอบอัตโนมัติ
+- กล่องบันทึกและเปิดไฟล์ของระบบ (File System Access API) และการดาวน์โหลดไฟล์
+- การกู้คืน Auto Save หลังปิดเบราว์เซอร์
+- Grid impact dialog (`window.confirm`) ผ่าน UI ทดสอบแล้วแค่ระดับ core
+- ประสิทธิภาพกับโมเดลขนาดใหญ่ (> 5,000 ชิ้นส่วน)
+
+![Package 01 screenshot](screenshots/package01-demo.png)

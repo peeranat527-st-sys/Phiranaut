@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Read-only access to the app store exposed in main.tsx. */
+const state = (page: Page, expr: string) =>
+  page.evaluate(e => {
+    const s = (window as unknown as { __civilverse: { getState: () => unknown } }).__civilverse.getState();
+    return new Function('s', `return (${e});`)(s);
+  }, expr);
+
+test.beforeEach(async ({ page }) => {
+  page.on('dialog', d => d.dismiss()); // no autosave restore prompt
+  await page.goto('/');
+  await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('opens with the demonstration model and correct counts', async ({ page }) => {
+  await expect(page.getByText('DEMONSTRATION MODEL — NOT FOR CONSTRUCTION').first()).toBeVisible();
+  await expect(page.locator('.statusbar')).toContainText('Nodes 48 · Columns 36 · Beams 51');
+  expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);
+  await page.getByRole('button', { name: /^▸ Beams/ }).click();
+  await page.getByRole('button', { name: 'B-020', exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: '../docs/screenshots/package01-demo.png' });
+});
+
+test('coming-soon menus are disabled and labelled', async ({ page }) => {
+  await page.getByRole('button', { name: 'Analyze' }).click();
+  const run = page.getByRole('menuitem', { name: /Run Analysis/ });
+  await expect(run).toBeDisabled();
+  await expect(run).toContainText('Coming Soon');
+});
+
+test('select a member in the 3D viewport and edit its section', async ({ page }) => {
+  // pick by clicking the viewport centre repeatedly until a member is hit
+  const box = (await page.locator('canvas').boundingBox())!;
+  let picked: unknown = null;
+  for (const [fx, fy] of [[0.5, 0.5], [0.45, 0.55], [0.55, 0.45], [0.5, 0.6], [0.4, 0.5]]) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    picked = await state(page, 's.selection[0] ?? null');
+    if (picked) break;
+  }
+  expect(picked).not.toBeNull();
+  await expect(page.locator('.properties h3')).toBeVisible();
+  // select a beam through the explorer, then change its section in the properties panel
+  await page.getByRole('button', { name: /^▸ Beams/ }).click();
+  await page.getByRole('button', { name: 'B-001', exact: true }).click();
+  await expect(page.locator('.properties h3')).toHaveText('BEAM B-001');
+  await page.locator('.properties select').first().selectOption('SEC-C400');
+  expect(await state(page, 's.project.members.find(m => m.id === "B-001").sectionId')).toBe('SEC-C400');
+  await page.keyboard.press('Control+z');
+  expect(await state(page, 's.project.members.find(m => m.id === "B-001").sectionId')).toBe('SEC-B250');
+});
+
+test('command line creates a node, a column and a beam', async ({ page }) => {
+  const cmd = page.getByLabel('Command input');
+  await cmd.fill('node 2 2.5');
+  await cmd.press('Enter');
+  expect(await state(page, 's.project.nodes.length')).toBe(49);
+  await cmd.fill('beam A 1 A 2');
+  await cmd.press('Enter'); // already exists → error, model unchanged
+  expect(await state(page, 's.project.members.length')).toBe(87);
+  await page.getByRole('button', { name: /Floor 3/ }).first().click();
+  await page.locator('.story-row').filter({ hasText: 'Floor 3' }).locator('.mini').click();
+  await cmd.fill('column 2 2.5');
+  await cmd.press('Enter');
+  expect(await state(page, 's.project.members.filter(m => m.type === "column").length')).toBe(37);
+});
+
+test('modelling tool: click the work plane to draw a beam', async ({ page }) => {
+  await page.locator('.ribbon button[title="Top View"]').click();
+  await page.locator('.ribbon button[title="Beam"]').click();
+  const box = (await page.locator('canvas').boundingBox())!;
+  const before = (await state(page, 's.project.members.length')) as number;
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.7);
+  const after = (await state(page, 's.project.members.length')) as number;
+  expect(after).toBe(before + 1);
+});
+
+test('validation result selects the related object', async ({ page }) => {
+  await page.locator('.statusbar .linkish').click();
+  await expect(page.getByRole('dialog', { name: 'Validation Results' })).toBeVisible();
+  await page.locator('.vitem').first().click();
+  expect(((await state(page, 's.selection.length')) as number) > 0).toBe(true);
+});

@@ -1,0 +1,78 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { clearAutosave, loadFromText, readAutosave, writeAutosave } from './io/fileio';
+import { useApp } from './store/store';
+import { runAction } from './ui/actions';
+import { CommandPanel, MenuBar, Ribbon, StatusBar, TitleBar } from './ui/Chrome';
+import Dialogs from './ui/Dialogs';
+import Explorer from './ui/Explorer';
+import Properties from './ui/Properties';
+
+const Viewport = lazy(() => import('./render/Viewport'));
+
+const AUTOSAVE_MS = 30_000;
+
+export default function App() {
+  // keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('input, textarea, select')) return;
+      const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+      const map: Record<string, string> = ctrl
+        ? { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', s: e.shiftKey ? 'saveAs' : 'save', o: 'open', n: 'new' }
+        : { delete: 'delete', f: 'fit' };
+      if (!ctrl && k === 'escape') { useApp.getState().setTool('select'); useApp.getState().openDialog(null); return; }
+      const id = map[k];
+      if (id) { e.preventDefault(); runAction(id); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // unsaved-changes warning + periodic autosave (browser storage)
+  useEffect(() => {
+    const before = (e: BeforeUnloadEvent) => { if (useApp.getState().dirty) { writeAutosave(); e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', before);
+    const t = setInterval(() => { if (useApp.getState().dirty) { writeAutosave(); } }, AUTOSAVE_MS);
+    const saved = readAutosave();
+    if (saved && window.confirm(`พบงานที่บันทึกอัตโนมัติเมื่อ ${new Date(saved.at).toLocaleString()} ต้องการกู้คืนหรือไม่?`)) {
+      loadFromText(saved.text, saved.fileName);
+      useApp.setState({ dirty: true });
+    } else if (saved) clearAutosave();
+    return () => { window.removeEventListener('beforeunload', before); clearInterval(t); };
+  }, []);
+
+  return (
+    <div className="app">
+      <TitleBar />
+      <MenuBar />
+      <Ribbon />
+      <div className="main">
+        <Explorer />
+        <div className="center">
+          <div className="viewport">
+            <Suspense fallback={<div className="loading">กำลังโหลด 3D Viewport…</div>}><Viewport /></Suspense>
+            <ViewportOverlay />
+          </div>
+          <CommandPanel />
+        </div>
+        <Properties />
+      </div>
+      <StatusBar />
+      <Dialogs />
+    </div>
+  );
+}
+
+function ViewportOverlay() {
+  const tool = useApp(s => s.tool);
+  const pending = useApp(s => s.pendingNode);
+  const active = useApp(s => s.project.stories.find(q => q.id === s.project.view.activeStoryId));
+  const hint: Record<string, string> = {
+    select: 'คลิกเพื่อเลือก · Shift/Ctrl+คลิก เลือกหลายชิ้น · ลากเพื่อหมุน · คลิกขวาลากเพื่อเลื่อน · ล้อเมาส์ซูม',
+    node: `คลิกบนระดับ ${active?.name ?? '—'} เพื่อสร้างจุดต่อ (snap จุดตัดกริด / จุดต่อเดิม)`,
+    column: `คลิกจุดตัดกริดหรือจุดต่อ เพื่อสร้างเสาจากชั้นล่างถึง ${active?.name ?? '—'}`,
+    beam: pending ? `คลิกจุดปลายคาน (ต่อจาก ${pending}) · Esc เพื่อจบ` : `คลิกจุดเริ่มคานบนระดับ ${active?.name ?? '—'}`,
+  };
+  return <div className="vp-hint">{hint[tool]}</div>;
+}

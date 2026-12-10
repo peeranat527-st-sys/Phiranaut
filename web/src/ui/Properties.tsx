@@ -1,0 +1,281 @@
+/** Properties panel: always reads the engineering model; edits go through store.apply(). */
+import { useEffect, useState, type ReactNode } from 'react';
+import { computeSectionProps, describeSection, SHAPE_INFO } from '../core/library/sections';
+import { updateMaterial } from '../core/library/materials';
+import { updateSection } from '../core/library/sections';
+import { gridImpact, updateGridLine } from '../core/model/grid';
+import { memberAxes, memberClearLength, memberLength, memberVolume, updateMembers } from '../core/model/members';
+import { connectedMembers, updateNode } from '../core/model/nodes';
+import { indexById } from '../core/model/project';
+import type { Material, Member, Project } from '../core/model/schema';
+import { storyHeight, storyImpact, updateStory } from '../core/model/story';
+import type { Dimension, UnitOf } from '../core/units/units';
+import { useApp } from '../store/store';
+import { fmt, fromInput, toInput, useDu } from './format';
+
+const Row = ({ k, children }: { k: string; children: ReactNode }) => <div className="prow"><span className="pk">{k}</span><span className="pv">{children}</span></div>;
+
+/** Text input that commits on Enter / blur and resets when the source value changes. */
+function Edit({ value, onCommit, width }: { value: string; onCommit: (v: string) => void; width?: number }) {
+  const [t, setT] = useState(value);
+  useEffect(() => setT(value), [value]);
+  return (
+    <input className="pedit" style={width ? { width } : undefined} value={t} onChange={e => setT(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { setT(value); } }}
+      onBlur={() => { if (t !== value) onCommit(t); }} />
+  );
+}
+
+function QEdit<D extends Dimension>({ dim, value, onCommit }: { dim: D; value: number; onCommit: (canonical: number) => void }) {
+  const u = useDu(dim) as UnitOf<D>;
+  const st = useApp.getState();
+  return <><Edit value={toInput(dim, value, u)} onCommit={t => { const v = fromInput(dim, t, u); if (v === null) st.message('error', `"${t}" ไม่ใช่ตัวเลข`); else onCommit(v); }} /> <span className="unit">{u}</span></>;
+}
+
+export default function Properties() {
+  const p = useApp(s => s.project);
+  const sel = useApp(s => s.selection);
+  const issues = useApp(s => s.issues);
+  let body: ReactNode = <p className="hint">เลือกองค์อาคารในภาพ 3D หรือใน Project Explorer<br />Shift/Ctrl + คลิก เพื่อเลือกหลายชิ้น</p>;
+  if (sel.length === 1) {
+    const r = sel[0];
+    body = r.kind === 'member' ? <MemberProps p={p} id={r.id} />
+      : r.kind === 'node' ? <NodeProps p={p} id={r.id} />
+      : r.kind === 'grid' ? <GridProps p={p} id={r.id} />
+      : r.kind === 'story' ? <StoryProps p={p} id={r.id} />
+      : r.kind === 'material' ? <MaterialProps p={p} id={r.id} />
+      : r.kind === 'section' ? <SectionProps p={p} id={r.id} />
+      : <ProjectProps p={p} />;
+  } else if (sel.length > 1) {
+    const mids = sel.filter(r => r.kind === 'member').map(r => r.id);
+    body = <MultiProps p={p} ids={mids} others={sel.length - mids.length} />;
+  }
+  const related = issues.filter(i => i.refs.some(r => sel.some(s => s.kind === r.kind && s.id === r.id)));
+  return (
+    <div className="properties">
+      <div className="panel-title">Properties</div>
+      {body}
+      {related.length > 0 && (
+        <div className="pissues">
+          <div className="psub">Validation</div>
+          {related.map(i => <div key={i.key} className={'msg ' + (i.severity === 'error' ? 'error' : i.severity === 'warning' ? 'warning' : 'info')}>{i.message}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SectionSelect({ p, value, onChange }: { p: Project; value: string; onChange: (id: string) => void }) {
+  return <select className="pedit" value={value} onChange={e => onChange(e.target.value)}>{!p.sections.some(s => s.id === value) && <option value={value}>{value} (ไม่พบ)</option>}{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {describeSection(s)}</option>)}</select>;
+}
+function MaterialSelect({ p, value, onChange }: { p: Project; value: string; onChange: (id: string) => void }) {
+  return <select className="pedit" value={value} onChange={e => onChange(e.target.value)}>{!p.materials.some(s => s.id === value) && <option value={value}>{value} (ไม่พบ)</option>}{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
+}
+
+function MemberProps({ p, id }: { p: Project; id: string }) {
+  const m = p.members.find(q => q.id === id);
+  const apply = useApp(s => s.apply);
+  if (!m) return <p className="hint">ไม่พบ {id}</p>;
+  const nodes = indexById(p.nodes);
+  const sec = p.sections.find(s => s.id === m.sectionId);
+  const mat = p.materials.find(q => q.id === m.materialId);
+  const ax = memberAxes(p, m, nodes);
+  const story = (sid: string | null) => p.stories.find(s => s.id === sid)?.name ?? '—';
+  const vec = (v: number[]) => `(${v.map(x => (Math.abs(x) < 1e-9 ? 0 : x).toFixed(3)).join(', ')})`;
+  const upd = (label: string, patch: Partial<Member>) => apply(`${label} ${m.id}`, q => updateMembers(q, [m.id], patch as never));
+  const vol = memberVolume(p, m, nodes);
+  return (
+    <>
+      <h3>{m.type === 'column' ? 'COLUMN' : 'BEAM'} {m.id}</h3>
+      <Row k="Member ID">{m.id}</Row>
+      <Row k="Type">{m.type === 'column' ? 'Column' : 'Beam'}{mat?.kind === 'concrete' ? ' (Reinforced Concrete)' : mat?.kind === 'steel' ? ' (Steel)' : ''}</Row>
+      <Row k="Start Node">{m.startNode}</Row>
+      <Row k="End Node">{m.endNode}</Row>
+      {m.type === 'column' ? <><Row k="Base Story">{story(m.baseStoryId)}</Row><Row k="Top Story">{story(m.topStoryId)}</Row></> : <Row k="Story">{story(m.storyId)}</Row>}
+      <Row k="Section"><SectionSelect p={p} value={m.sectionId} onChange={v => upd('เปลี่ยนหน้าตัด', { sectionId: v })} /></Row>
+      <Row k="Section size">{sec ? describeSection(sec) : '—'}</Row>
+      <Row k="Material"><MaterialSelect p={p} value={m.materialId} onChange={v => upd('เปลี่ยนวัสดุ', { materialId: v })} /></Row>
+      <Row k="Length">{fmt('length', memberLength(p, m, nodes))}</Row>
+      <Row k="Clear length">{fmt('length', memberClearLength(p, m, nodes))}</Row>
+      <Row k="Rotation"><QEdit dim="angle" value={m.rotation} onCommit={v => upd('หมุน', { rotation: v })} /></Row>
+      <Row k="Offset start"><QEdit dim="length" value={m.offsets.start} onCommit={v => upd('offset', { offsets: { ...m.offsets, start: v } })} /></Row>
+      <Row k="Offset end"><QEdit dim="length" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
+      <Row k="Volume">{Number.isFinite(vol) ? fmt('volume', vol) : 'Pending (section props)'}</Row>
+      <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
+      {ax && <><div className="psub">Local axes (global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
+    </>
+  );
+}
+
+function MultiProps({ p, ids, others }: { p: Project; ids: string[]; others: number }) {
+  const apply = useApp(s => s.apply);
+  const ms = p.members.filter(m => ids.includes(m.id));
+  const same = <K extends keyof Member>(k: K) => (ms.every(m => m[k] === ms[0]?.[k]) ? (ms[0]?.[k] as string) : '');
+  return (
+    <>
+      <h3>เลือก {ids.length} ชิ้นส่วน{others ? ` + อื่น ๆ ${others}` : ''}</h3>
+      <Row k="Columns / Beams">{ms.filter(m => m.type === 'column').length} / {ms.filter(m => m.type === 'beam').length}</Row>
+      {ms.length > 0 && <>
+        <Row k="Section"><select className="pedit" value={same('sectionId')} onChange={e => e.target.value && apply(`เปลี่ยนหน้าตัด ${ids.length} ชิ้น`, q => updateMembers(q, ids, { sectionId: e.target.value }))}><option value="">— หลายค่า —</option>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>
+        <Row k="Material"><select className="pedit" value={same('materialId')} onChange={e => e.target.value && apply(`เปลี่ยนวัสดุ ${ids.length} ชิ้น`, q => updateMembers(q, ids, { materialId: e.target.value }))}><option value="">— หลายค่า —</option>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Row>
+        <Row k="Rotation"><QEdit dim="angle" value={ms.every(m => m.rotation === ms[0].rotation) ? ms[0].rotation : NaN} onCommit={v => apply(`หมุน ${ids.length} ชิ้น`, q => updateMembers(q, ids, { rotation: v }))} /></Row>
+        <Row k="Total length">{fmt('length', ms.reduce((a, m) => a + memberLength(p, m), 0))}</Row>
+      </>}
+    </>
+  );
+}
+
+function NodeProps({ p, id }: { p: Project; id: string }) {
+  const n = p.nodes.find(q => q.id === id);
+  const apply = useApp(s => s.apply);
+  if (!n) return <p className="hint">ไม่พบ {id}</p>;
+  const gl = (ax: 'x' | 'y') => p.grids[ax].find(g => g.id === n.grid[ax])?.label ?? '—';
+  const up = (patch: { x?: number; y?: number; z?: number }) => apply(`ย้ายจุดต่อ ${id}`, q => updateNode(q, id, patch));
+  const cm = connectedMembers(p, id);
+  return (
+    <>
+      <h3>NODE {n.id}</h3>
+      <Row k="Node ID">{n.id}</Row>
+      <Row k="X"><QEdit dim="length" value={n.x} onCommit={v => up({ x: v })} /></Row>
+      <Row k="Y"><QEdit dim="length" value={n.y} onCommit={v => up({ y: v })} /></Row>
+      <Row k="Z"><QEdit dim="length" value={n.z} onCommit={v => up({ z: v })} /></Row>
+      <Row k="Coordinate system">Global (right-handed, Z up)</Row>
+      <Row k="Story">{p.stories.find(s => s.id === n.storyId)?.name ?? '—'}</Row>
+      <Row k="Grid">{gl('x')} / {gl('y')}</Row>
+      <Row k="Restraint">{n.restraintId ?? 'none'} <small>(Package 02)</small></Row>
+      <Row k="Connected members">{cm.length ? cm.join(', ') : 'none'}</Row>
+      {Object.keys(n.metadata).length > 0 && <Row k="Metadata"><code>{JSON.stringify(n.metadata)}</code></Row>}
+    </>
+  );
+}
+
+function GridProps({ p, id }: { p: Project; id: string }) {
+  const apply = useApp(s => s.apply);
+  const axis = p.grids.x.some(g => g.id === id) ? 'x' : 'y';
+  const g = p.grids[axis].find(q => q.id === id);
+  if (!g) return <p className="hint">ไม่พบกริด</p>;
+  const imp = gridImpact(p, id);
+  return (
+    <>
+      <h3>GRID {g.label}</h3>
+      <Row k="Axis">{axis === 'x' ? 'X (เส้นคงที่ X)' : 'Y (เส้นคงที่ Y)'}</Row>
+      <Row k="Label"><Edit value={g.label} onCommit={v => apply('เปลี่ยนชื่อกริด', q => updateGridLine(q, id, { label: v }))} /></Row>
+      <Row k="Coordinate"><QEdit dim="length" value={g.coord} onCommit={v => editGridCoord(id, v)} /></Row>
+      <Row k="Referenced by">{imp.nodeIds.length} จุดต่อ, {imp.memberIds.length} ชิ้นส่วน</Row>
+    </>
+  );
+}
+
+/** Grid coordinate edit with impact confirmation. */
+export function editGridCoord(id: string, coord: number) {
+  const st = useApp.getState();
+  const imp = gridImpact(st.project, id);
+  let mode: 'move-objects' | 'detach-objects' | undefined;
+  if (imp.nodeIds.length) {
+    const yes = window.confirm(`กริดนี้มีจุดต่ออ้างอิง ${imp.nodeIds.length} จุด และชิ้นส่วนที่ได้รับผล ${imp.memberIds.length} ชิ้น\n\nOK = ย้ายองค์อาคารตามกริด\nCancel = ไม่ย้าย (ถามต่อ)`);
+    if (yes) mode = 'move-objects';
+    else if (window.confirm('ให้องค์อาคารอยู่ที่เดิมและยกเลิกการอ้างอิงกริดนี้หรือไม่?\n(Cancel = ยกเลิกการแก้ไขกริด)')) mode = 'detach-objects';
+    else return;
+  }
+  if (st.apply('แก้ระยะกริด', q => updateGridLine(q, id, { coord }, mode)) && imp.nodeIds.length) {
+    st.message('warning', mode === 'move-objects' ? `ย้ายจุดต่อ ${imp.nodeIds.length} จุดตามกริด` : `ยกเลิกการอ้างอิงกริดของจุดต่อ ${imp.nodeIds.length} จุด`);
+  }
+}
+
+function StoryProps({ p, id }: { p: Project; id: string }) {
+  const apply = useApp(s => s.apply);
+  const setView = useApp(s => s.setView);
+  const s = p.stories.find(q => q.id === id);
+  if (!s) return <p className="hint">ไม่พบชั้น</p>;
+  const h = storyHeight(p, id);
+  const imp = storyImpact(p, id);
+  const editElev = (v: number) => {
+    if (imp.nodeIds.length && !window.confirm(`ชั้นนี้มีจุดต่อ ${imp.nodeIds.length} จุด และชิ้นส่วน ${imp.memberIds.length} ชิ้น จะย้ายตามระดับใหม่ ยืนยัน?`)) return;
+    apply('แก้ระดับชั้น', q => updateStory(q, id, { elevation: v }, true));
+  };
+  return (
+    <>
+      <h3>STORY {s.name}</h3>
+      <Row k="Story ID">{s.id}</Row>
+      <Row k="Name"><Edit value={s.name} onCommit={v => apply('เปลี่ยนชื่อชั้น', q => updateStory(q, id, { name: v }))} /></Row>
+      <Row k="Elevation"><QEdit dim="length" value={s.elevation} onCommit={editElev} /></Row>
+      <Row k="Story height">{h === null ? '— (ชั้นบนสุด)' : fmt('length', h)}</Row>
+      <Row k="Description"><Edit value={s.description} onCommit={v => apply('คำอธิบายชั้น', q => updateStory(q, id, { description: v }))} /></Row>
+      <Row k="Visible"><input type="checkbox" checked={s.visible} onChange={e => apply('แสดง/ซ่อนชั้น', q => updateStory(q, id, { visible: e.target.checked }))} /></Row>
+      <Row k="Objects">{imp.nodeIds.length} จุดต่อ, {imp.memberIds.length} ชิ้นส่วน</Row>
+      <Row k=""><button className="btn" disabled={p.view.activeStoryId === id} onClick={() => setView({ activeStoryId: id })}>Activate Story</button></Row>
+    </>
+  );
+}
+
+function MaterialProps({ p, id }: { p: Project; id: string }) {
+  const apply = useApp(s => s.apply);
+  const m = p.materials.find(q => q.id === id);
+  if (!m) return <p className="hint">ไม่พบวัสดุ</p>;
+  const up = (patch: Partial<Material>) => apply('แก้วัสดุ', q => updateMaterial(q, id, patch));
+  const S = (k: 'fc' | 'E' | 'fy' | 'fu', label: string) => <Row k={label}><QEdit dim="stress" value={(m as unknown as Record<string, number>)[k]} onCommit={v => up({ [k]: v } as never)} /></Row>;
+  return (
+    <>
+      <h3>MATERIAL {m.id}</h3>
+      {m.sample && <div className="sample-note">SAMPLE DATA — ใช้ทดสอบซอฟต์แวร์เท่านั้น ยังไม่ได้ตรวจสอบกับมาตรฐาน</div>}
+      <Row k="Kind">{m.kind === 'concrete' ? 'Concrete' : m.kind === 'rebar' ? 'Reinforcing Steel' : 'Structural Steel'}</Row>
+      <Row k="Name"><Edit value={m.name} onCommit={v => up({ name: v })} /></Row>
+      {m.kind !== 'concrete' && <Row k="Grade"><Edit value={m.grade} onCommit={v => up({ grade: v } as never)} /></Row>}
+      {m.kind === 'concrete' ? S('fc', "fc′") : <>{S('fy', 'fy')}{S('fu', 'fu')}</>}
+      {S('E', 'E')}
+      {m.kind !== 'rebar' && <Row k="Poisson ν"><Edit value={String(m.poisson)} onCommit={v => up({ poisson: Number(v) } as never)} /></Row>}
+      <Row k="Density"><QEdit dim="density" value={m.density} onCommit={v => up({ density: v })} /></Row>
+      {m.kind === 'concrete' && <Row k="Thermal α (1/°C)"><Edit value={String(m.thermal)} onCommit={v => up({ thermal: Number(v) } as never)} /></Row>}
+      <Row k="Source"><Edit value={m.source} onCommit={v => up({ source: v, sample: m.sample && v === m.source })} /></Row>
+    </>
+  );
+}
+
+function SectionProps({ p, id }: { p: Project; id: string }) {
+  const apply = useApp(s => s.apply);
+  const s = p.sections.find(q => q.id === id);
+  if (!s) return <p className="hint">ไม่พบหน้าตัด</p>;
+  const r = computeSectionProps(s);
+  const used = p.members.filter(m => m.sectionId === id).length;
+  return (
+    <>
+      <h3>SECTION {s.name}</h3>
+      <Row k="Section ID">{s.id}</Row>
+      <Row k="Name"><Edit value={s.name} onCommit={v => apply('เปลี่ยนชื่อหน้าตัด', q => updateSection(q, id, { name: v }))} /></Row>
+      <Row k="Shape">{SHAPE_INFO[s.shape].label}</Row>
+      {SHAPE_INFO[s.shape].dims.map(k => <Row key={k} k={k}><QEdit dim="length" value={s.dims[k]} onCommit={v => apply('แก้ขนาดหน้าตัด', q => updateSection(q, id, { dims: { [k]: v } }))} /></Row>)}
+      <Row k="Material"><MaterialSelect p={p} value={s.materialId} onChange={v => apply('วัสดุหน้าตัด', q => updateSection(q, id, { materialId: v }))} /></Row>
+      <Row k="Used by">{used} ชิ้นส่วน</Row>
+      <div className="psub">Computed properties</div>
+      {r.status === 'ok' ? <>
+        <Row k="A">{fmt('area', r.props.A)}</Row>
+        <Row k="Centroid (y, z)">{fmt('length', r.props.cy)}, {fmt('length', r.props.cz)}</Row>
+        <Row k="Iy (about local 2)">{(r.props.Iy / 1e6).toFixed(2)} ×10⁶ mm⁴</Row>
+        <Row k="Iz (about local 3)">{(r.props.Iz / 1e6).toFixed(2)} ×10⁶ mm⁴</Row>
+        <Row k="Sy">{(r.props.Sy / 1e3).toFixed(1)} ×10³ mm³</Row>
+        <Row k="Sz">{(r.props.Sz / 1e3).toFixed(1)} ×10³ mm³</Row>
+        <Row k="J">{(r.props.J / 1e6).toFixed(2)} ×10⁶ mm⁴ <small>({r.props.jMethod})</small></Row>
+        <Row k="Local axis">b ตามแกน 2 (y), h ตามแกน 3 (z)</Row>
+      </> : r.status === 'pending' ? <p className="hint warn">{r.message}</p> : <p className="hint err">{r.errors.join(', ')}</p>}
+    </>
+  );
+}
+
+function ProjectProps({ p }: { p: Project }) {
+  const apply = useApp(s => s.apply);
+  const F = (k: 'name' | 'number' | 'description' | 'client' | 'location' | 'engineer', label: string) =>
+    <Row k={label}><Edit value={p.meta[k]} onCommit={v => apply('แก้ข้อมูลโปรเจค', q => ({ ...q, meta: { ...q.meta, [k]: v } }))} /></Row>;
+  return (
+    <>
+      <h3>PROJECT</h3>
+      <Row k="Project ID"><small>{p.meta.projectId}</small></Row>
+      {F('name', 'Project Name')}{F('number', 'Project Number')}{F('description', 'Description')}{F('client', 'Client')}{F('location', 'Location')}{F('engineer', 'Engineer')}
+      <Row k="Created">{new Date(p.meta.createdAt).toLocaleString()}</Row>
+      <Row k="Modified">{new Date(p.meta.modifiedAt).toLocaleString()}</Row>
+      <Row k="Project version">{p.meta.projectVersion}</Row>
+      <Row k="Schema">{p.schema} v{p.schemaVersion}</Row>
+      <Row k="Coordinate system">Global right-handed, Z up</Row>
+      <Row k="Merge tolerance">{fmt('length', p.settings.mergeTolerance, 'mm')}</Row>
+    </>
+  );
+}

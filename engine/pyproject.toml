@@ -1,0 +1,26 @@
+[project]
+name = "civilverse-engine"
+version = "0.1.0"
+description = "CIVILVERSE PRO engineering engine — Package 01: schema mirror, validation, unit conversion (no solver yet)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.166",
+  "pydantic>=2.14",
+  "numpy>=2.5",
+  "scipy>=1.18",
+  "uvicorn>=0.40",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=9.2", "httpx>=0.28"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["civilverse_engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

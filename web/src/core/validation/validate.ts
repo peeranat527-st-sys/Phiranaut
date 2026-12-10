@@ -1,0 +1,169 @@
+/** Model validation engine. */
+import { materialProblems } from '../library/materials';
+import { computeSectionProps } from '../library/sections';
+import { UNIT_TABLE } from '../units/units';
+import { indexById } from '../model/project';
+import type { Project } from '../model/schema';
+
+export type Severity = 'error' | 'warning' | 'info';
+export type RefKind = 'node' | 'member' | 'material' | 'section' | 'story' | 'grid' | 'project';
+
+export interface ValidationIssue {
+  key: string; // stable key for React lists
+  severity: Severity;
+  code: string;
+  message: string;
+  refs: { kind: RefKind; id: string }[];
+}
+
+export function validateProject(p: Project): ValidationIssue[] {
+  const out: ValidationIssue[] = [];
+  const push = (severity: Severity, code: string, message: string, refs: ValidationIssue['refs'] = []) =>
+    out.push({ key: `${code}:${refs.map(r => r.id).join(',')}:${out.length}`, severity, code, message, refs });
+
+  // ---- duplicate ids (per collection and across members/nodes) ----
+  const dupCheck = (kind: RefKind, label: string, ids: string[]) => {
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (seen.has(id)) push('error', 'DUPLICATE_ID', `${label} รหัส ${id} ซ้ำ`, [{ kind, id }]);
+      seen.add(id);
+    }
+  };
+  dupCheck('node', 'จุดต่อ', p.nodes.map(n => n.id));
+  dupCheck('member', 'ชิ้นส่วน', p.members.map(m => m.id));
+  dupCheck('material', 'วัสดุ', p.materials.map(m => m.id));
+  dupCheck('section', 'หน้าตัด', p.sections.map(s => s.id));
+  dupCheck('story', 'ชั้น', p.stories.map(s => s.id));
+  dupCheck('grid', 'กริด', [...p.grids.x, ...p.grids.y].map(g => g.id));
+
+  // ---- units / settings ----
+  for (const [dim, u] of Object.entries(p.settings.units)) {
+    if (!Object.prototype.hasOwnProperty.call(UNIT_TABLE[dim as keyof typeof UNIT_TABLE] ?? {}, u)) {
+      push('error', 'INCONSISTENT_UNITS', `หน่วย ${dim} "${u}" ไม่รู้จัก`, [{ kind: 'project', id: 'settings' }]);
+    }
+  }
+  if (!(p.settings.mergeTolerance > 0)) push('error', 'INVALID_TOLERANCE', 'Merge tolerance ต้องมากกว่า 0', [{ kind: 'project', id: 'settings' }]);
+
+  // ---- stories ----
+  const st = [...p.stories].sort((a, b) => a.elevation - b.elevation);
+  for (let i = 1; i < st.length; i++) {
+    if (st[i].elevation - st[i - 1].elevation < p.settings.mergeTolerance) push('error', 'DUPLICATE_STORY_LEVEL', `ระดับชั้น ${st[i - 1].name} และ ${st[i].name} ซ้ำกัน`, [{ kind: 'story', id: st[i].id }]);
+  }
+
+  // ---- nodes ----
+  const tol = p.settings.mergeTolerance;
+  for (const n of p.nodes) {
+    if (![n.x, n.y, n.z].every(Number.isFinite)) push('error', 'INVALID_COORDINATE', `จุดต่อ ${n.id} มีพิกัดไม่ถูกต้อง`, [{ kind: 'node', id: n.id }]);
+    if (n.storyId && !p.stories.some(s => s.id === n.storyId)) push('warning', 'INVALID_STORY_REF', `จุดต่อ ${n.id} อ้างถึงชั้นที่ไม่มี (${n.storyId})`, [{ kind: 'node', id: n.id }]);
+    const s = n.storyId ? p.stories.find(q => q.id === n.storyId) : null;
+    if (s && Math.abs(s.elevation - n.z) > tol) push('warning', 'STORY_ELEVATION_MISMATCH', `จุดต่อ ${n.id} อยู่ไม่ตรงระดับชั้น ${s.name}`, [{ kind: 'node', id: n.id }]);
+    for (const ax of ['x', 'y'] as const) {
+      const gid = n.grid[ax];
+      if (!gid) continue;
+      const g = p.grids[ax].find(q => q.id === gid);
+      if (!g) push('warning', 'INVALID_GRID_REF', `จุดต่อ ${n.id} อ้างถึงกริดที่ไม่มี (${gid})`, [{ kind: 'node', id: n.id }]);
+      else if (Math.abs(g.coord - n[ax]) > tol) push('warning', 'GRID_POSITION_MISMATCH', `จุดต่อ ${n.id} ไม่อยู่บนกริด ${g.label}`, [{ kind: 'node', id: n.id }]);
+    }
+  }
+  // duplicate positions via spatial hash
+  const cell = Math.max(tol, 1e-6), buckets = new Map<string, typeof p.nodes>();
+  for (const n of p.nodes) {
+    if (![n.x, n.y, n.z].every(Number.isFinite)) continue;
+    const ci = Math.floor(n.x / cell), cj = Math.floor(n.y / cell), ck = Math.floor(n.z / cell);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      for (const q of buckets.get(`${ci + a},${cj + b},${ck + c}`) ?? []) {
+        if (Math.hypot(q.x - n.x, q.y - n.y, q.z - n.z) <= tol) push('error', 'DUPLICATE_NODE', `จุดต่อ ${q.id} และ ${n.id} อยู่ตำแหน่งเดียวกัน (ภายใน ${tol} มม.)`, [{ kind: 'node', id: q.id }, { kind: 'node', id: n.id }]);
+      }
+    }
+    const k = `${ci},${cj},${ck}`;
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k)!.push(n);
+  }
+
+  // ---- materials ----
+  for (const m of p.materials) {
+    for (const msg of materialProblems(m)) push('error', 'INVALID_MATERIAL', `วัสดุ ${m.id}: ${msg}`, [{ kind: 'material', id: m.id }]);
+    if (m.sample) push('info', 'SAMPLE_MATERIAL', `วัสดุ ${m.id} เป็นข้อมูลตัวอย่าง (Sample Data) ไม่ได้ตรวจสอบกับมาตรฐาน`, [{ kind: 'material', id: m.id }]);
+  }
+
+  // ---- sections ----
+  const mats = indexById(p.materials);
+  for (const s of p.sections) {
+    if (!mats.has(s.materialId)) push('error', 'INVALID_MATERIAL_REF', `หน้าตัด ${s.id} อ้างถึงวัสดุที่ไม่มี (${s.materialId})`, [{ kind: 'section', id: s.id }]);
+    const r = computeSectionProps(s);
+    if (r.status === 'invalid') push('error', 'INVALID_SECTION_DIMENSION', `หน้าตัด ${s.id}: ${r.errors.join(', ')}`, [{ kind: 'section', id: s.id }]);
+    if (r.status === 'pending') push('warning', 'SECTION_PROPS_PENDING', `หน้าตัด ${s.id}: ${r.message}`, [{ kind: 'section', id: s.id }]);
+  }
+
+  // ---- members ----
+  const nodes = indexById(p.nodes), secs = indexById(p.sections);
+  const degree = new Map<string, number>();
+  for (const m of p.members) for (const id of [m.startNode, m.endNode]) degree.set(id, (degree.get(id) ?? 0) + 1);
+  const pairSeen = new Map<string, string>();
+  for (const m of p.members) {
+    const ref = [{ kind: 'member' as const, id: m.id }];
+    const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
+    if (!a) push('error', 'MISSING_NODE_REF', `${m.id}: ไม่พบจุดเริ่ม ${m.startNode}`, ref);
+    if (!b) push('error', 'MISSING_NODE_REF', `${m.id}: ไม่พบจุดปลาย ${m.endNode}`, ref);
+    if (!secs.has(m.sectionId)) push('error', 'INVALID_SECTION_REF', `${m.id}: ไม่พบหน้าตัด ${m.sectionId}`, ref);
+    if (!mats.has(m.materialId)) push('error', 'INVALID_MATERIAL_REF', `${m.id}: ไม่พบวัสดุ ${m.materialId}`, ref);
+    const sec = secs.get(m.sectionId);
+    if (sec && sec.materialId !== m.materialId) push('info', 'MATERIAL_DIFFERS_FROM_SECTION', `${m.id}: วัสดุของชิ้นส่วนต่างจากวัสดุของหน้าตัด ${sec.name}`, ref);
+    if (a && b) {
+      const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      if (L <= tol) push('error', 'ZERO_LENGTH_MEMBER', `${m.id}: ความยาวเป็นศูนย์`, ref);
+      else if (m.offsets.start + m.offsets.end >= L) push('error', 'INVALID_OFFSET', `${m.id}: end offset รวมยาวกว่าชิ้นส่วน`, ref);
+      if (L > tol) {
+        const vertical = Math.abs(b.z - a.z) / L >= 0.999999;
+        if (m.type === 'column' && !vertical) push('warning', 'INCLINED_COLUMN', `${m.id}: เสาไม่ตั้งฉาก (เอียง)`, ref);
+        if (m.type === 'beam' && vertical) push('warning', 'VERTICAL_BEAM', `${m.id}: คานอยู่ในแนวดิ่ง`, ref);
+      }
+      const sig = [m.startNode, m.endNode].sort().join('|');
+      const prev = pairSeen.get(sig);
+      if (prev) push('error', 'DUPLICATE_MEMBER', `${prev} และ ${m.id} ซ้อนกันระหว่างจุดต่อเดียวกัน`, [{ kind: 'member', id: prev }, ...ref]);
+      else pairSeen.set(sig, m.id);
+      if ((degree.get(m.startNode) ?? 0) === 1 && (degree.get(m.endNode) ?? 0) === 1) {
+        push('warning', 'DISCONNECTED_MEMBER', `${m.id}: ไม่เชื่อมกับชิ้นส่วนอื่น`, ref);
+      }
+    }
+  }
+  const unused = p.nodes.filter(n => !degree.has(n.id));
+  if (unused.length) push('info', 'UNUSED_NODES', `มีจุดต่อที่ไม่มีชิ้นส่วนเชื่อม ${unused.length} จุด`, unused.slice(0, 200).map(n => ({ kind: 'node' as const, id: n.id })));
+
+  // ---- connectivity (graph components) ----
+  if (p.members.length) {
+    const adj = new Map<string, string[]>();
+    for (const m of p.members) {
+      if (!nodes.has(m.startNode) || !nodes.has(m.endNode)) continue;
+      (adj.get(m.startNode) ?? adj.set(m.startNode, []).get(m.startNode)!).push(m.endNode);
+      (adj.get(m.endNode) ?? adj.set(m.endNode, []).get(m.endNode)!).push(m.startNode);
+    }
+    const comp = new Map<string, number>();
+    let c = 0;
+    for (const start of adj.keys()) {
+      if (comp.has(start)) continue;
+      const stack = [start];
+      comp.set(start, c);
+      while (stack.length) for (const nb of adj.get(stack.pop()!) ?? []) if (!comp.has(nb)) { comp.set(nb, c); stack.push(nb); }
+      c++;
+    }
+    if (c > 1) {
+      const sizes = Array(c).fill(0);
+      for (const v of comp.values()) sizes[v]++;
+      const main = sizes.indexOf(Math.max(...sizes));
+      const stray = p.members.filter(m => comp.has(m.startNode) && comp.get(m.startNode) !== main);
+      push('warning', 'DISCONNECTED_GROUPS', `โมเดลแยกเป็น ${c} กลุ่มที่ไม่เชื่อมกัน (ชิ้นส่วนนอกกลุ่มหลัก ${stray.length} ชิ้น)`, stray.slice(0, 200).map(m => ({ kind: 'member' as const, id: m.id })));
+    }
+  }
+
+  const rank: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
+  return out.sort((x, y) => rank[x.severity] - rank[y.severity]);
+}
+
+export function countBySeverity(issues: readonly ValidationIssue[]) {
+  return {
+    error: issues.filter(i => i.severity === 'error').length,
+    warning: issues.filter(i => i.severity === 'warning').length,
+    info: issues.filter(i => i.severity === 'info').length,
+  };
+}

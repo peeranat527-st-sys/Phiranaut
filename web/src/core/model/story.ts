@@ -1,0 +1,117 @@
+/** Story level system. */
+import { nextIds } from './project';
+import type { Project, Story } from './schema';
+
+export function sortedStories(p: Project): Story[] {
+  return [...p.stories].sort((a, b) => a.elevation - b.elevation);
+}
+
+/** Height of a story = distance to the next story above (null for the top story). */
+export function storyHeight(p: Project, storyId: string): number | null {
+  const s = sortedStories(p);
+  const i = s.findIndex(q => q.id === storyId);
+  if (i < 0 || i === s.length - 1) return null;
+  return s[i + 1].elevation - s[i].elevation;
+}
+
+export function storyBelow(p: Project, storyId: string): Story | null {
+  const s = sortedStories(p);
+  const i = s.findIndex(q => q.id === storyId);
+  return i > 0 ? s[i - 1] : null;
+}
+
+export function storyAt(p: Project, z: number): Story | null {
+  return p.stories.find(s => Math.abs(s.elevation - z) < p.settings.mergeTolerance) ?? null;
+}
+
+function checkUnique(p: Project, name: string, elevation: number, exceptId?: string) {
+  if (!name.trim()) throw new Error('ชื่อชั้นต้องไม่ว่าง');
+  if (!Number.isFinite(elevation)) throw new Error('ระดับชั้นไม่ถูกต้อง');
+  for (const s of p.stories) {
+    if (s.id === exceptId) continue;
+    if (s.name === name) throw new Error(`ชื่อชั้น "${name}" ซ้ำ`);
+    if (Math.abs(s.elevation - elevation) < p.settings.mergeTolerance) throw new Error(`ระดับ ${elevation} มม. ซ้ำกับชั้น "${s.name}"`);
+  }
+}
+
+export function addStory(p: Project, name: string, elevation: number, description = ''): Project {
+  checkUnique(p, name, elevation);
+  const [id] = nextIds('ST', p.stories.map(s => s.id), 1, 2);
+  return { ...p, stories: [...p.stories, { id, name: name.trim(), elevation, visible: true, description }] };
+}
+
+export interface StoryImpact {
+  nodeIds: string[];
+  memberIds: string[];
+}
+
+export function storyImpact(p: Project, storyId: string): StoryImpact {
+  const nodeIds = p.nodes.filter(n => n.storyId === storyId).map(n => n.id);
+  const ns = new Set(nodeIds);
+  const memberIds = p.members
+    .filter(m => ns.has(m.startNode) || ns.has(m.endNode) || (m.type === 'beam' ? m.storyId === storyId : m.baseStoryId === storyId || m.topStoryId === storyId))
+    .map(m => m.id);
+  return { nodeIds, memberIds };
+}
+
+/**
+ * Edit a story. Changing elevation when nodes reference the story requires
+ * `moveObjects`: true = nodes move with the level, false = refuse.
+ */
+export function updateStory(p: Project, storyId: string, patch: Partial<Pick<Story, 'name' | 'elevation' | 'description' | 'visible'>>, moveObjects = false): Project {
+  const s = p.stories.find(q => q.id === storyId);
+  if (!s) throw new Error(`ไม่พบชั้น ${storyId}`);
+  const next = { ...s, ...patch, name: (patch.name ?? s.name).trim() };
+  checkUnique(p, next.name, next.elevation, storyId);
+  let nodes = p.nodes;
+  if (next.elevation !== s.elevation) {
+    const imp = storyImpact(p, storyId);
+    if (imp.nodeIds.length && !moveObjects) throw new Error(`ชั้น "${s.name}" มีจุดต่อ ${imp.nodeIds.length} จุด — ต้องยืนยันการย้ายองค์อาคาร`);
+    nodes = p.nodes.map(n => (n.storyId === storyId ? { ...n, z: next.elevation } : n));
+  }
+  return { ...p, nodes, stories: p.stories.map(q => (q.id === storyId ? next : q)) };
+}
+
+/** Delete a story. With objects present, `cascade` deletes its nodes and connected members. */
+export function deleteStory(p: Project, storyId: string, cascade = false): Project {
+  const imp = storyImpact(p, storyId);
+  if ((imp.nodeIds.length || imp.memberIds.length) && !cascade) {
+    throw new Error(`ชั้นนี้มีจุดต่อ ${imp.nodeIds.length} จุด และชิ้นส่วน ${imp.memberIds.length} ชิ้น`);
+  }
+  const ns = new Set(imp.nodeIds), ms = new Set(imp.memberIds);
+  return {
+    ...p,
+    stories: p.stories.filter(s => s.id !== storyId),
+    nodes: p.nodes.filter(n => !ns.has(n.id)),
+    members: p.members.filter(m => !ms.has(m.id)),
+    view: p.view.activeStoryId === storyId ? { ...p.view, activeStoryId: null } : p.view,
+  };
+}
+
+/**
+ * Duplicate a story: new level at `elevation` with copies of the source story's
+ * nodes and beams. Columns are not copied (they span between stories).
+ */
+export function duplicateStory(p: Project, storyId: string, name: string, elevation: number): Project {
+  const src = p.stories.find(s => s.id === storyId);
+  if (!src) throw new Error(`ไม่พบชั้น ${storyId}`);
+  let q = addStory(p, name, elevation, src.description);
+  const newStory = q.stories[q.stories.length - 1];
+  const srcNodes = p.nodes.filter(n => n.storyId === storyId);
+  const nIds = nextIds('N', q.nodes.map(n => n.id), srcNodes.length);
+  const map = new Map<string, string>();
+  const nodes = srcNodes.map((n, i) => { map.set(n.id, nIds[i]); return { ...n, id: nIds[i], z: elevation, storyId: newStory.id, restraintId: null, metadata: { ...n.metadata } }; });
+  const beams = p.members.filter(m => m.type === 'beam' && map.has(m.startNode) && map.has(m.endNode));
+  const bIds = nextIds('B', q.members.map(m => m.id), beams.length);
+  const copies = beams.map((m, i) => ({ ...m, id: bIds[i], startNode: map.get(m.startNode)!, endNode: map.get(m.endNode)!, storyId: newStory.id }));
+  q = { ...q, nodes: [...q.nodes, ...nodes], members: [...q.members, ...copies] };
+  return q;
+}
+
+/** Build stories from elevations (mm) with names. Project must have no stories referenced. */
+export function setStories(p: Project, levels: readonly { name: string; elevation: number }[]): Project {
+  if (p.nodes.some(n => n.storyId)) throw new Error('มีจุดต่ออ้างอิงระดับชั้นอยู่แล้ว');
+  let q: Project = { ...p, stories: [] };
+  for (const l of levels) q = addStory(q, l.name, l.elevation);
+  return q;
+}

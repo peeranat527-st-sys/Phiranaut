@@ -1,0 +1,108 @@
+/**
+ * Central unit management.
+ *
+ * Canonical internal units (the ONLY units stored in the engineering model):
+ *   length  mm        force   N         stress  MPa (= N/mm²)
+ *   mass    kg        angle   rad       moment  N·mm
+ *   area    mm²       volume  mm³       density kg/m³ (mass density)
+ *
+ * Every conversion factor lives in this file. Other modules must call
+ * toCanonical / fromCanonical and never multiply by literal factors.
+ *
+ * kg (mass) and kgf (force), tonne (mass) and tf (force) are separate units of
+ * separate dimensions and can never be converted into each other here.
+ */
+
+/** Standard gravity (CGPM 1901), exact by definition. */
+export const STANDARD_GRAVITY = 9.80665; // m/s²
+
+const G = STANDARD_GRAVITY;
+
+/** factor: 1 [unit] = factor × [canonical unit] */
+export const UNIT_TABLE = {
+  length: { mm: 1, cm: 10, m: 1000 },
+  force: { N: 1, kN: 1000, kgf: G, tf: G * 1000 },
+  stress: { Pa: 1e-6, kPa: 1e-3, MPa: 1, ksc: G / 100 }, // ksc = kgf/cm² = 9.80665 N / 100 mm²
+  mass: { kg: 1, tonne: 1000 },
+  angle: { rad: 1, deg: Math.PI / 180 },
+  moment: { 'N·mm': 1, 'N·m': 1000, 'kN·m': 1e6, 'kgf·m': G * 1000, 'tf·m': G * 1e6 },
+  area: { 'mm²': 1, 'cm²': 100, 'm²': 1e6 },
+  volume: { 'mm³': 1, 'cm³': 1000, 'm³': 1e9 },
+  density: { 'kg/m³': 1, 'tonne/m³': 1000 },
+} as const;
+
+export type Dimension = keyof typeof UNIT_TABLE;
+export type UnitOf<D extends Dimension> = keyof (typeof UNIT_TABLE)[D] & string;
+
+export const CANONICAL: { [D in Dimension]: UnitOf<D> } = {
+  length: 'mm',
+  force: 'N',
+  stress: 'MPa',
+  mass: 'kg',
+  angle: 'rad',
+  moment: 'N·mm',
+  area: 'mm²',
+  volume: 'mm³',
+  density: 'kg/m³',
+};
+
+export function unitsOf<D extends Dimension>(dim: D): UnitOf<D>[] {
+  return Object.keys(UNIT_TABLE[dim]) as UnitOf<D>[];
+}
+
+export function isUnit<D extends Dimension>(dim: D, unit: string): unit is UnitOf<D> {
+  return Object.prototype.hasOwnProperty.call(UNIT_TABLE[dim], unit);
+}
+
+function factor<D extends Dimension>(dim: D, unit: UnitOf<D>): number {
+  const f = (UNIT_TABLE[dim] as Record<string, number>)[unit];
+  if (f === undefined) throw new Error(`Unknown ${dim} unit "${unit}"`);
+  return f;
+}
+
+/** value in `unit` → canonical */
+export function toCanonical<D extends Dimension>(dim: D, value: number, unit: UnitOf<D>): number {
+  return value * factor(dim, unit);
+}
+
+/** canonical value → `unit` */
+export function fromCanonical<D extends Dimension>(dim: D, value: number, unit: UnitOf<D>): number {
+  return value / factor(dim, unit);
+}
+
+export function convert<D extends Dimension>(dim: D, value: number, from: UnitOf<D>, to: UnitOf<D>): number {
+  return fromCanonical(dim, toCanonical(dim, value, from), to);
+}
+
+/** Display unit preferences, stored in the project file. */
+export type DisplayUnits = { [D in Dimension]: UnitOf<D> };
+
+export const UNIT_PRESETS: Record<'SI-kN-m' | 'SI-N-mm' | 'MKS-tf-m', { label: string; units: DisplayUnits }> = {
+  'SI-kN-m': {
+    label: 'SI (kN, m, MPa)',
+    units: { length: 'm', force: 'kN', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'kN·m', area: 'mm²', volume: 'm³', density: 'kg/m³' },
+  },
+  'SI-N-mm': {
+    label: 'SI (N, mm, MPa)',
+    units: { length: 'mm', force: 'N', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'N·mm', area: 'mm²', volume: 'mm³', density: 'kg/m³' },
+  },
+  'MKS-tf-m': {
+    label: 'MKS ไทย (tf, m, ksc)',
+    units: { length: 'm', force: 'tf', stress: 'ksc', mass: 'kg', angle: 'deg', moment: 'tf·m', area: 'cm²', volume: 'm³', density: 'kg/m³' },
+  },
+};
+
+export const DEFAULT_DISPLAY_UNITS: DisplayUnits = UNIT_PRESETS['SI-kN-m'].units;
+
+/** Format a canonical value in the given display unit. */
+export function formatQuantity<D extends Dimension>(dim: D, canonical: number, unit: UnitOf<D>, digits = 3): string {
+  const v = fromCanonical(dim, canonical, unit);
+  const clean = Math.abs(v) < 10 ** -(digits + 2) ? 0 : v;
+  return `${clean.toFixed(digits)} ${unit}`;
+}
+
+/** Parse user text in a display unit → canonical. Returns null when not a finite number. */
+export function parseQuantity<D extends Dimension>(dim: D, text: string, unit: UnitOf<D>): number | null {
+  const v = Number(String(text).trim().replace(/,/g, ''));
+  return Number.isFinite(v) ? toCanonical(dim, v, unit) : null;
+}

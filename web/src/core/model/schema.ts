@@ -1,0 +1,201 @@
+/**
+ * Engineering model / project file schema (single source of truth for types).
+ * All numeric quantities are canonical internal units — see core/units/units.ts.
+ */
+import { z } from 'zod';
+import { UNIT_TABLE, type DisplayUnits } from '../units/units';
+
+export const SCHEMA_ID = 'civilverse.project';
+export const SCHEMA_VERSION = 1;
+
+const id = z.string().min(1);
+const finite = z.number().refine(Number.isFinite, 'must be a finite number');
+const positive = finite.refine(v => v > 0, 'must be > 0');
+
+const unitField = <D extends keyof typeof UNIT_TABLE>(dim: D) =>
+  z.string().refine(u => Object.prototype.hasOwnProperty.call(UNIT_TABLE[dim], u), `unknown ${dim} unit`);
+
+export const DisplayUnitsSchema = z.object({
+  length: unitField('length'),
+  force: unitField('force'),
+  stress: unitField('stress'),
+  mass: unitField('mass'),
+  angle: unitField('angle'),
+  moment: unitField('moment'),
+  area: unitField('area'),
+  volume: unitField('volume'),
+  density: unitField('density'),
+});
+
+// ---------- 1. project metadata ----------
+export const ProjectMetaSchema = z.object({
+  projectId: id,
+  name: z.string(),
+  number: z.string(),
+  description: z.string(),
+  client: z.string(),
+  location: z.string(),
+  engineer: z.string(),
+  createdAt: z.string(), // ISO 8601
+  modifiedAt: z.string(),
+  projectVersion: z.number().int().nonnegative(), // increments on every save
+});
+
+export const SettingsSchema = z.object({
+  units: DisplayUnitsSchema,
+  coordinateSystem: z.literal('global-rh-z-up'),
+  mergeTolerance: positive, // mm
+});
+
+// ---------- 2. grid and story ----------
+export const GridLineSchema = z.object({ id, label: z.string().min(1), coord: finite });
+export const GridsSchema = z.object({
+  x: z.array(GridLineSchema), // lines of constant X (label A, B, C ...)
+  y: z.array(GridLineSchema), // lines of constant Y (label 1, 2, 3 ...)
+  visible: z.boolean(),
+});
+export const StorySchema = z.object({
+  id,
+  name: z.string().min(1),
+  elevation: finite, // mm, global Z
+  visible: z.boolean(),
+  description: z.string(),
+});
+
+// ---------- 3. nodes ----------
+export const NodeSchema = z.object({
+  id,
+  x: finite,
+  y: finite,
+  z: finite,
+  storyId: id.nullable(),
+  grid: z.object({ x: id.nullable(), y: id.nullable() }), // GridLine ids
+  restraintId: id.nullable(), // → boundaryConditions (Package 02+)
+  metadata: z.record(z.string(), z.unknown()),
+});
+
+// ---------- 4. materials ----------
+const MaterialBase = {
+  id,
+  name: z.string().min(1),
+  density: positive, // kg/m³
+  source: z.string(), // reference document / "SAMPLE DATA"
+  sample: z.boolean(), // true = sample data for software testing only
+};
+export const ConcreteSchema = z.object({
+  ...MaterialBase,
+  kind: z.literal('concrete'),
+  fc: positive, // MPa (specified compressive strength)
+  E: positive, // MPa
+  poisson: finite.refine(v => v >= 0 && v < 0.5, 'must be in [0, 0.5)'),
+  thermal: finite, // 1/°C
+});
+export const RebarSchema = z.object({
+  ...MaterialBase,
+  kind: z.literal('rebar'),
+  grade: z.string().min(1),
+  fy: positive,
+  fu: positive,
+  E: positive,
+});
+export const SteelSchema = z.object({
+  ...MaterialBase,
+  kind: z.literal('steel'),
+  grade: z.string().min(1),
+  fy: positive,
+  fu: positive,
+  E: positive,
+  poisson: finite.refine(v => v >= 0 && v < 0.5, 'must be in [0, 0.5)'),
+});
+export const MaterialSchema = z.discriminatedUnion('kind', [ConcreteSchema, RebarSchema, SteelSchema]);
+
+// ---------- 5. sections ----------
+export const SECTION_SHAPES = ['rect', 'circle', 'H', 'I', 'channel', 'angle', 'RHS', 'SHS', 'CHS'] as const;
+export const SectionSchema = z.object({
+  id,
+  name: z.string().min(1),
+  shape: z.enum(SECTION_SHAPES),
+  /** mm. rect: b (local y), h (local z). circle: d. steel shapes: see DATA_SCHEMA.md */
+  dims: z.record(z.string(), finite),
+  materialId: id,
+});
+
+// ---------- 6. structural members ----------
+const MemberBase = {
+  id,
+  startNode: id,
+  endNode: id,
+  sectionId: id,
+  materialId: id,
+  rotation: finite, // rad about local x
+  offsets: z.object({ start: finite, end: finite }), // rigid end offsets along local x, mm
+  releaseId: id.nullable(), // → end releases (Package 02+)
+};
+export const ColumnSchema = z.object({ ...MemberBase, type: z.literal('column'), baseStoryId: id.nullable(), topStoryId: id.nullable() });
+export const BeamSchema = z.object({ ...MemberBase, type: z.literal('beam'), storyId: id.nullable() });
+export const MemberSchema = z.discriminatedUnion('type', [ColumnSchema, BeamSchema]);
+
+// ---------- 7+. reserved schema for future modules (data only, no solver in Package 01) ----------
+export const FutureSchema = z.object({
+  loadCases: z.array(z.object({ id, name: z.string(), kind: z.string() })),
+  loadCombinations: z.array(z.object({ id, name: z.string(), factors: z.record(z.string(), finite) })),
+  nodalLoads: z.array(z.object({ id, caseId: id, nodeId: id, F: z.array(finite).length(6) })),
+  memberLoads: z.array(z.object({ id, caseId: id, memberId: id, kind: z.string(), values: z.array(finite) })),
+  boundaryConditions: z.array(z.object({ id, name: z.string(), dof: z.array(z.boolean()).length(6) })),
+  endReleases: z.array(z.object({ id, name: z.string(), start: z.array(z.boolean()).length(6), end: z.array(z.boolean()).length(6) })),
+  analysisResults: z.null(),
+  designResults: z.null(),
+  reinforcement: z.array(z.unknown()),
+  quantities: z.null(),
+  drawingRefs: z.array(z.unknown()),
+});
+
+export const ViewSettingsSchema = z.object({
+  displayMode: z.enum(['solid', 'wireframe', 'analytical']),
+  projection: z.enum(['perspective', 'orthographic']),
+  show: z.object({
+    grid: z.boolean(),
+    nodes: z.boolean(),
+    columns: z.boolean(),
+    beams: z.boolean(),
+    stories: z.boolean(),
+    labels: z.boolean(),
+    globalAxes: z.boolean(),
+    localAxes: z.boolean(),
+  }),
+  activeStoryId: id.nullable(),
+  storyFilter: z.enum(['all', 'active']),
+});
+
+export const ProjectFileSchema = z.object({
+  schema: z.literal(SCHEMA_ID),
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  meta: ProjectMetaSchema,
+  settings: SettingsSchema,
+  grids: GridsSchema,
+  stories: z.array(StorySchema),
+  nodes: z.array(NodeSchema),
+  materials: z.array(MaterialSchema),
+  sections: z.array(SectionSchema),
+  members: z.array(MemberSchema),
+  future: FutureSchema,
+  view: ViewSettingsSchema,
+});
+
+export type ProjectMeta = z.infer<typeof ProjectMetaSchema>;
+export type GridLine = z.infer<typeof GridLineSchema>;
+export type Grids = z.infer<typeof GridsSchema>;
+export type Story = z.infer<typeof StorySchema>;
+export type ModelNode = z.infer<typeof NodeSchema>;
+export type Material = z.infer<typeof MaterialSchema>;
+export type ConcreteMaterial = z.infer<typeof ConcreteSchema>;
+export type RebarMaterial = z.infer<typeof RebarSchema>;
+export type SteelMaterial = z.infer<typeof SteelSchema>;
+export type Section = z.infer<typeof SectionSchema>;
+export type SectionShape = (typeof SECTION_SHAPES)[number];
+export type Member = z.infer<typeof MemberSchema>;
+export type Column = z.infer<typeof ColumnSchema>;
+export type Beam = z.infer<typeof BeamSchema>;
+export type ViewSettings = z.infer<typeof ViewSettingsSchema>;
+export type Settings = Omit<z.infer<typeof SettingsSchema>, 'units'> & { units: DisplayUnits };
+export type Project = Omit<z.infer<typeof ProjectFileSchema>, 'settings'> & { settings: Settings };

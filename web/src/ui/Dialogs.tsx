@@ -1,0 +1,400 @@
+/** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
+import { useState, type ReactNode } from 'react';
+import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE } from '../core/library/materials';
+import { addSection, copySection, deleteSection, describeSection, SHAPE_INFO } from '../core/library/sections';
+import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
+import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
+import { ensureNode } from '../core/model/nodes';
+import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
+import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
+import { UNIT_PRESETS, unitsOf, type Dimension } from '../core/units/units';
+import { forgetFileHandle } from '../io/fileio';
+import { useApp } from '../store/store';
+import { du, fmt, fromInput, toInput } from './format';
+import { editGridCoord } from './Properties';
+
+function Modal({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
+  const close = () => useApp.getState().openDialog(null);
+  return (
+    <div className="modal-back" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-label={title} onKeyDown={e => e.key === 'Escape' && close()}>
+        <div className="modal-head"><b>{title}</b><button onClick={close} aria-label="Close">✕</button></div>
+        <div className="modal-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const len = (t: string) => fromInput('length', t, du('length'));
+const lenList = (t: string) => t.split(/[\s,;]+/).filter(Boolean).map(len);
+
+// ------------------------------------------------------------------ new project
+function NewProjectDialog() {
+  const [f, setF] = useState({ name: 'New Project', number: '', description: '', client: '', location: '', engineer: '' });
+  const field = (k: keyof typeof f, l: string) => <label key={k}>{l}<input value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>;
+  return (
+    <Modal title="New Project">
+      <div className="form">
+        {field('name', 'Project Name')}{field('number', 'Project Number')}{field('description', 'Description')}{field('client', 'Client Name')}{field('location', 'Project Location')}{field('engineer', 'Engineer Name')}
+      </div>
+      <p className="note">หน่วยเริ่มต้น SI (kN, m, MPa) · ระบบพิกัด Global right-handed, Z ขึ้น · เปลี่ยนได้ที่ Tools › Units</p>
+      <div className="actions"><button className="btn pri" onClick={() => { forgetFileHandle(); useApp.getState().newProject(f); useApp.getState().openDialog('grid'); }}>Create</button></div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ units
+function UnitsDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const dims = Object.keys(p.settings.units) as Dimension[];
+  const setU = (d: Dimension, u: string) => apply('เปลี่ยนหน่วยแสดงผล', q => ({ ...q, settings: { ...q.settings, units: { ...q.settings.units, [d]: u } } }));
+  return (
+    <Modal title="Units & Tolerance">
+      <p className="note">ข้อมูลในโมเดลเก็บเป็นหน่วยภายใน N, mm, MPa เสมอ การเปลี่ยนหน่วยมีผลเฉพาะการกรอกและแสดงผล</p>
+      <div className="row">{Object.entries(UNIT_PRESETS).map(([k, v]) => <button key={k} className="btn" onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: { ...v.units } } }))}>{v.label}</button>)}</div>
+      <div className="form two">
+        {dims.map(d => <label key={d}>{d}<select value={p.settings.units[d]} onChange={e => setU(d, e.target.value)}>{unitsOf(d).map(u => <option key={u}>{u}</option>)}</select></label>)}
+        <label>Merge tolerance (mm)<input defaultValue={p.settings.mergeTolerance} onBlur={e => { const v = Number(e.target.value); if (v > 0) apply('Merge tolerance', q => ({ ...q, settings: { ...q.settings, mergeTolerance: v } })); }} /></label>
+      </div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ grid
+function GridDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const L = du('length');
+  const [mode, setMode] = useState<'spacing' | 'coords' | 'uniform'>('spacing');
+  const [gx, setGx] = useState('4, 4, 4');
+  const [gy, setGy] = useState('5, 5');
+  const [nx, setNx] = useState('4'); const [sx, setSx] = useState('4');
+  const [ny, setNy] = useState('3'); const [sy, setSy] = useState('5');
+  const [add, setAdd] = useState<{ axis: GridAxis; coord: string; label: string }>({ axis: 'x', coord: '', label: '' });
+  const referenced = p.nodes.some(n => n.grid.x || n.grid.y);
+  const build = () => {
+    const toCoords = (t: string) => { const v = lenList(t); if (v.some(x => x === null)) throw new Error('ค่าระยะไม่ถูกต้อง'); return v as number[]; };
+    apply('สร้างกริด', q => {
+      let cx: number[], cy: number[];
+      if (mode === 'spacing') { cx = coordsFromSpacings(toCoords(gx)); cy = coordsFromSpacings(toCoords(gy)); }
+      else if (mode === 'coords') { cx = toCoords(gx); cy = toCoords(gy); }
+      else { const s1 = len(sx)!, s2 = len(sy)!; cx = coordsFromSpacings(Array(Math.max(0, +nx - 1)).fill(s1)); cy = coordsFromSpacings(Array(Math.max(0, +ny - 1)).fill(s2)); }
+      return setGrid(setGrid(q, 'x', cx), 'y', cy);
+    });
+  };
+  const Lines = ({ axis }: { axis: GridAxis }) => (
+    <table className="tbl"><thead><tr><th>Label</th><th>Coord ({L})</th><th>Spacing</th><th>Refs</th><th /></tr></thead><tbody>
+      {sortedGrid(p, axis).map((g, i, arr) => {
+        const imp = gridImpact(p, g.id);
+        return (
+          <tr key={g.id}>
+            <td><input defaultValue={g.label} onBlur={e => e.target.value !== g.label && apply('ชื่อกริด', q => ({ ...q, grids: { ...q.grids, [axis]: q.grids[axis].map(x => x.id === g.id ? { ...x, label: e.target.value.trim() || x.label } : x) } }))} /></td>
+            <td><input defaultValue={toInput('length', g.coord)} key={g.coord} onBlur={e => { const v = len(e.target.value); if (v !== null && v !== g.coord) editGridCoord(g.id, v); }} /></td>
+            <td className="num">{i ? fmt('length', g.coord - arr[i - 1].coord) : '—'}</td>
+            <td className="num">{imp.nodeIds.length}</td>
+            <td><button className="mini" title="ลบเส้นกริด" onClick={() => {
+              if (imp.nodeIds.length && !window.confirm(`กริด ${g.label} มีจุดต่ออ้างอิง ${imp.nodeIds.length} จุด องค์อาคารจะอยู่ที่เดิมแต่ไม่อ้างอิงกริดนี้อีก ยืนยัน?`)) return;
+              apply('ลบกริด', q => deleteGridLine(q, g.id, true));
+            }}>✕</button></td>
+          </tr>
+        );
+      })}
+    </tbody></table>
+  );
+  return (
+    <Modal title="Grid System" wide>
+      <div className="cols">
+        <div>
+          <h4>สร้างกริดใหม่ทั้งชุด</h4>
+          {referenced && <p className="note warn">มีจุดต่ออ้างอิงกริดอยู่ — ใช้ตารางด้านขวาเพื่อแก้ทีละเส้น</p>}
+          <div className="row"><label><input type="radio" checked={mode === 'spacing'} onChange={() => setMode('spacing')} /> ระยะห่าง (Variable)</label><label><input type="radio" checked={mode === 'uniform'} onChange={() => setMode('uniform')} /> เท่ากัน (Uniform)</label><label><input type="radio" checked={mode === 'coords'} onChange={() => setMode('coords')} /> พิกัด (Custom)</label></div>
+          {mode === 'uniform' ? (
+            <div className="form two"><label>จำนวนเส้น X<input value={nx} onChange={e => setNx(e.target.value)} /></label><label>ระยะ X ({L})<input value={sx} onChange={e => setSx(e.target.value)} /></label><label>จำนวนเส้น Y<input value={ny} onChange={e => setNy(e.target.value)} /></label><label>ระยะ Y ({L})<input value={sy} onChange={e => setSy(e.target.value)} /></label></div>
+          ) : (
+            <div className="form"><label>แกน X — {mode === 'spacing' ? 'ระยะห่าง' : 'พิกัด'} ({L}) ชื่อ A, B, C…<input value={gx} onChange={e => setGx(e.target.value)} /></label><label>แกน Y — {mode === 'spacing' ? 'ระยะห่าง' : 'พิกัด'} ({L}) ชื่อ 1, 2, 3…<input value={gy} onChange={e => setGy(e.target.value)} /></label></div>
+          )}
+          <div className="actions"><button className="btn pri" disabled={referenced} onClick={build}>สร้างกริด</button></div>
+          <h4>เพิ่มเส้นกริด</h4>
+          <div className="row">
+            <select value={add.axis} onChange={e => setAdd({ ...add, axis: e.target.value as GridAxis })}><option value="x">X</option><option value="y">Y</option></select>
+            <input placeholder={`พิกัด (${L})`} value={add.coord} onChange={e => setAdd({ ...add, coord: e.target.value })} />
+            <input placeholder="ชื่อ (อัตโนมัติ)" value={add.label} onChange={e => setAdd({ ...add, label: e.target.value })} />
+            <button className="btn" onClick={() => { const v = len(add.coord); if (v === null) return useApp.getState().message('error', 'พิกัดไม่ถูกต้อง'); apply('เพิ่มกริด', q => addGridLine(q, add.axis, v, add.label)); }}>เพิ่ม</button>
+          </div>
+          <label className="row"><input type="checkbox" checked={p.grids.visible} onChange={e => apply('แสดงกริด', q => ({ ...q, grids: { ...q.grids, visible: e.target.checked } }))} /> แสดงกริด</label>
+        </div>
+        <div><h4>แกน X</h4><Lines axis="x" /><h4>แกน Y</h4><Lines axis="y" /></div>
+      </div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ story
+function StoryDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const setView = useApp(s => s.setView);
+  const L = du('length');
+  const [name, setName] = useState('');
+  const [elev, setElev] = useState('');
+  const [mem, setMem] = useState<string>(p.sections[0]?.id ?? '');
+  return (
+    <Modal title="Story Levels" wide>
+      <table className="tbl"><thead><tr><th>Name</th><th>Elevation ({L})</th><th>Height</th><th>Visible</th><th>Objects</th><th /></tr></thead><tbody>
+        {sortedStories(p).reverse().map(s => {
+          const h = storyHeight(p, s.id), imp = storyImpact(p, s.id);
+          return (
+            <tr key={s.id} className={s.id === p.view.activeStoryId ? 'active' : ''}>
+              <td>{s.name}</td><td className="num">{toInput('length', s.elevation)}</td><td className="num">{h === null ? '—' : fmt('length', h)}</td>
+              <td><input type="checkbox" checked={s.visible} onChange={e => apply('แสดงชั้น', q => ({ ...q, stories: q.stories.map(x => x.id === s.id ? { ...x, visible: e.target.checked } : x) }))} /></td>
+              <td className="num">{imp.nodeIds.length} / {imp.memberIds.length}</td>
+              <td className="nowrap">
+                <button className="mini" title="Activate" onClick={() => setView({ activeStoryId: s.id })}>◉</button>
+                <button className="mini" title="Duplicate (nodes + beams)" onClick={() => {
+                  const top = sortedStories(p).at(-1)!, hh = storyHeight(p, sortedStories(p).at(-2)?.id ?? '') ?? 3000;
+                  const nm = window.prompt('ชื่อชั้นใหม่', s.name + ' copy'); if (!nm) return;
+                  const ev = window.prompt(`ระดับชั้นใหม่ (${L})`, toInput('length', top.elevation + hh)); const v = ev ? len(ev) : null; if (v === null) return;
+                  apply('ทำซ้ำชั้น', q => duplicateStory(q, s.id, nm, v));
+                }}>⧉</button>
+                <button className="mini" title="Delete" onClick={() => {
+                  if ((imp.nodeIds.length || imp.memberIds.length) && !window.confirm(`ชั้น ${s.name} มีจุดต่อ ${imp.nodeIds.length} จุด และชิ้นส่วน ${imp.memberIds.length} ชิ้น ซึ่งจะถูกลบด้วย ยืนยัน?`)) return;
+                  apply('ลบชั้น', q => deleteStory(q, s.id, true));
+                }}>✕</button>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody></table>
+      <p className="note">แก้ชื่อ/ระดับ/คำอธิบายของแต่ละชั้นได้ที่ Properties panel (คลิกชั้นใน Project Explorer)</p>
+      <h4>เพิ่มชั้น</h4>
+      <div className="row"><input placeholder="ชื่อ เช่น Floor 4" value={name} onChange={e => setName(e.target.value)} /><input placeholder={`ระดับ (${L})`} value={elev} onChange={e => setElev(e.target.value)} />
+        <button className="btn" onClick={() => { const v = len(elev); if (v === null) return useApp.getState().message('error', 'ระดับไม่ถูกต้อง'); if (apply('เพิ่มชั้น', q => addStory(q, name, v))) { setName(''); setElev(''); } }}>เพิ่ม</button></div>
+      <h4>สร้างองค์อาคารอัตโนมัติตามกริด</h4>
+      <div className="row">
+        <select value={mem} onChange={e => setMem(e.target.value)}>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        <button className="btn" onClick={() => { const s = p.sections.find(q => q.id === mem); if (s) apply('สร้างเสาทุกจุดตัดกริด', q => generateColumns(q, { sectionId: s.id, materialId: s.materialId })); }}>เสาทุกจุดตัดกริด ทุกชั้น</button>
+        <button className="btn" disabled={!p.view.activeStoryId} onClick={() => { const s = p.sections.find(q => q.id === mem); if (s && p.view.activeStoryId) apply('สร้างคานตามกริด', q => generateBeams(q, p.view.activeStoryId!, { sectionId: s.id, materialId: s.materialId })); }}>คานตามกริด (Active Story)</button>
+      </div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ node / member by coordinates
+function NodeDialog() {
+  const apply = useApp(s => s.apply);
+  const p = useApp(s => s.project);
+  const L = du('length');
+  const z0 = p.stories.find(s => s.id === p.view.activeStoryId)?.elevation ?? 0;
+  const [c, setC] = useState({ x: '0', y: '0', z: toInput('length', z0) });
+  const [g, setG] = useState({ gx: p.grids.x[0]?.id ?? '', gy: p.grids.y[0]?.id ?? '', st: p.view.activeStoryId ?? p.stories[0]?.id ?? '' });
+  return (
+    <Modal title="Create Node">
+      <h4>Cartesian (Global, {L})</h4>
+      <div className="row">{(['x', 'y', 'z'] as const).map(k => <label key={k}>{k.toUpperCase()}<input value={c[k]} onChange={e => setC({ ...c, [k]: e.target.value })} /></label>)}
+        <button className="btn pri" onClick={() => { const [x, y, z] = [len(c.x), len(c.y), len(c.z)]; if ([x, y, z].some(v => v === null)) return useApp.getState().message('error', 'พิกัดไม่ถูกต้อง');
+          apply('สร้างจุดต่อ', q => { const r = ensureNode(q, { x: x!, y: y!, z: z! }); if (!r.created) throw new Error(`มีจุดต่อ ${r.id} อยู่แล้ว (ภายใน tolerance)`); useApp.getState().message('success', `สร้างจุดต่อ ${r.id}`); return r.project; }); }}>สร้าง</button></div>
+      <h4>Grid Intersection</h4>
+      <div className="row">
+        <select value={g.gx} onChange={e => setG({ ...g, gx: e.target.value })}>{p.grids.x.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
+        <select value={g.gy} onChange={e => setG({ ...g, gy: e.target.value })}>{p.grids.y.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
+        <select value={g.st} onChange={e => setG({ ...g, st: e.target.value })}>{sortedStories(p).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        <button className="btn pri" onClick={() => {
+          const gx = p.grids.x.find(x => x.id === g.gx), gy = p.grids.y.find(x => x.id === g.gy), st = p.stories.find(s => s.id === g.st);
+          if (!gx || !gy || !st) return useApp.getState().message('error', 'เลือกกริดและชั้นให้ครบ');
+          apply('สร้างจุดต่อที่จุดตัดกริด', q => { const r = ensureNode(q, { x: gx.coord, y: gy.coord, z: st.elevation, storyId: st.id, grid: { x: gx.id, y: gy.id } }); if (!r.created) throw new Error(`มีจุดต่อ ${r.id} อยู่แล้ว`); return r.project; });
+        }}>สร้าง</button>
+      </div>
+      <p className="note">หรือเลือกเครื่องมือ Node แล้วคลิกในภาพ 3D (snap กับจุดตัดกริดในรัศมี 400 mm บนระดับ Active Story)</p>
+    </Modal>
+  );
+}
+
+function MemberDialog() {
+  const apply = useApp(s => s.apply);
+  const p = useApp(s => s.project);
+  const d = useApp(s => s.defaults);
+  const L = du('length');
+  const [type, setType] = useState<'column' | 'beam'>('beam');
+  const [a, setA] = useState({ x: '0', y: '0', z: '3' });
+  const [b, setB] = useState({ x: '4', y: '0', z: '3' });
+  const [sec, setSec] = useState((type === 'column' ? d.columnSection : d.beamSection) ?? p.sections[0]?.id ?? '');
+  const P = (o: typeof a, set: (v: typeof a) => void, l: string) => <div className="row"><b className="w">{l}</b>{(['x', 'y', 'z'] as const).map(k => <label key={k}>{k.toUpperCase()}<input value={o[k]} onChange={e => set({ ...o, [k]: e.target.value })} /></label>)}</div>;
+  return (
+    <Modal title="Create Column / Beam by Coordinates">
+      <div className="row"><label><input type="radio" checked={type === 'beam'} onChange={() => setType('beam')} /> Beam</label><label><input type="radio" checked={type === 'column'} onChange={() => setType('column')} /> Column</label>
+        <select value={sec} onChange={e => setSec(e.target.value)}>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {describeSection(s)}</option>)}</select></div>
+      <p className="note">หน่วย {L} · จุดต่อจะถูกสร้างใหม่หรือ snap กับจุดเดิมภายใน tolerance</p>
+      {P(a, setA, 'Start')}{P(b, setB, 'End')}
+      <div className="actions"><button className="btn pri" onClick={() => {
+        const pa = [len(a.x), len(a.y), len(a.z)], pb = [len(b.x), len(b.y), len(b.z)];
+        if ([...pa, ...pb].some(v => v === null)) return useApp.getState().message('error', 'พิกัดไม่ถูกต้อง');
+        const s = p.sections.find(q => q.id === sec); if (!s) return;
+        apply(type === 'column' ? 'สร้างเสา' : 'สร้างคาน', q => { const r = (type === 'column' ? createColumnByCoords : createBeamByCoords)(q, pa as never, pb as never, { sectionId: s.id, materialId: s.materialId }); useApp.getState().message('success', `สร้าง ${r.id}`); return r.project; });
+      }}>สร้าง</button></div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ move / copy
+function MoveCopyDialog({ move }: { move: boolean }) {
+  const sel = useApp(s => s.selection);
+  const apply = useApp(s => s.apply);
+  const L = du('length');
+  const ids = sel.filter(r => r.kind === 'member').map(r => r.id);
+  const [d, setD] = useState({ x: '0', y: '0', z: '0' });
+  const [n, setN] = useState('1');
+  return (
+    <Modal title={move ? 'Move Members' : 'Copy Members'}>
+      {!ids.length ? <p className="note warn">เลือกเสา/คานก่อน (Select tool)</p> : <p className="note">{ids.length} ชิ้นส่วน: {ids.slice(0, 10).join(', ')}{ids.length > 10 ? ' …' : ''}</p>}
+      <div className="row">{(['x', 'y', 'z'] as const).map(k => <label key={k}>Δ{k.toUpperCase()} ({L})<input value={d[k]} onChange={e => setD({ ...d, [k]: e.target.value })} /></label>)}{!move && <label>จำนวนชุด<input value={n} onChange={e => setN(e.target.value)} /></label>}</div>
+      <p className="note">{move ? 'การย้ายจะสร้าง/snap จุดต่อปลายที่ตำแหน่งใหม่ จุดต่อเดิมที่ไม่มีชิ้นส่วนใช้แล้วจะถูกลบ ชิ้นส่วนที่ต่ออยู่กับจุดต่อเดิมจะไม่ถูกย้ายตาม' : 'สำเนาจะต่อกับจุดต่อที่มีอยู่แล้วในตำแหน่งปลายทาง (ภายใน tolerance)'}</p>
+      <div className="actions"><button className="btn pri" disabled={!ids.length} onClick={() => {
+        const dv = [len(d.x), len(d.y), len(d.z)];
+        if (dv.some(v => v === null)) return useApp.getState().message('error', 'ระยะไม่ถูกต้อง');
+        const times = move ? 1 : Math.max(1, Math.min(50, Math.floor(Number(n)) || 1));
+        let made: string[] = [];
+        const ok = apply(move ? `ย้าย ${ids.length} ชิ้น` : `คัดลอก ${ids.length} ชิ้น × ${times}`, q => {
+          let cur = q;
+          for (let k = 1; k <= times; k++) { const r = copyMembers(cur, ids, [dv[0]! * k, dv[1]! * k, dv[2]! * k], move); cur = r.project; made = made.concat(r.ids); }
+          return cur;
+        });
+        if (ok) { useApp.getState().message('success', `${move ? 'ย้าย' : 'สร้างสำเนา'} ${made.length} ชิ้น`); if (!move) useApp.getState().select(made.map(id => ({ kind: 'member', id }))); useApp.getState().openDialog(null); }
+      }}>{move ? 'Move' : 'Copy'}</button></div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ library
+function MaterialDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const select = useApp(s => s.select);
+  const [kind, setKind] = useState<Material['kind']>('concrete');
+  const S = (v: string) => fromInput('stress', v, du('stress'));
+  const [f, setF] = useState({ name: '', grade: '', a: '', b: '', E: '' });
+  const SU = du('stress');
+  const create = () => {
+    const base = { name: f.name || 'New material', density: kind === 'concrete' ? 2400 : 7850, source: SAMPLE_SOURCE, sample: true };
+    const a = S(f.a), b = S(f.b), E = S(f.E);
+    if (a === null || E === null || (kind !== 'concrete' && b === null)) return useApp.getState().message('error', 'กรอกค่ากำลังและ E ให้ครบ');
+    const m = kind === 'concrete' ? { ...base, kind, fc: a, E, poisson: 0.2, thermal: 1e-5 }
+      : kind === 'rebar' ? { ...base, kind, grade: f.grade || 'custom', fy: a, fu: b!, E }
+      : { ...base, kind, grade: f.grade || 'custom', fy: a, fu: b!, E, poisson: 0.3 };
+    apply('เพิ่มวัสดุ', q => addMaterial(q, m as never));
+  };
+  return (
+    <Modal title="Material Library" wide>
+      <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Kind</th><th>Strength</th><th>E</th><th>Source</th><th>Used</th><th /></tr></thead><tbody>
+        {p.materials.map(m => {
+          const u = materialUsage(p, m.id);
+          return (
+            <tr key={m.id}><td>{m.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'material', id: m.id }]); useApp.getState().openDialog(null); }}>{m.name}</button></td><td>{m.kind}</td>
+              <td className="num">{m.kind === 'concrete' ? `fc′ ${fmt('stress', m.fc)}` : `fy ${fmt('stress', m.fy)}`}</td><td className="num">{fmt('stress', m.E)}</td><td>{m.sample ? <em className="tag">sample</em> : <small>{m.source}</small>}</td>
+              <td className="num">{u.sections.length + u.members.length}</td>
+              <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกวัสดุ', q => copyMaterial(q, m.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบวัสดุ', q => deleteMaterial(q, m.id))}>✕</button></td></tr>
+          );
+        })}
+      </tbody></table>
+      <p className="note">ค่าตัวอย่างระบุ Sample Data ไม่ได้อ้างว่าเป็นไปตามมาตรฐานวิศวกรรมไทย · แก้ค่าได้ที่ Properties panel (คลิกชื่อวัสดุ)</p>
+      <h4>เพิ่มวัสดุ ({SU})</h4>
+      <div className="row">
+        <select value={kind} onChange={e => setKind(e.target.value as never)}><option value="concrete">Concrete</option><option value="rebar">Reinforcing Steel</option><option value="steel">Structural Steel</option></select>
+        <input placeholder="Name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} />
+        {kind !== 'concrete' && <input placeholder="Grade" value={f.grade} onChange={e => setF({ ...f, grade: e.target.value })} />}
+        <input placeholder={kind === 'concrete' ? "fc′" : 'fy'} value={f.a} onChange={e => setF({ ...f, a: e.target.value })} />
+        {kind !== 'concrete' && <input placeholder="fu" value={f.b} onChange={e => setF({ ...f, b: e.target.value })} />}
+        <input placeholder="E" value={f.E} onChange={e => setF({ ...f, E: e.target.value })} />
+        <button className="btn" onClick={create}>เพิ่ม</button>
+      </div>
+    </Modal>
+  );
+}
+
+function SectionDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const select = useApp(s => s.select);
+  const [shape, setShape] = useState<SectionShape>('rect');
+  const [name, setName] = useState('');
+  const [dims, setDims] = useState<Record<string, string>>({ b: '300', h: '600' });
+  const [mat, setMat] = useState(p.materials.find(m => m.kind === 'concrete')?.id ?? p.materials[0]?.id ?? '');
+  const L = du('length');
+  return (
+    <Modal title="Section Library" wide>
+      <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Shape</th><th>Size</th><th>Material</th><th>Status</th><th>Used</th><th /></tr></thead><tbody>
+        {p.sections.map(s => (
+          <tr key={s.id}><td>{s.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'section', id: s.id }]); useApp.getState().openDialog(null); }}>{s.name}</button></td><td>{s.shape}</td><td>{describeSection(s)}</td><td>{p.materials.find(m => m.id === s.materialId)?.name ?? s.materialId}</td>
+            <td>{SHAPE_INFO[s.shape].supported ? 'OK' : <em className="tag warn">Pending</em>}</td><td className="num">{p.members.filter(m => m.sectionId === s.id).length}</td>
+            <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกหน้าตัด', q => copySection(q, s.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบหน้าตัด', q => deleteSection(q, s.id))}>✕</button></td></tr>
+        ))}
+      </tbody></table>
+      <h4>เพิ่มหน้าตัด ({L})</h4>
+      <div className="row">
+        <select value={shape} onChange={e => { const sh = e.target.value as SectionShape; setShape(sh); setDims(Object.fromEntries(SHAPE_INFO[sh].dims.map(k => [k, '']))); }}>{SECTION_SHAPES.map(s => <option key={s} value={s}>{SHAPE_INFO[s].label}{SHAPE_INFO[s].supported ? '' : ' — Pending'}</option>)}</select>
+        <input placeholder="Name" value={name} onChange={e => setName(e.target.value)} />
+        {SHAPE_INFO[shape].dims.map(k => <input key={k} placeholder={k} style={{ width: 70 }} value={dims[k] ?? ''} onChange={e => setDims({ ...dims, [k]: e.target.value })} />)}
+        <select value={mat} onChange={e => setMat(e.target.value)}>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        <button className="btn" onClick={() => {
+          const d: Record<string, number> = {};
+          for (const k of SHAPE_INFO[shape].dims) { const v = len(dims[k] ?? ''); if (v === null) return useApp.getState().message('error', `${k} ไม่ถูกต้อง`); d[k] = v; }
+          apply('เพิ่มหน้าตัด', q => addSection(q, { name: name || `${shape} ${Object.values(d).join('x')}`, shape, dims: d, materialId: mat }));
+        }}>เพิ่ม</button>
+      </div>
+      {!SHAPE_INFO[shape].supported && <p className="note warn">หน้าตัดเหล็กเก็บขนาดได้ แต่ยังไม่คำนวณคุณสมบัติ (Pending Implementation) — ไม่มีค่าสมมติแทน</p>}
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ validation + about
+function ValidationDialog() {
+  const issues = useApp(s => s.issues);
+  const select = useApp(s => s.select);
+  const [f, setF] = useState<'all' | 'error' | 'warning' | 'info'>('all');
+  const shown = issues.filter(i => f === 'all' || i.severity === f);
+  return (
+    <Modal title="Validation Results" wide>
+      <div className="row">{(['all', 'error', 'warning', 'info'] as const).map(k => <button key={k} className={'btn' + (f === k ? ' pri' : '')} onClick={() => setF(k)}>{k} ({k === 'all' ? issues.length : issues.filter(i => i.severity === k).length})</button>)}</div>
+      <div className="vlist">
+        {shown.length === 0 && <p className="note">ไม่พบปัญหา</p>}
+        {shown.map(i => (
+          <button key={i.key} className={'vitem ' + i.severity} onClick={() => {
+            const refs = i.refs.filter(r => r.kind === 'node' || r.kind === 'member' || r.kind === 'material' || r.kind === 'section' || r.kind === 'story' || r.kind === 'grid') as never[];
+            if (refs.length) { select(refs); useApp.getState().openDialog(null); useApp.getState().message('info', `เลือก ${refs.length} รายการจาก ${i.code}`); }
+          }}>
+            <b>{i.severity.toUpperCase()}</b> <code>{i.code}</code> {i.message}
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+function AboutDialog() {
+  return (
+    <Modal title="About CIVILVERSE PRO">
+      <p><b>CIVILVERSE PRO — Thailand Edition</b><br />Module 02 Structural Modeling · Development Package 01 (Core Foundation) · v0.1.0</p>
+      <p className="note">Package 01 ครอบคลุมการสร้างโมเดลเสาและคานเท่านั้น ยังไม่มีการวิเคราะห์โครงสร้างหรือการออกแบบ เมนูที่ระบุ Coming Soon ยังไม่ได้พัฒนา</p>
+      <p className="note">ผลลัพธ์และค่าตัวอย่างทั้งหมดต้องให้วิศวกรผู้รับผิดชอบตรวจสอบก่อนนำไปใช้งานจริง</p>
+    </Modal>
+  );
+}
+
+export default function Dialogs() {
+  const d = useApp(s => s.dialog);
+  switch (d) {
+    case 'new': return <NewProjectDialog />;
+    case 'units': return <UnitsDialog />;
+    case 'grid': return <GridDialog />;
+    case 'story': return <StoryDialog />;
+    case 'node': return <NodeDialog />;
+    case 'member': return <MemberDialog />;
+    case 'move': return <MoveCopyDialog move />;
+    case 'copy': return <MoveCopyDialog move={false} />;
+    case 'material': return <MaterialDialog />;
+    case 'section': return <SectionDialog />;
+    case 'validation': return <ValidationDialog />;
+    case 'about': return <AboutDialog />;
+    default: return null;
+  }
+}
