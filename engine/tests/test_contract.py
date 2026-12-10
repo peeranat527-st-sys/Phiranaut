@@ -30,6 +30,8 @@ def test_schema_contract(case):
     if accepted:
         assert sorted(unknown_fields(p)) == sorted(case["unknownFields"])
         assert migrated_from == case["migratedFrom"]
+        if "units" in case:  # Package 01.3: v2 -> v3 display units migrated exactly like the TS side
+            assert p.settings.units.model_dump() == case["units"]
 
 
 @pytest.mark.parametrize("case", VALIDATION_CASES, ids=[c["name"] for c in VALIDATION_CASES])

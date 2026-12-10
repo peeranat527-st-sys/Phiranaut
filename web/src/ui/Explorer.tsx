@@ -38,15 +38,15 @@ export default function Explorer() {
       <ul className="tree">
         <Item r={{ kind: 'project', id: 'meta' }}>📁 {p.meta.name}</Item>
         <Branch label="Grids" count={p.grids.x.length + p.grids.y.length}>
-          <Branch label="X (คงที่ X)" count={p.grids.x.length} open>{sortedGrid(p, 'x').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('length', g.coord)}</small></Item>)}</Branch>
-          <Branch label="Y (คงที่ Y)" count={p.grids.y.length} open>{sortedGrid(p, 'y').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('length', g.coord)}</small></Item>)}</Branch>
+          <Branch label="X (คงที่ X)" count={p.grids.x.length} open>{sortedGrid(p, 'x').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('structureLength', g.coord)}</small></Item>)}</Branch>
+          <Branch label="Y (คงที่ Y)" count={p.grids.y.length} open>{sortedGrid(p, 'y').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('structureLength', g.coord)}</small></Item>)}</Branch>
           <li><button className="leaf act" onClick={() => openDialog('grid')}>✎ แก้ไขกริด…</button></li>
         </Branch>
         <Branch label="Stories" count={p.stories.length} open>
           {sortedStories(p).reverse().map(s => (
             <li key={s.id} className="story-row">
               <button className={'leaf' + (isSel({ kind: 'story', id: s.id }) ? ' sel' : '')} onClick={() => select([{ kind: 'story', id: s.id }])}>
-                {s.id === p.view.activeStoryId ? '▶ ' : ''}{s.name} <small>{fmt('length', s.elevation)}</small>
+                {s.id === p.view.activeStoryId ? '▶ ' : ''}{s.name} <small>{fmt('structureLength', s.elevation)}</small>
               </button>
               <button className="mini" title="ตั้งเป็น Active Story" onClick={() => setView({ activeStoryId: s.id })}>◉</button>
             </li>

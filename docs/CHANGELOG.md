@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## [0.1.3] — 2026-12-10 — Development Package 01.3 (Units by Quantity Kind)
+ปรับระบบหน่วยตามแนวทางโปรแกรมโครงสร้างอย่าง ETABS ส่วนที่ดีอยู่แล้วคงไว้ ดู ADR-020
+
+### Changed (schema v3)
+- `schemaVersion` 2 → 3 ทั้ง TS และ Python
+  - `settings.units` เก็บ `{ unit, digits }` แยกตามชนิดของค่า 15 ชนิด
+  - ไฟล์ v1 / v2 จะ migrate อัตโนมัติ โดยคงหน่วยเดิมของผู้ใช้
+- preset SI (kN, m), SI (N, mm), MKS ไทย ครอบคลุมทุกชนิดของค่า
+  - SI: หน้าตัดเป็น mm / cm² / cm³ / cm⁴
+  - MKS: หน้าตัดเป็น cm
+- หน้าต่าง Units & Tolerance เป็นตารางแบ่งกลุ่ม มีหน่วย, จำนวนทศนิยม และตัวอย่างค่า พร้อมบอกว่าตรงกับ preset หรือเป็น Custom
+- Status Bar มีปุ่ม Units กดเปิดหน้าต่างหน่วยได้ทันที
+- Properties ของหน้าตัดแสดง A, I, S, J ตามหน่วยที่ตั้งไว้ (เดิมฝังเป็น ×10⁶ mm⁴)
+
+### Added
+- หน่วยใหม่:
+  - inertia (mm⁴, cm⁴, m⁴)
+  - forcePerLength (N/mm, N/m, kN/m, kgf/m, tf/m)
+  - stress เพิ่ม kN/m², kgf/m²
+- ชนิดของค่าสำหรับ Package 02 (`displacement`, `lineLoad`, `areaLoad`)
+
+### Fixed
+- Section Library อ่านขนาดหน้าตัดด้วยหน่วยระยะอาคาร ค่าเริ่มต้น 300 × 600 จึงกลายเป็น 300 ม. × 600 ม. เมื่อใช้หน่วย m
+
 ## [0.1.2] — 2026-12-10 — Development Package 01.2 (Engineering Integrity)
 ตอบ Independent Re-review ของ 611ef71 รายละเอียดอยู่ใน `docs/handoff/FIX_RESPONSE_PACKAGE_01_2.md`
 

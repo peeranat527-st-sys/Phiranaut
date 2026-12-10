@@ -1,3 +1,4 @@
+import { migrateDisplayUnitsV2 } from '../units/units';
 import { ProjectFileSchema, SCHEMA_ID, SCHEMA_VERSION, type Project } from './schema';
 
 export class ProjectFileError extends Error {
@@ -89,6 +90,9 @@ function restoreUnknown(raw: unknown, parsed: unknown, path: string, out: string
  *  v1 → v2: members get `metadata: {}`, materials get `verification: null`.
  *           A v1 material with sample=false keeps its flag; validation then
  *           reports UNVERIFIED_MATERIAL until a verification record is added.
+ *  v2 → v3: settings.units changes shape from one unit per dimension to
+ *           { unit, digits } per quantity kind (migrateDisplayUnitsV2). This is the
+ *           only step that rewrites a value; the units chosen in v2 are kept.
  */
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let doc = structuredClone(raw);
@@ -100,6 +104,10 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
       members: list('members')?.map(m => (isObj(m) && !('metadata' in m) ? { ...m, metadata: {} } : m)) ?? doc.members,
       materials: list('materials')?.map(m => (isObj(m) && !('verification' in m) ? { ...m, verification: null } : m)) ?? doc.materials,
     };
+  }
+  if (doc.schemaVersion === 2) {
+    const settings = isObj(doc.settings) ? { ...doc.settings, units: migrateDisplayUnitsV2(doc.settings.units) } : doc.settings;
+    doc = { ...doc, schemaVersion: 3, settings };
   }
   return doc;
 }

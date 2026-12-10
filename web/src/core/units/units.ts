@@ -23,13 +23,18 @@ export const UNIT_TABLE = {
   length: { mm: 1, cm: 10, m: 1000 },
   force: { N: 1, kN: 1000, kgf: G, tf: G * 1000 },
   // ksc = kgf/cm² = 9.80665 N / 100 mm²;  tf/m² = 9806.65 N / 1e6 mm² (unit of the legacy 3D Frame tool)
-  stress: { Pa: 1e-6, kPa: 1e-3, MPa: 1, ksc: G / 100, 'tf/m²': G / 1000 },
+  // kN/m² = kPa; kgf/m² = 9.80665 N / 1e6 mm² (area loads, schema v3)
+  stress: { Pa: 1e-6, kPa: 1e-3, MPa: 1, ksc: G / 100, 'tf/m²': G / 1000, 'kN/m²': 1e-3, 'kgf/m²': G / 1e6 },
   mass: { kg: 1, tonne: 1000 },
   angle: { rad: 1, deg: Math.PI / 180 },
   moment: { 'N·mm': 1, 'N·m': 1000, 'kN·m': 1e6, 'kgf·m': G * 1000, 'tf·m': G * 1e6 },
   area: { 'mm²': 1, 'cm²': 100, 'm²': 1e6 },
   volume: { 'mm³': 1, 'cm³': 1000, 'm³': 1e9 },
   density: { 'kg/m³': 1, 'tonne/m³': 1000 },
+  // schema v3: second moment of area (section inertia, torsion constant)
+  inertia: { 'mm⁴': 1, 'cm⁴': 1e4, 'm⁴': 1e12 },
+  // schema v3: line load, canonical N/mm (= kN/m)
+  forcePerLength: { 'N/mm': 1, 'N/m': 1e-3, 'kN/m': 1, 'kgf/m': G / 1000, 'tf/m': G },
 } as const;
 
 export type Dimension = keyof typeof UNIT_TABLE;
@@ -45,6 +50,8 @@ export const CANONICAL: { [D in Dimension]: UnitOf<D> } = {
   area: 'mm²',
   volume: 'mm³',
   density: 'kg/m³',
+  inertia: 'mm⁴',
+  forcePerLength: 'N/mm',
 };
 
 export function unitsOf<D extends Dimension>(dim: D): UnitOf<D>[] {
@@ -118,25 +125,144 @@ export function convert<D extends Dimension>(dim: D, value: number, from: UnitOf
   return fromCanonical(dim, toCanonical(dim, value, from), to);
 }
 
-/** Display unit preferences, stored in the project file. */
-export type DisplayUnits = { [D in Dimension]: UnitOf<D> };
+// ---------------------------------------------------------------- display units by quantity kind
+/**
+ * Schema v3: display units are chosen per QUANTITY KIND, not per dimension.
+ * Two kinds can share a dimension but show different units, e.g. building
+ * coordinates in m and section dimensions in mm (both are `length`).
+ * Stored values stay canonical; only input and display use these settings.
+ */
+export const QUANTITY_KINDS = {
+  structureLength: { dim: 'length', group: 'Structure', label: 'ระยะอาคาร (กริด พิกัด ระดับชั้น ความยาวชิ้นส่วน)' },
+  angle: { dim: 'angle', group: 'Structure', label: 'มุม' },
+  sectionLength: { dim: 'length', group: 'Section', label: 'ขนาดหน้าตัด' },
+  sectionArea: { dim: 'area', group: 'Section', label: 'พื้นที่หน้าตัด' },
+  sectionModulus: { dim: 'volume', group: 'Section', label: 'โมดูลัสหน้าตัด S' },
+  sectionInertia: { dim: 'inertia', group: 'Section', label: 'โมเมนต์ความเฉื่อย I, J' },
+  displacement: { dim: 'length', group: 'Displacement', label: 'การเคลื่อนที่' },
+  force: { dim: 'force', group: 'Forces', label: 'แรง' },
+  moment: { dim: 'moment', group: 'Forces', label: 'โมเมนต์' },
+  lineLoad: { dim: 'forcePerLength', group: 'Forces', label: 'น้ำหนักแผ่ตามความยาว' },
+  areaLoad: { dim: 'stress', group: 'Forces', label: 'น้ำหนักแผ่ต่อพื้นที่' },
+  stress: { dim: 'stress', group: 'Material', label: 'หน่วยแรง / กำลังวัสดุ / E' },
+  density: { dim: 'density', group: 'Material', label: 'ความหนาแน่น' },
+  volume: { dim: 'volume', group: 'Quantity', label: 'ปริมาตร' },
+  mass: { dim: 'mass', group: 'Quantity', label: 'มวล' },
+} as const satisfies Record<string, { dim: Dimension; group: string; label: string }>;
 
-export const UNIT_PRESETS: Record<'SI-kN-m' | 'SI-N-mm' | 'MKS-tf-m', { label: string; units: DisplayUnits }> = {
+export type QuantityKind = keyof typeof QUANTITY_KINDS;
+export type DimOf<K extends QuantityKind> = (typeof QUANTITY_KINDS)[K]['dim'];
+export const QUANTITY_KIND_LIST = Object.keys(QUANTITY_KINDS) as QuantityKind[];
+export const kindDim = <K extends QuantityKind>(k: K): DimOf<K> => QUANTITY_KINDS[k].dim;
+
+export const MAX_DIGITS = 10;
+
+/** Default decimal places for a unit (used by presets and when the user picks a unit). */
+const UNIT_DIGITS: { [D in Dimension]: Record<UnitOf<D>, number> } = {
+  length: { mm: 1, cm: 2, m: 3 },
+  force: { N: 0, kN: 3, kgf: 1, tf: 3 },
+  stress: { Pa: 0, kPa: 2, MPa: 2, ksc: 1, 'tf/m²': 3, 'kN/m²': 2, 'kgf/m²': 1 },
+  mass: { kg: 1, tonne: 3 },
+  angle: { rad: 4, deg: 2 },
+  moment: { 'N·mm': 0, 'N·m': 1, 'kN·m': 3, 'kgf·m': 1, 'tf·m': 3 },
+  area: { 'mm²': 0, 'cm²': 2, 'm²': 4 },
+  volume: { 'mm³': 0, 'cm³': 1, 'm³': 4 },
+  density: { 'kg/m³': 0, 'tonne/m³': 3 },
+  inertia: { 'mm⁴': 0, 'cm⁴': 1, 'm⁴': 6 },
+  forcePerLength: { 'N/mm': 3, 'N/m': 1, 'kN/m': 3, 'kgf/m': 1, 'tf/m': 3 },
+};
+/** Kinds that need more decimals than the unit default (e.g. displacements of a few mm). */
+const KIND_EXTRA_DIGITS: Partial<Record<QuantityKind, number>> = { displacement: 2 };
+
+export function defaultDigits(kind: QuantityKind, unit: string): number {
+  const t = UNIT_DIGITS[kindDim(kind)] as Record<string, number>;
+  const base = Object.prototype.hasOwnProperty.call(t, unit) ? t[unit] : 3;
+  return Math.min(MAX_DIGITS, base + (KIND_EXTRA_DIGITS[kind] ?? 0));
+}
+
+export type UnitSetting<K extends QuantityKind = QuantityKind> = { unit: UnitOf<DimOf<K>>; digits: number };
+/** Display unit preferences, stored in the project file (settings.units). */
+export type DisplayUnits = { [K in QuantityKind]: UnitSetting<K> };
+
+type UnitChoice = { [K in QuantityKind]: UnitOf<DimOf<K>> };
+export function displayUnitsFrom(units: UnitChoice): DisplayUnits {
+  return Object.fromEntries(QUANTITY_KIND_LIST.map(k => [k, { unit: units[k], digits: defaultDigits(k, units[k]) }])) as DisplayUnits;
+}
+
+export type UnitPresetId = 'SI-kN-m' | 'SI-N-mm' | 'MKS-tf-m';
+export const UNIT_PRESETS: Record<UnitPresetId, { label: string; units: DisplayUnits }> = {
   'SI-kN-m': {
     label: 'SI (kN, m, MPa)',
-    units: { length: 'm', force: 'kN', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'kN·m', area: 'mm²', volume: 'm³', density: 'kg/m³' },
+    units: displayUnitsFrom({
+      structureLength: 'm', angle: 'deg',
+      sectionLength: 'mm', sectionArea: 'cm²', sectionModulus: 'cm³', sectionInertia: 'cm⁴',
+      displacement: 'mm', force: 'kN', moment: 'kN·m', lineLoad: 'kN/m', areaLoad: 'kN/m²',
+      stress: 'MPa', density: 'kg/m³', volume: 'm³', mass: 'kg',
+    }),
   },
   'SI-N-mm': {
     label: 'SI (N, mm, MPa)',
-    units: { length: 'mm', force: 'N', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'N·mm', area: 'mm²', volume: 'mm³', density: 'kg/m³' },
+    units: displayUnitsFrom({
+      structureLength: 'mm', angle: 'deg',
+      sectionLength: 'mm', sectionArea: 'mm²', sectionModulus: 'mm³', sectionInertia: 'mm⁴',
+      displacement: 'mm', force: 'N', moment: 'N·mm', lineLoad: 'N/mm', areaLoad: 'MPa',
+      stress: 'MPa', density: 'kg/m³', volume: 'mm³', mass: 'kg',
+    }),
   },
   'MKS-tf-m': {
     label: 'MKS ไทย (tf, m, ksc)',
-    units: { length: 'm', force: 'tf', stress: 'ksc', mass: 'kg', angle: 'deg', moment: 'tf·m', area: 'cm²', volume: 'm³', density: 'kg/m³' },
+    units: displayUnitsFrom({
+      structureLength: 'm', angle: 'deg',
+      sectionLength: 'cm', sectionArea: 'cm²', sectionModulus: 'cm³', sectionInertia: 'cm⁴',
+      displacement: 'mm', force: 'tf', moment: 'tf·m', lineLoad: 'tf/m', areaLoad: 'tf/m²',
+      stress: 'ksc', density: 'kg/m³', volume: 'm³', mass: 'kg',
+    }),
   },
 };
 
 export const DEFAULT_DISPLAY_UNITS: DisplayUnits = UNIT_PRESETS['SI-kN-m'].units;
+
+/** Which preset the settings match exactly (units and digits), or null for a custom set. */
+export function matchPreset(u: DisplayUnits): UnitPresetId | null {
+  for (const [id, p] of Object.entries(UNIT_PRESETS) as [UnitPresetId, { units: DisplayUnits }][]) {
+    if (QUANTITY_KIND_LIST.every(k => u[k]?.unit === p.units[k].unit && u[k]?.digits === p.units[k].digits)) return id;
+  }
+  return null;
+}
+
+/**
+ * v2 → v3 migration of settings.units (mirrored in engine/civilverse_engine/units.py).
+ * v2 stored one unit per dimension. Kinds that existed in v2 keep the user's unit;
+ * new kinds get a unit consistent with it. Unknown keys are kept; an invalid v2
+ * unit is copied unchanged so schema validation still rejects it.
+ */
+const V2_DIMS = ['length', 'force', 'stress', 'mass', 'angle', 'moment', 'area', 'volume', 'density'];
+const own = (o: Record<string, string>, k: unknown, fallback: string) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : fallback);
+export function migrateDisplayUnitsV2(old: unknown): unknown {
+  if (!old || typeof old !== 'object' || Array.isArray(old)) return old;
+  const o = old as Record<string, unknown>;
+  const pick = (kind: QuantityKind, unit: unknown) => (unit === undefined ? undefined : { unit, digits: typeof unit === 'string' ? defaultDigits(kind, unit) : 3 });
+  const next: Record<string, unknown> = {
+    structureLength: pick('structureLength', o.length),
+    angle: pick('angle', o.angle),
+    sectionLength: pick('sectionLength', 'mm'),
+    sectionArea: pick('sectionArea', o.area),
+    sectionModulus: pick('sectionModulus', own({ 'mm²': 'mm³', 'cm²': 'cm³', 'm²': 'cm³' }, o.area, 'cm³')),
+    sectionInertia: pick('sectionInertia', own({ 'mm²': 'mm⁴', 'cm²': 'cm⁴', 'm²': 'cm⁴' }, o.area, 'cm⁴')),
+    displacement: pick('displacement', 'mm'),
+    force: pick('force', o.force),
+    moment: pick('moment', o.moment),
+    lineLoad: pick('lineLoad', own({ N: 'N/mm', kN: 'kN/m', kgf: 'kgf/m', tf: 'tf/m' }, o.force, 'kN/m')),
+    areaLoad: pick('areaLoad', own({ N: 'MPa', kN: 'kN/m²', kgf: 'kgf/m²', tf: 'tf/m²' }, o.force, 'kN/m²')),
+    stress: pick('stress', o.stress),
+    density: pick('density', o.density),
+    volume: pick('volume', o.volume),
+    mass: pick('mass', o.mass),
+  };
+  for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+  for (const k of Object.keys(o)) if (!V2_DIMS.includes(k) && !(k in next)) next[k] = o[k];
+  return next;
+}
 
 /** Format a canonical value in the given display unit. */
 export function formatQuantity<D extends Dimension>(dim: D, canonical: number, unit: UnitOf<D>, digits = 3): string {

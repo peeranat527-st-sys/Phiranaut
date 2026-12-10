@@ -5,7 +5,7 @@
       "name": "demo",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -20,15 +20,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -2297,7 +2348,7 @@
       "name": "duplicate node, zero length, bad section ref",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -2312,15 +2363,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -4641,7 +4743,7 @@
       "name": "negative offset",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -4656,15 +4758,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -6934,7 +7087,7 @@
       "name": "offsets longer than member",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -6949,15 +7102,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -9227,7 +9431,7 @@
       "name": "member story mismatch",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -9242,15 +9446,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -11521,7 +11776,7 @@
       "name": "invalid member story ref",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -11536,15 +11791,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -13815,7 +14121,7 @@
       "name": "duplicate member of different type",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -13830,15 +14136,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -16127,7 +16484,7 @@
       "name": "section problems",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -16142,15 +16499,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -18444,7 +18852,7 @@
       "name": "material problems",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -18459,15 +18867,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -20740,7 +21199,7 @@
       "name": "non-sample material with reference text only",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -20755,15 +21214,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -23032,7 +23542,7 @@
       "name": "verified material with matching record",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -23047,15 +23557,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -25336,7 +25897,7 @@
       "name": "verification record does not match values",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -25351,15 +25912,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -27641,7 +28253,7 @@
       "name": "verification record names sample text",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -27656,15 +28268,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -29946,7 +30609,7 @@
       "name": "non-finite geometry",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -29961,15 +30624,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -32242,7 +32956,7 @@
       "name": "reversed, inclined and vertical members",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -32257,15 +32971,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -34557,7 +35322,7 @@
       "name": "references and levels",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -34572,15 +35337,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1
@@ -36917,7 +37733,7 @@
       "name": "disconnected groups",
       "project": {
         "schema": "civilverse.project",
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "meta": {
           "projectId": "demo-0000-0000-0000-000000000001",
           "name": "Demo RC Frame (3 storeys)",
@@ -36932,15 +37748,66 @@
         },
         "settings": {
           "units": {
-            "length": "m",
-            "force": "kN",
-            "stress": "MPa",
-            "mass": "kg",
-            "angle": "deg",
-            "moment": "kN·m",
-            "area": "mm²",
-            "volume": "m³",
-            "density": "kg/m³"
+            "structureLength": {
+              "unit": "m",
+              "digits": 3
+            },
+            "angle": {
+              "unit": "deg",
+              "digits": 2
+            },
+            "sectionLength": {
+              "unit": "mm",
+              "digits": 1
+            },
+            "sectionArea": {
+              "unit": "cm²",
+              "digits": 2
+            },
+            "sectionModulus": {
+              "unit": "cm³",
+              "digits": 1
+            },
+            "sectionInertia": {
+              "unit": "cm⁴",
+              "digits": 1
+            },
+            "displacement": {
+              "unit": "mm",
+              "digits": 3
+            },
+            "force": {
+              "unit": "kN",
+              "digits": 3
+            },
+            "moment": {
+              "unit": "kN·m",
+              "digits": 3
+            },
+            "lineLoad": {
+              "unit": "kN/m",
+              "digits": 3
+            },
+            "areaLoad": {
+              "unit": "kN/m²",
+              "digits": 2
+            },
+            "stress": {
+              "unit": "MPa",
+              "digits": 2
+            },
+            "density": {
+              "unit": "kg/m³",
+              "digits": 0
+            },
+            "volume": {
+              "unit": "m³",
+              "digits": 4
+            },
+            "mass": {
+              "unit": "kg",
+              "digits": 1
+            }
           },
           "coordinateSystem": "global-rh-z-up",
           "mergeTolerance": 1

@@ -92,7 +92,7 @@ export function createProject(input: NewProjectInput = {}, now = new Date()): Pr
       modifiedAt: t,
       projectVersion: 0,
     },
-    settings: { units: { ...DEFAULT_DISPLAY_UNITS }, coordinateSystem: 'global-rh-z-up', mergeTolerance: 1 },
+    settings: { units: structuredClone(DEFAULT_DISPLAY_UNITS),coordinateSystem: 'global-rh-z-up', mergeTolerance: 1 },
     grids: { x: [], y: [], visible: true },
     stories: [],
     nodes: [],

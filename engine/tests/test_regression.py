@@ -77,7 +77,8 @@ def test_r07_summary_never_raises_on_bad_refs(raw):
     (("grids", "visible"), 1),
     (("materials", 0, "sample"), "true"),
     (("nodes", 0, "id"), 5),
-    (("settings", "units", "length"), "inch"),
+    (("settings", "units", "structureLength", "unit"), "inch"),
+    (("settings", "units", "sectionLength", "digits"), 2.5),
     (("meta", "projectVersion"), 1.5),
 ])
 def test_r08_strict_types(raw, path, value):
@@ -93,7 +94,7 @@ def test_r08_strict_types(raw, path, value):
 def test_r08_integer_valued_float_accepted_for_int(raw):
     ok = copy.deepcopy(raw)
     ok["meta"]["projectVersion"] = 3.0
-    ok["schemaVersion"] = 2.0  # Package 01.2: schema v2
+    ok["schemaVersion"] = 3.0  # Package 01.3: schema v3
     p = ProjectFile.model_validate(ok)
     assert p.meta.projectVersion == 3
 

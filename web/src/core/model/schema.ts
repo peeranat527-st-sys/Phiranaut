@@ -3,15 +3,17 @@
  * All numeric quantities are canonical internal units — see core/units/units.ts.
  */
 import { z } from 'zod';
-import { UNIT_TABLE, type DisplayUnits } from '../units/units';
+import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE, type DisplayUnits, type QuantityKind } from '../units/units';
 
 export const SCHEMA_ID = 'civilverse.project';
 /**
  * v1 → Package 01 / 01.1
  * v2 → Package 01.2 (Founder approved): Member.metadata, Material.verification,
  *      size limits. Migration v1→v2 in serialize.ts / schema.py.
+ * v3 → Package 01.3: settings.units per quantity kind { unit, digits } instead
+ *      of one unit per dimension. Migration v2→v3 in units.ts / units.py.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 /** Maximum objects per collection (also enforced by the engine). */
 export const MAX_OBJECTS = 200_000;
 
@@ -22,17 +24,11 @@ const positive = finite.refine(v => v > 0, 'must be > 0');
 const unitField = <D extends keyof typeof UNIT_TABLE>(dim: D) =>
   z.string().refine(u => Object.prototype.hasOwnProperty.call(UNIT_TABLE[dim], u), `unknown ${dim} unit`);
 
-export const DisplayUnitsSchema = z.object({
-  length: unitField('length'),
-  force: unitField('force'),
-  stress: unitField('stress'),
-  mass: unitField('mass'),
-  angle: unitField('angle'),
-  moment: unitField('moment'),
-  area: unitField('area'),
-  volume: unitField('volume'),
-  density: unitField('density'),
-});
+/** schema v3: one { unit, digits } per quantity kind (see QUANTITY_KINDS in units.ts). */
+const unitSetting = (k: QuantityKind) => z.object({ unit: unitField(kindDim(k)), digits: z.number().int().min(0).max(MAX_DIGITS) });
+export const DisplayUnitsSchema = z.object(
+  Object.fromEntries(QUANTITY_KIND_LIST.map(k => [k, unitSetting(k)])) as { [K in QuantityKind]: ReturnType<typeof unitSetting> },
+);
 
 // ---------- 1. project metadata ----------
 export const ProjectMetaSchema = z.object({

@@ -168,6 +168,25 @@
 - การเลือกด้วยเมาส์ใช้ `instanceId` (`userData.kind = 'member-instances'`)
 - **แทนที่:** "หนึ่ง component ต่อชิ้น" ของ Package 01 สำหรับชิ้นในสถานะปกติ (`MemberView` ยังใช้กับชิ้นที่วาดแยก)
 
+### ADR-020 หน่วยแสดงผลแยกตามชนิดของค่า (Package 01.3 · schema v3)
+- **บริบท:**
+  - เดิมเลือกหน่วยได้ 1 หน่วยต่อ dimension ระยะอาคารกับขนาดหน้าตัดจึงต้องใช้หน่วยเดียวกัน
+  - ผลคือบั๊กใน Section Library: ค่า 300 ถูกอ่านเป็น 300 ม.
+  - โปรแกรมโครงสร้างทั่วไป (เช่น ETABS) แยกหน่วยตามชนิดของค่า และตั้งจำนวนทศนิยมแยกได้
+- **การตัดสินใจ:**
+  - เพิ่ม `QUANTITY_KINDS` (kind → dimension) ใน `units.ts` และ mirror ใน `units.py`
+  - UI เรียก `fmt / toInput / fromInput / du` ด้วย **kind** แทน dimension
+  - `settings.units` เก็บ `{ unit, digits }` ต่อ kind
+  - preset 3 ชุดเดิมยังอยู่ และขยายให้ครบทุก kind
+  - Status Bar มีปุ่ม Units ที่แสดงชื่อ preset หรือคำว่า Custom
+- **คงไว้จาก ADR-002:**
+  - หน่วยภายใน N, mm, MPa
+  - factor อยู่ที่ `units.ts` / `units.py` ที่เดียว
+  - ตัวอ่านตัวเลขแบบเข้มงวด
+  - ตรวจ overflow / underflow
+- **แทนที่:** ตาราง `DIGITS` ที่ฝังในโค้ด `ui/format.ts` และหน่วย ×10⁶ mm⁴ ที่ฝังใน Properties
+- **ผลกระทบ:** schema v3 พร้อม migration v2 → v3 ที่ให้ผลตรงกันทั้ง TS และ Python (ตรวจด้วย contract test)
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```

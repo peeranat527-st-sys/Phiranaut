@@ -1,5 +1,26 @@
 # TEST_REPORT
 
+## Development Package 01.3 — Units by Quantity Kind (รันจริง 2026-12-10)
+
+| ชุดทดสอบ | คำสั่ง | ผล |
+|---|---|---|
+| TypeScript typecheck | `cd web; npx tsc -b` | ✅ exit 0 |
+| Vitest (ทั้งหมด) | `cd web; npx vitest run` | ✅ 127 / 127 (9 ไฟล์) |
+| — regression 01.3 | `npx vitest run src/regression/package01_3.test.ts` | ✅ 6 / 6 |
+| Playwright e2e | `cd web; npm run e2e` | ✅ 9 / 9 (เพิ่ม 1: Units dialog + Section Library) |
+| Production build | `cd web; npx vite build` | ✅ (ยังมีคำเตือน chunk ใหญ่เหมือนเดิม) |
+| Pytest (ทั้งหมด) | `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 113 / 113 |
+| — regression 01.3 | `python -m pytest tests/test_regression_013.py` | ✅ 11 / 11 |
+| — TS ↔ Python contract | `python -m pytest tests/test_contract.py` | ✅ 64 / 64 (schema 47 กรณี + validation 17 กรณี) |
+
+- **บั๊กที่แก้และมี regression test:** ใน Section Library ขนาดหน้าตัดถูกอ่านด้วยหน่วยความยาวของอาคาร เมื่อใช้ชุดหน่วยเริ่มต้น (m) ค่าเริ่มต้น `300 × 600` จึงกลายเป็น 300 ม. × 600 ม. (`package01_3.test.ts` › BUG และ e2e › units per quantity kind)
+- **contract:** ไฟล์ v2 ที่ถูก migrate บันทึกผล `settings.units` ไว้ใน `schema-contract.json` และ Python ต้องได้ผลเหมือนกันทุก key
+- **ยังไม่ได้ทดสอบ:**
+  - ป้ายกริดและป้ายชั้นของภาพ 3D (drei `<Html>`) แสดงทับหน้าต่าง modal เห็นได้ใน `docs/screenshots/package01-3-units.png` เป็นปัญหาเดิม ไม่ได้เกิดจาก Package นี้ และยังไม่ได้แก้
+  - ไม่ได้ทดสอบเปิดไฟล์ v2 ที่ผู้ใช้บันทึกไว้จริงนอกจากไฟล์ใน `samples/`
+
+---
+
 ## Development Package 01.2 — Engineering Integrity (รันจริง 2026-12-10)
 
 ทุกบรรทัดในตารางนี้รันจริงบนเครื่องพัฒนา Windows 11 ด้วย Node / Python 3.15 venv และเก็บ log ไว้ใน `review-handoff/p012_after_*.txt`

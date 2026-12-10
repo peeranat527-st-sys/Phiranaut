@@ -1,7 +1,7 @@
 /** Model validation engine. */
 import { materialProblems, verificationProblem } from '../library/materials';
 import { computeSectionProps } from '../library/sections';
-import { UNIT_TABLE } from '../units/units';
+import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
 import { indexById } from '../model/project';
 import type { Project } from '../model/schema';
 
@@ -37,9 +37,14 @@ export function validateProject(p: Project): ValidationIssue[] {
   dupCheck('grid', 'กริด', [...p.grids.x, ...p.grids.y].map(g => g.id));
 
   // ---- units / settings ----
-  for (const [dim, u] of Object.entries(p.settings.units)) {
-    if (!Object.prototype.hasOwnProperty.call(UNIT_TABLE[dim as keyof typeof UNIT_TABLE] ?? {}, u)) {
-      push('error', 'INCONSISTENT_UNITS', `หน่วย ${dim} "${u}" ไม่รู้จัก`, [{ kind: 'project', id: 'settings' }]);
+  // schema v3: one check per quantity kind (mirror of DisplayUnits.problems() in schema.py)
+  for (const kind of QUANTITY_KIND_LIST) {
+    const s = (p.settings.units as Record<string, { unit?: unknown; digits?: unknown } | undefined>)[kind];
+    const u = s?.unit, d = s?.digits;
+    if (typeof u !== 'string' || !Object.prototype.hasOwnProperty.call(UNIT_TABLE[kindDim(kind)], u)) {
+      push('error', 'INCONSISTENT_UNITS', `หน่วยของ ${kind} "${String(u)}" ไม่รู้จัก`, [{ kind: 'project', id: 'settings' }]);
+    } else if (typeof d !== 'number' || !Number.isInteger(d) || d < 0 || d > MAX_DIGITS) {
+      push('error', 'INCONSISTENT_UNITS', `จำนวนทศนิยมของ ${kind} ต้องเป็นจำนวนเต็ม 0–${MAX_DIGITS}`, [{ kind: 'project', id: 'settings' }]);
     }
   }
   if (!(p.settings.mergeTolerance > 0)) push('error', 'INVALID_TOLERANCE', 'Merge tolerance ต้องมากกว่า 0', [{ kind: 'project', id: 'settings' }]);

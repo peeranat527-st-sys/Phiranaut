@@ -7,7 +7,7 @@ import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, g
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
 import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
-import { parseNumber, UNIT_PRESETS, unitsOf, type Dimension } from '../core/units/units';
+import { defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
 import { forgetFileHandle } from '../io/fileio';
 import { useApp } from '../store/store';
 import { du, fmt, fromInput, toInput } from './format';
@@ -25,7 +25,7 @@ function Modal({ title, children, wide }: { title: string; children: ReactNode; 
   );
 }
 
-const len = (t: string) => fromInput('length', t, du('length'));
+const len = (t: string) => fromInput('structureLength', t, du('structureLength'));
 const lenList = (t: string) => t.split(/[\s,;]+/).filter(Boolean).map(len);
 
 // ------------------------------------------------------------------ new project
@@ -44,17 +44,43 @@ function NewProjectDialog() {
 }
 
 // ------------------------------------------------------------------ units
+/** Sample values shown in the units table so the effect of unit and decimals is visible (canonical units). */
+const UNIT_EXAMPLE: Record<QuantityKind, number> = {
+  structureLength: 4500, angle: Math.PI / 6, sectionLength: 300, sectionArea: 180000, sectionModulus: 18e6, sectionInertia: 5.4e9,
+  displacement: 2.3456, force: 12345, moment: 45.6e6, lineLoad: 12.5, areaLoad: 2.4e-3, stress: 24, density: 2400, volume: 1.62e9, mass: 3888,
+};
+
 function UnitsDialog() {
   const p = useApp(s => s.project);
   const apply = useApp(s => s.apply);
-  const dims = Object.keys(p.settings.units) as Dimension[];
-  const setU = (d: Dimension, u: string) => apply('เปลี่ยนหน่วยแสดงผล', q => ({ ...q, settings: { ...q.settings, units: { ...q.settings.units, [d]: u } } }));
+  const u = p.settings.units;
+  const preset = matchPreset(u);
+  const setKind = (k: QuantityKind, patch: Partial<UnitSetting>) => apply(`หน่วยแสดงผล ${k}`, q => ({ ...q, settings: { ...q.settings, units: { ...q.settings.units, [k]: { ...q.settings.units[k], ...patch } } } }));
+  const groups = [...new Set(QUANTITY_KIND_LIST.map(k => QUANTITY_KINDS[k].group))];
   return (
-    <Modal title="Units & Tolerance">
-      <p className="note">ข้อมูลในโมเดลเก็บเป็นหน่วยภายใน N, mm, MPa เสมอ การเปลี่ยนหน่วยมีผลเฉพาะการกรอกและแสดงผล</p>
-      <div className="row">{Object.entries(UNIT_PRESETS).map(([k, v]) => <button key={k} className="btn" onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: { ...v.units } } }))}>{v.label}</button>)}</div>
+    <Modal title="Units & Tolerance" wide>
+      <p className="note">ข้อมูลในโมเดลเก็บเป็นหน่วยภายใน N, mm, MPa เสมอ การเปลี่ยนหน่วยมีผลเฉพาะการกรอกและแสดงผล · เลือกหน่วยแยกตามชนิดของค่า เช่น ระยะอาคารเป็น m แต่ขนาดหน้าตัดเป็น mm</p>
+      <div className="row">
+        <b>ชุดหน่วย:</b>
+        {(Object.entries(UNIT_PRESETS) as [UnitPresetId, (typeof UNIT_PRESETS)[UnitPresetId]][]).map(([k, v]) => (
+          <button key={k} className={'btn' + (preset === k ? ' pri' : '')} aria-pressed={preset === k} onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: structuredClone(v.units) } }))}>{v.label}</button>
+        ))}
+        <span className="note" data-testid="unit-preset">{preset ? 'ตรงกับชุดหน่วยมาตรฐาน' : 'กำหนดเอง (Custom)'}</span>
+      </div>
+      <table className="tbl units-tbl"><thead><tr><th>ชนิดของค่า</th><th>หน่วย</th><th>ทศนิยม</th><th>ตัวอย่าง</th></tr></thead><tbody>
+        {groups.map(g => [
+          <tr key={g} className="grp"><td colSpan={4}><b>{g}</b></td></tr>,
+          ...QUANTITY_KIND_LIST.filter(k => QUANTITY_KINDS[k].group === g).map(k => (
+            <tr key={k} data-kind={k}>
+              <td>{QUANTITY_KINDS[k].label}</td>
+              <td><select aria-label={`unit ${k}`} value={u[k].unit} onChange={e => setKind(k, { unit: e.target.value as never, digits: defaultDigits(k, e.target.value) })}>{unitsOf(kindDim(k)).map(x => <option key={x}>{x}</option>)}</select></td>
+              <td><input aria-label={`digits ${k}`} type="number" min={0} max={MAX_DIGITS} style={{ width: 56 }} value={u[k].digits} onChange={e => { const d = parseNumber(e.target.value); if (d !== null && Number.isInteger(d) && d >= 0 && d <= MAX_DIGITS) setKind(k, { digits: d }); }} /></td>
+              <td className="num">{fmt(k, UNIT_EXAMPLE[k])}</td>
+            </tr>
+          )),
+        ])}
+      </tbody></table>
       <div className="form two">
-        {dims.map(d => <label key={d}>{d}<select value={p.settings.units[d]} onChange={e => setU(d, e.target.value)}>{unitsOf(d).map(u => <option key={u}>{u}</option>)}</select></label>)}
         <label>Merge tolerance (mm)<input defaultValue={p.settings.mergeTolerance} onBlur={e => { const v = parseNumber(e.target.value); if (v === null || v <= 0 || v > 1000) { useApp.getState().message('error', 'Merge tolerance ต้องเป็นตัวเลข 0 < tol ≤ 1000 มม.'); e.target.value = String(p.settings.mergeTolerance); return; } apply('Merge tolerance', q => ({ ...q, settings: { ...q.settings, mergeTolerance: v } })); }} /></label>
       </div>
     </Modal>
@@ -65,7 +91,7 @@ function UnitsDialog() {
 function GridDialog() {
   const p = useApp(s => s.project);
   const apply = useApp(s => s.apply);
-  const L = du('length');
+  const L = du('structureLength');
   const [mode, setMode] = useState<'spacing' | 'coords' | 'uniform'>('spacing');
   const [gx, setGx] = useState('4, 4, 4');
   const [gy, setGy] = useState('5, 5');
@@ -90,8 +116,8 @@ function GridDialog() {
         return (
           <tr key={g.id}>
             <td><input defaultValue={g.label} onBlur={e => e.target.value !== g.label && apply('ชื่อกริด', q => ({ ...q, grids: { ...q.grids, [axis]: q.grids[axis].map(x => x.id === g.id ? { ...x, label: e.target.value.trim() || x.label } : x) } }))} /></td>
-            <td><input defaultValue={toInput('length', g.coord)} key={g.coord} onBlur={e => { const v = len(e.target.value); if (v !== null && v !== g.coord) editGridCoord(g.id, v); }} /></td>
-            <td className="num">{i ? fmt('length', g.coord - arr[i - 1].coord) : '—'}</td>
+            <td><input defaultValue={toInput('structureLength', g.coord)} key={g.coord} onBlur={e => { const v = len(e.target.value); if (v !== null && v !== g.coord) editGridCoord(g.id, v); }} /></td>
+            <td className="num">{i ? fmt('structureLength', g.coord - arr[i - 1].coord) : '—'}</td>
             <td className="num">{imp.nodeIds.length}</td>
             <td><button className="mini" title="ลบเส้นกริด" onClick={() => {
               if (imp.nodeIds.length && !window.confirm(`กริด ${g.label} มีจุดต่ออ้างอิง ${imp.nodeIds.length} จุด องค์อาคารจะอยู่ที่เดิมแต่ไม่อ้างอิงกริดนี้อีก ยืนยัน?`)) return;
@@ -135,7 +161,7 @@ function StoryDialog() {
   const p = useApp(s => s.project);
   const apply = useApp(s => s.apply);
   const setView = useApp(s => s.setView);
-  const L = du('length');
+  const L = du('structureLength');
   const [name, setName] = useState('');
   const [elev, setElev] = useState('');
   const [mem, setMem] = useState<string>(p.sections[0]?.id ?? '');
@@ -146,7 +172,7 @@ function StoryDialog() {
           const h = storyHeight(p, s.id), imp = storyImpact(p, s.id);
           return (
             <tr key={s.id} className={s.id === p.view.activeStoryId ? 'active' : ''}>
-              <td>{s.name}</td><td className="num">{toInput('length', s.elevation)}</td><td className="num">{h === null ? '—' : fmt('length', h)}</td>
+              <td>{s.name}</td><td className="num">{toInput('structureLength', s.elevation)}</td><td className="num">{h === null ? '—' : fmt('structureLength', h)}</td>
               <td><input type="checkbox" checked={s.visible} onChange={e => apply('แสดงชั้น', q => ({ ...q, stories: q.stories.map(x => x.id === s.id ? { ...x, visible: e.target.checked } : x) }))} /></td>
               <td className="num">{imp.nodeIds.length} / {imp.memberIds.length}</td>
               <td className="nowrap">
@@ -154,7 +180,7 @@ function StoryDialog() {
                 <button className="mini" title="Duplicate (nodes + beams)" onClick={() => {
                   const top = sortedStories(p).at(-1)!, hh = storyHeight(p, sortedStories(p).at(-2)?.id ?? '') ?? 3000;
                   const nm = window.prompt('ชื่อชั้นใหม่', s.name + ' copy'); if (!nm) return;
-                  const ev = window.prompt(`ระดับชั้นใหม่ (${L})`, toInput('length', top.elevation + hh)); const v = ev ? len(ev) : null; if (v === null) return;
+                  const ev = window.prompt(`ระดับชั้นใหม่ (${L})`, toInput('structureLength', top.elevation + hh)); const v = ev ? len(ev) : null; if (v === null) return;
                   apply('ทำซ้ำชั้น', q => duplicateStory(q, s.id, nm, v));
                 }}>⧉</button>
                 <button className="mini" title="Delete" onClick={() => {
@@ -184,9 +210,9 @@ function StoryDialog() {
 function NodeDialog() {
   const apply = useApp(s => s.apply);
   const p = useApp(s => s.project);
-  const L = du('length');
+  const L = du('structureLength');
   const z0 = p.stories.find(s => s.id === p.view.activeStoryId)?.elevation ?? 0;
-  const [c, setC] = useState({ x: '0', y: '0', z: toInput('length', z0) });
+  const [c, setC] = useState({ x: '0', y: '0', z: toInput('structureLength', z0) });
   const [g, setG] = useState({ gx: p.grids.x[0]?.id ?? '', gy: p.grids.y[0]?.id ?? '', st: p.view.activeStoryId ?? p.stories[0]?.id ?? '' });
   return (
     <Modal title="Create Node">
@@ -214,7 +240,7 @@ function MemberDialog() {
   const apply = useApp(s => s.apply);
   const p = useApp(s => s.project);
   const d = useApp(s => s.defaults);
-  const L = du('length');
+  const L = du('structureLength');
   const [type, setType] = useState<'column' | 'beam'>('beam');
   const [a, setA] = useState({ x: '0', y: '0', z: '3' });
   const [b, setB] = useState({ x: '4', y: '0', z: '3' });
@@ -240,7 +266,7 @@ function MemberDialog() {
 function MoveCopyDialog({ move }: { move: boolean }) {
   const sel = useApp(s => s.selection);
   const apply = useApp(s => s.apply);
-  const L = du('length');
+  const L = du('structureLength');
   const ids = sel.filter(r => r.kind === 'member').map(r => r.id);
   const [d, setD] = useState({ x: '0', y: '0', z: '0' });
   const [n, setN] = useState('1');
@@ -329,9 +355,11 @@ function SectionDialog() {
   const select = useApp(s => s.select);
   const [shape, setShape] = useState<SectionShape>('rect');
   const [name, setName] = useState('');
-  const [dims, setDims] = useState<Record<string, string>>({ b: '300', h: '600' });
+  // section dimensions use their own kind (schema v3); the defaults are 300 × 600 mm shown in that unit
+  const [dims, setDims] = useState<Record<string, string>>(() => ({ b: toInput('sectionLength', 300), h: toInput('sectionLength', 600) }));
   const [mat, setMat] = useState(p.materials.find(m => m.kind === 'concrete')?.id ?? p.materials[0]?.id ?? '');
-  const L = du('length');
+  const L = du('sectionLength');
+  const secLen = (t: string) => fromInput('sectionLength', t, L);
   return (
     <Modal title="Section Library" wide>
       <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Shape</th><th>Size</th><th>Material</th><th>Status</th><th>Used</th><th /></tr></thead><tbody>
@@ -349,7 +377,7 @@ function SectionDialog() {
         <select value={mat} onChange={e => setMat(e.target.value)}>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
         <button className="btn" onClick={() => {
           const d: Record<string, number> = {};
-          for (const k of SHAPE_INFO[shape].dims) { const v = len(dims[k] ?? ''); if (v === null) return useApp.getState().message('error', `${k} ไม่ถูกต้อง`); d[k] = v; }
+          for (const k of SHAPE_INFO[shape].dims) { const v = secLen(dims[k] ?? ''); if (v === null) return useApp.getState().message('error', `${k} ไม่ถูกต้อง`); d[k] = v; }
           apply('เพิ่มหน้าตัด', q => addSection(q, { name: name || `${shape} ${Object.values(d).join('x')}`, shape, dims: d, materialId: mat }));
         }}>เพิ่ม</button>
       </div>

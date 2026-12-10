@@ -22,10 +22,10 @@ from typing import Annotated, Any, Literal, Optional, Union
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, Strict as StrictMark
 
-from .units import UNIT_TABLE
+from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 # Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
 MAX_OBJECTS = 200_000
 MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
@@ -84,19 +84,53 @@ def _unit(dim: str):
     return Annotated[str, StrictMark(), AfterValidator(check)]
 
 
+Digits = Annotated[int, BeforeValidator(_int_like), StrictMark(), Field(ge=0, le=MAX_DIGITS)]
+
+
+def _setting(dim: str):
+    """schema v3: {unit, digits} for one quantity kind."""
+
+    class UnitSetting(Model):
+        unit: _unit(dim)
+        digits: Digits
+
+    UnitSetting.__name__ = f"UnitSetting_{dim}"
+    return UnitSetting
+
+
+_SETTING = {dim: _setting(dim) for dim in UNIT_TABLE}
+
+
 class DisplayUnits(Model):
-    length: _unit("length")
-    force: _unit("force")
-    stress: _unit("stress")
-    mass: _unit("mass")
-    angle: _unit("angle")
-    moment: _unit("moment")
-    area: _unit("area")
-    volume: _unit("volume")
-    density: _unit("density")
+    """schema v3: one {unit, digits} per quantity kind (QUANTITY_KINDS in units.py / units.ts)."""
+
+    structureLength: _SETTING["length"]
+    angle: _SETTING["angle"]
+    sectionLength: _SETTING["length"]
+    sectionArea: _SETTING["area"]
+    sectionModulus: _SETTING["volume"]
+    sectionInertia: _SETTING["inertia"]
+    displacement: _SETTING["length"]
+    force: _SETTING["force"]
+    moment: _SETTING["moment"]
+    lineLoad: _SETTING["forcePerLength"]
+    areaLoad: _SETTING["stress"]
+    stress: _SETTING["stress"]
+    density: _SETTING["density"]
+    volume: _SETTING["volume"]
+    mass: _SETTING["mass"]
 
     def problems(self) -> list[str]:
-        return [f"unknown {d} unit '{getattr(self, d)}'" for d in UNIT_TABLE if getattr(self, d) not in UNIT_TABLE[d]]
+        """One message per kind with an unknown unit or invalid digits (same rule as validate.ts)."""
+        out: list[str] = []
+        for kind, dim in QUANTITY_KINDS.items():
+            s = getattr(self, kind, None)
+            unit, digits = getattr(s, "unit", None), getattr(s, "digits", None)
+            if not isinstance(unit, str) or unit not in UNIT_TABLE[dim]:
+                out.append(f"unknown {kind} unit '{unit}'")
+            elif isinstance(digits, bool) or not isinstance(digits, int) or not 0 <= digits <= MAX_DIGITS:
+                out.append(f"{kind} digits must be an integer 0-{MAX_DIGITS}")
+        return out
 
 
 class ProjectMeta(Model):
@@ -371,6 +405,7 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
 
     Returns (document at SCHEMA_VERSION, version migrated from or None).
     v1 -> v2: members get metadata {}, materials get verification None; nothing else changes.
+    v2 -> v3: settings.units becomes {unit, digits} per quantity kind (migrate_display_units_v2).
     """
     if not isinstance(raw, dict):
         raise ProjectFileError("not an object")
@@ -389,6 +424,12 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
             doc["members"] = [dict(m, metadata={}) if isinstance(m, dict) and "metadata" not in m else m for m in doc["members"]]
         if isinstance(doc.get("materials"), list):
             doc["materials"] = [dict(m, verification=None) if isinstance(m, dict) and "verification" not in m else m for m in doc["materials"]]
+    if doc.get("schemaVersion") == 2:
+        # v2 -> v3: settings.units per quantity kind (the only step that rewrites a value)
+        doc["schemaVersion"] = 3
+        settings = doc.get("settings")
+        if isinstance(settings, dict) and "units" in settings:
+            doc["settings"] = dict(settings, units=migrate_display_units_v2(settings["units"]))
     return doc, (None if src == SCHEMA_VERSION else src)
 
 

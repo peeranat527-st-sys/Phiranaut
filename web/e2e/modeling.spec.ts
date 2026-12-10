@@ -78,7 +78,7 @@ test('modelling tool: click the work plane to draw a beam', async ({ page }) => 
 });
 
 test('validation result selects the related object', async ({ page }) => {
-  await page.locator('.statusbar .linkish').click();
+  await page.getByTestId('status-validation').click(); // 01.3: the status bar now also has a Units button
   await expect(page.getByRole('dialog', { name: 'Validation Results' })).toBeVisible();
   await page.locator('.vitem').first().click();
   expect(((await state(page, 's.selection.length')) as number) > 0).toBe(true);
@@ -119,4 +119,28 @@ test('material verification is recorded with standard, clause and verifier (M04)
   await form.getByRole('button', { name: 'บันทึก' }).click();
   await expect(page.getByTestId('mat-verified')).toContainText('Table 1');
   expect(await state(page, 's.project.materials.find(m => m.id === "MAT-C24").verification.values.E === s.project.materials.find(m => m.id === "MAT-C24").E')).toBe(true);
+});
+
+test('units per quantity kind: status bar button, presets, section sizes in their own unit (01.3)', async ({ page }) => {
+  await page.getByTestId('status-units').click();
+  const dlg = page.getByRole('dialog', { name: 'Units & Tolerance' });
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole('button', { name: 'MKS ไทย (tf, m, ksc)' }).click();
+  await expect(page.getByTestId('status-units')).toContainText('MKS ไทย');
+  await expect(dlg.getByLabel('unit structureLength')).toHaveValue('m');
+  await expect(dlg.getByLabel('unit sectionLength')).toHaveValue('cm');
+  await page.screenshot({ path: '../docs/screenshots/package01-3-units.png' });
+  // a custom choice is shown as Custom and changes only display settings
+  await dlg.getByLabel('unit sectionLength').selectOption('mm');
+  await expect(page.getByTestId('unit-preset')).toContainText('Custom');
+  expect(await state(page, 's.project.settings.units.sectionLength')).toEqual({ unit: 'mm', digits: 1 });
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  // Section Library: the default 300 × 600 is entered in mm, not in the building's metres
+  await page.evaluate(() => (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState().openDialog('section'));
+  const sec = page.getByRole('dialog', { name: 'Section Library' });
+  await expect(sec.getByText('เพิ่มหน้าตัด (mm)')).toBeVisible();
+  await expect(sec.getByPlaceholder('b', { exact: true })).toHaveValue('300');
+  await sec.getByPlaceholder('Name').fill('E2E 300x600');
+  await sec.getByRole('button', { name: 'เพิ่ม' }).click();
+  expect(await state(page, 's.project.sections.find(x => x.name === "E2E 300x600").dims')).toEqual({ b: 300, h: 600 });
 });

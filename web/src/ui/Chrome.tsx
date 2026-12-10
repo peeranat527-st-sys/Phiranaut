@@ -4,6 +4,7 @@ import { DEMO_NOTICE } from '../core/demo/demoModel';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode } from '../core/model/nodes';
 import { findGridByLabel } from '../core/model/grid';
+import { matchPreset, UNIT_PRESETS } from '../core/units/units';
 import { countBySeverity } from '../core/validation/validate';
 import { useApp } from '../store/store';
 import { ACTIONS, MENUS, RIBBON, runAction } from './actions';
@@ -109,16 +110,21 @@ export function StatusBar() {
   const dirty = useApp(s => s.dirty);
   const viewDirty = useApp(s => s.viewDirty);
   const c = countBySeverity(issues);
+  const u = p.settings.units;
+  const preset = matchPreset(u);
   const active = p.stories.find(s => s.id === p.view.activeStoryId);
   const TOOL: Record<string, string> = { select: 'Select', node: 'Node', column: 'Column', beam: 'Beam' };
   return (
     <div className="statusbar">
       <span>Tool: <b>{TOOL[tool]}</b></span>
-      <span>Active Story: <b>{active ? `${active.name} (${fmt('length', active.elevation)})` : '—'}</b></span>
-      <span className="num">{cursor ? `X ${fmt('length', cursor.x)}  Y ${fmt('length', cursor.y)}  Z ${fmt('length', cursor.z)}` : 'X — Y — Z —'}</span>
+      <span>Active Story: <b>{active ? `${active.name} (${fmt('structureLength', active.elevation)})` : '—'}</b></span>
+      <span className="num">{cursor ? `X ${fmt('structureLength', cursor.x)}  Y ${fmt('structureLength', cursor.y)}  Z ${fmt('structureLength', cursor.z)}` : 'X — Y — Z —'}</span>
       <span>Nodes {p.nodes.length} · Columns {p.members.filter(m => m.type === 'column').length} · Beams {p.members.filter(m => m.type === 'beam').length}</span>
-      <button className="linkish" onClick={() => runAction('validate')}><span className="sev error">● {c.error}</span> <span className="sev warning">● {c.warning}</span> <span className="sev info">● {c.info}</span></button>
-      <span>Units: {p.settings.units.length}, {p.settings.units.force}, {p.settings.units.stress}</span>
+      <button className="linkish" data-testid="status-validation" onClick={() => runAction('validate')}><span className="sev error">● {c.error}</span> <span className="sev warning">● {c.warning}</span> <span className="sev info">● {c.info}</span></button>
+      {/* like the Units… button of desktop structural programs: always one click away */}
+      <button className="linkish" data-testid="status-units" title="Units & Tolerance" onClick={() => runAction('units')}>
+        Units: {preset ? UNIT_PRESETS[preset].label : `Custom (${u.structureLength.unit}, ${u.force.unit}, ${u.stress.unit})`} ▾
+      </button>
       <span data-testid="save-state">{dirty ? 'มีการแก้ไขยังไม่บันทึก' : viewDirty ? 'บันทึกแล้ว (มุมมองเปลี่ยน ยังไม่บันทึก)' : 'บันทึกแล้ว'}</span>
     </div>
   );
@@ -129,8 +135,8 @@ function runCommand(text: string) {
   const st = useApp.getState();
   const p = st.project;
   const [cmd, ...args] = text.trim().split(/\s+/);
-  const L = du('length');
-  const len = (s: string) => { const v = fromInput('length', s, L); if (v === null) throw new Error(`"${s}" ไม่ใช่ตัวเลข`); return v; };
+  const L = du('structureLength');
+  const len = (s: string) => { const v = fromInput('structureLength', s, L); if (v === null) throw new Error(`"${s}" ไม่ใช่ตัวเลข`); return v; };
   const active = p.stories.find(s => s.id === p.view.activeStoryId);
   const zA = active?.elevation ?? 0;
   const grid = (gx: string, gy: string) => { const a = findGridByLabel(p, 'x', gx), b = findGridByLabel(p, 'y', gy); if (!a || !b) throw new Error(`ไม่พบกริด ${gx}/${gy}`); return [a.coord, b.coord] as const; };

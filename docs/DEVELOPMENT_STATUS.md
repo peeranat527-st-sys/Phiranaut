@@ -2,6 +2,18 @@
 
 อัปเดต: 2026-12-10
 
+## Package 01.3 — Units by Quantity Kind (schema v3)
+- Branch: ทำต่อบน `feature/package-01-2-engineering-integrity` ตามที่ Founder เลือก
+- ศึกษาแนวทางจาก ETABS (หน้าต่าง Display Units) แล้วปรับให้เข้ากับโปรแกรมของเรา ไม่ได้คัดลอกหน้าตาหรือโค้ด
+- **ความสามารถใหม่:**
+  - เลือกหน่วยและจำนวนทศนิยมแยกตามชนิดของค่า 15 ชนิด เช่น ระยะอาคารเป็น m แต่ขนาดหน้าตัดเป็น mm
+  - มีปุ่ม Units ที่ Status Bar
+- **แก้บั๊ก:** ขนาดหน้าตัดใน Section Library ถูกอ่านเป็นเมตร
+- ผลทดสอบ: tsc ✅, Vitest 127/127, Playwright 9/9, Pytest 113/113, build ✅
+- **ยังไม่ได้ทำ:**
+  - `describeSection()` ยังแสดงขนาดหน้าตัดเป็น mm เสมอ
+  - ป้ายกริดและป้ายชั้นแสดงทับหน้าต่าง modal (ปัญหาเดิม)
+
 ## Package 01.2 — Engineering Integrity & Final Core Acceptance (รอ Independent Re-review)
 - Branch: `feature/package-01-2-engineering-integrity` แตกจาก `611ef71`
 - แก้ครบ 14 ข้อ (C01–C04, M01–M07, m01–m03) และมี regression test ทุกข้อ ดู [handoff/FIX_RESPONSE_PACKAGE_01_2.md](handoff/FIX_RESPONSE_PACKAGE_01_2.md)

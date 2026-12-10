@@ -9,7 +9,7 @@ import { connectedMembers, updateNode } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
 import type { Material, Member, Project } from '../core/model/schema';
 import { storyHeight, storyImpact, updateStory } from '../core/model/story';
-import { parseNumber, type Dimension, type UnitOf } from '../core/units/units';
+import { parseNumber, type QuantityKind } from '../core/units/units';
 import { useApp } from '../store/store';
 import { fmt, fromInput, toInput, useDu } from './format';
 
@@ -26,8 +26,9 @@ function Edit({ value, onCommit, width }: { value: string; onCommit: (v: string)
   );
 }
 
-function QEdit<D extends Dimension>({ dim, value, onCommit }: { dim: D; value: number; onCommit: (canonical: number) => void }) {
-  const u = useDu(dim) as UnitOf<D>;
+/** Quantity input: `dim` is the QUANTITY KIND, which picks the display unit (schema v3). */
+function QEdit<K extends QuantityKind>({ dim, value, onCommit }: { dim: K; value: number; onCommit: (canonical: number) => void }) {
+  const u = useDu(dim);
   const st = useApp.getState();
   return <><Edit value={toInput(dim, value, u)} onCommit={t => { const v = fromInput(dim, t, u); if (v === null) st.message('error', `"${t}" ไม่ใช่ตัวเลข`); else onCommit(v); }} /> <span className="unit">{u}</span></>;
 }
@@ -95,11 +96,11 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Section"><SectionSelect p={p} value={m.sectionId} onChange={v => upd('เปลี่ยนหน้าตัด', { sectionId: v })} /></Row>
       <Row k="Section size">{sec ? describeSection(sec) : '—'}</Row>
       <Row k="Material"><MaterialSelect p={p} value={m.materialId} onChange={v => upd('เปลี่ยนวัสดุ', { materialId: v })} /></Row>
-      <Row k="Length">{fmt('length', memberLength(p, m, nodes))}</Row>
-      <Row k="Clear length">{fmt('length', memberClearLength(p, m, nodes))}</Row>
+      <Row k="Length">{fmt('structureLength', memberLength(p, m, nodes))}</Row>
+      <Row k="Clear length">{fmt('structureLength', memberClearLength(p, m, nodes))}</Row>
       <Row k="Rotation"><QEdit dim="angle" value={m.rotation} onCommit={v => upd('หมุน', { rotation: v })} /></Row>
-      <Row k="Offset start"><QEdit dim="length" value={m.offsets.start} onCommit={v => upd('offset', { offsets: { ...m.offsets, start: v } })} /></Row>
-      <Row k="Offset end"><QEdit dim="length" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
+      <Row k="Offset start"><QEdit dim="structureLength" value={m.offsets.start} onCommit={v => upd('offset', { offsets: { ...m.offsets, start: v } })} /></Row>
+      <Row k="Offset end"><QEdit dim="structureLength" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
       <Row k="Volume">{Number.isFinite(vol) ? fmt('volume', vol) : 'Pending (section props)'}</Row>
       <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
       {ax && <><div className="psub">Local axes (global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
@@ -119,7 +120,7 @@ function MultiProps({ p, ids, others }: { p: Project; ids: string[]; others: num
         <Row k="Section"><select className="pedit" value={same('sectionId')} onChange={e => e.target.value && apply(`เปลี่ยนหน้าตัด ${ids.length} ชิ้น`, q => updateMembers(q, ids, { sectionId: e.target.value }))}><option value="">— หลายค่า —</option>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>
         <Row k="Material"><select className="pedit" value={same('materialId')} onChange={e => e.target.value && apply(`เปลี่ยนวัสดุ ${ids.length} ชิ้น`, q => updateMembers(q, ids, { materialId: e.target.value }))}><option value="">— หลายค่า —</option>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Row>
         <Row k="Rotation"><QEdit dim="angle" value={ms.every(m => m.rotation === ms[0].rotation) ? ms[0].rotation : NaN} onCommit={v => apply(`หมุน ${ids.length} ชิ้น`, q => updateMembers(q, ids, { rotation: v }))} /></Row>
-        <Row k="Total length">{fmt('length', ms.reduce((a, m) => a + memberLength(p, m), 0))}</Row>
+        <Row k="Total length">{fmt('structureLength', ms.reduce((a, m) => a + memberLength(p, m), 0))}</Row>
       </>}
     </>
   );
@@ -136,9 +137,9 @@ function NodeProps({ p, id }: { p: Project; id: string }) {
     <>
       <h3>NODE {n.id}</h3>
       <Row k="Node ID">{n.id}</Row>
-      <Row k="X"><QEdit dim="length" value={n.x} onCommit={v => up({ x: v })} /></Row>
-      <Row k="Y"><QEdit dim="length" value={n.y} onCommit={v => up({ y: v })} /></Row>
-      <Row k="Z"><QEdit dim="length" value={n.z} onCommit={v => up({ z: v })} /></Row>
+      <Row k="X"><QEdit dim="structureLength" value={n.x} onCommit={v => up({ x: v })} /></Row>
+      <Row k="Y"><QEdit dim="structureLength" value={n.y} onCommit={v => up({ y: v })} /></Row>
+      <Row k="Z"><QEdit dim="structureLength" value={n.z} onCommit={v => up({ z: v })} /></Row>
       <Row k="Coordinate system">Global (right-handed, Z up)</Row>
       <Row k="Story">{p.stories.find(s => s.id === n.storyId)?.name ?? '—'}</Row>
       <Row k="Grid">{gl('x')} / {gl('y')}</Row>
@@ -160,7 +161,7 @@ function GridProps({ p, id }: { p: Project; id: string }) {
       <h3>GRID {g.label}</h3>
       <Row k="Axis">{axis === 'x' ? 'X (เส้นคงที่ X)' : 'Y (เส้นคงที่ Y)'}</Row>
       <Row k="Label"><Edit value={g.label} onCommit={v => apply('เปลี่ยนชื่อกริด', q => updateGridLine(q, id, { label: v }))} /></Row>
-      <Row k="Coordinate"><QEdit dim="length" value={g.coord} onCommit={v => editGridCoord(id, v)} /></Row>
+      <Row k="Coordinate"><QEdit dim="structureLength" value={g.coord} onCommit={v => editGridCoord(id, v)} /></Row>
       <Row k="Referenced by">{imp.nodeIds.length} จุดต่อ, {imp.memberIds.length} ชิ้นส่วน</Row>
     </>
   );
@@ -198,8 +199,8 @@ function StoryProps({ p, id }: { p: Project; id: string }) {
       <h3>STORY {s.name}</h3>
       <Row k="Story ID">{s.id}</Row>
       <Row k="Name"><Edit value={s.name} onCommit={v => apply('เปลี่ยนชื่อชั้น', q => updateStory(q, id, { name: v }))} /></Row>
-      <Row k="Elevation"><QEdit dim="length" value={s.elevation} onCommit={editElev} /></Row>
-      <Row k="Story height">{h === null ? '— (ชั้นบนสุด)' : fmt('length', h)}</Row>
+      <Row k="Elevation"><QEdit dim="structureLength" value={s.elevation} onCommit={editElev} /></Row>
+      <Row k="Story height">{h === null ? '— (ชั้นบนสุด)' : fmt('structureLength', h)}</Row>
       <Row k="Description"><Edit value={s.description} onCommit={v => apply('คำอธิบายชั้น', q => updateStory(q, id, { description: v }))} /></Row>
       <Row k="Visible"><input type="checkbox" checked={s.visible} onChange={e => apply('แสดง/ซ่อนชั้น', q => updateStory(q, id, { visible: e.target.checked }))} /></Row>
       <Row k="Objects">{imp.nodeIds.length} จุดต่อ, {imp.memberIds.length} ชิ้นส่วน</Row>
@@ -253,18 +254,18 @@ function SectionProps({ p, id }: { p: Project; id: string }) {
       <Row k="Section ID">{s.id}</Row>
       <Row k="Name"><Edit value={s.name} onCommit={v => apply('เปลี่ยนชื่อหน้าตัด', q => updateSection(q, id, { name: v }))} /></Row>
       <Row k="Shape">{SHAPE_INFO[s.shape].label}</Row>
-      {SHAPE_INFO[s.shape].dims.map(k => <Row key={k} k={k}><QEdit dim="length" value={s.dims[k]} onCommit={v => apply('แก้ขนาดหน้าตัด', q => updateSection(q, id, { dims: { [k]: v } }))} /></Row>)}
+      {SHAPE_INFO[s.shape].dims.map(k => <Row key={k} k={k}><QEdit dim="sectionLength" value={s.dims[k]} onCommit={v => apply('แก้ขนาดหน้าตัด', q => updateSection(q, id, { dims: { [k]: v } }))} /></Row>)}
       <Row k="Material"><MaterialSelect p={p} value={s.materialId} onChange={v => apply('วัสดุหน้าตัด', q => updateSection(q, id, { materialId: v }))} /></Row>
       <Row k="Used by">{used} ชิ้นส่วน</Row>
       <div className="psub">Computed properties</div>
       {r.status === 'ok' ? <>
-        <Row k="A">{fmt('area', r.props.A)}</Row>
-        <Row k="Centroid (y, z)">{fmt('length', r.props.cy)}, {fmt('length', r.props.cz)}</Row>
-        <Row k="Iy (about local 2)">{(r.props.Iy / 1e6).toFixed(2)} ×10⁶ mm⁴</Row>
-        <Row k="Iz (about local 3)">{(r.props.Iz / 1e6).toFixed(2)} ×10⁶ mm⁴</Row>
-        <Row k="Sy">{(r.props.Sy / 1e3).toFixed(1)} ×10³ mm³</Row>
-        <Row k="Sz">{(r.props.Sz / 1e3).toFixed(1)} ×10³ mm³</Row>
-        <Row k="J">{(r.props.J / 1e6).toFixed(2)} ×10⁶ mm⁴ <small>({r.props.jMethod})</small></Row>
+        <Row k="A">{fmt('sectionArea', r.props.A)}</Row>
+        <Row k="Centroid (y, z)">{fmt('sectionLength', r.props.cy)}, {fmt('sectionLength', r.props.cz)}</Row>
+        <Row k="Iy (about local 2)">{fmt('sectionInertia', r.props.Iy)}</Row>
+        <Row k="Iz (about local 3)">{fmt('sectionInertia', r.props.Iz)}</Row>
+        <Row k="Sy">{fmt('sectionModulus', r.props.Sy)}</Row>
+        <Row k="Sz">{fmt('sectionModulus', r.props.Sz)}</Row>
+        <Row k="J">{fmt('sectionInertia', r.props.J)} <small>({r.props.jMethod})</small></Row>
         <Row k="Local axis">b ตามแกน 2 (y), h ตามแกน 3 (z)</Row>
       </> : r.status === 'pending' ? <p className="hint warn">{r.message}</p> : <p className="hint err">{r.errors.join(', ')}</p>}
     </>
@@ -285,7 +286,7 @@ function ProjectProps({ p }: { p: Project }) {
       <Row k="Project version">{p.meta.projectVersion}</Row>
       <Row k="Schema">{p.schema} v{p.schemaVersion}</Row>
       <Row k="Coordinate system">Global right-handed, Z up</Row>
-      <Row k="Merge tolerance">{fmt('length', p.settings.mergeTolerance, 'mm')}</Row>
+      <Row k="Merge tolerance">{fmt('structureLength', p.settings.mergeTolerance, 'mm')}</Row>
     </>
   );
 }

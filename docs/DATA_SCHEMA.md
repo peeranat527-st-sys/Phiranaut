@@ -27,7 +27,25 @@
 `projectId` (uuid), `name`, `number`, `description`, `client`, `location`, `engineer`, `createdAt`, `modifiedAt` (ISO 8601), `projectVersion` (เพิ่มขึ้นทุกครั้งที่ Save)
 
 ## Settings
-- `units`: หน่วยแสดงผลต่อ dimension เช่น `{ length: "m", force: "kN", stress: "MPa", mass: "kg", angle: "deg", moment: "kN·m", area: "mm²", volume: "m³", density: "kg/m³" }` มีผลเฉพาะ UI ไม่มีผลกับค่าที่เก็บ
+- `units` (schema v3): หน่วยแสดงผลแยกตาม **ชนิดของค่า (quantity kind)** แต่ละชนิดเก็บ `{ unit, digits }` (`digits` เป็นจำนวนเต็ม 0–10) มีผลเฉพาะ UI ไม่มีผลกับค่าที่เก็บ
+
+  | kind | dimension | ใช้กับ | SI (kN, m) | SI (N, mm) | MKS ไทย |
+  |---|---|---|---|---|---|
+  | `structureLength` | length | กริด พิกัด ระดับชั้น ความยาวและ offset ของชิ้นส่วน | m | mm | m |
+  | `angle` | angle | การหมุนชิ้นส่วน | deg | deg | deg |
+  | `sectionLength` | length | ขนาดหน้าตัด (b, h, d, …) และตำแหน่ง centroid | mm | mm | cm |
+  | `sectionArea` | area | A | cm² | mm² | cm² |
+  | `sectionModulus` | volume | Sy, Sz | cm³ | mm³ | cm³ |
+  | `sectionInertia` | inertia | Iy, Iz, J | cm⁴ | mm⁴ | cm⁴ |
+  | `displacement` | length | การเคลื่อนที่ (Package 02) | mm | mm | mm |
+  | `force` | force | แรง | kN | N | tf |
+  | `moment` | moment | โมเมนต์ | kN·m | N·mm | tf·m |
+  | `lineLoad` | forcePerLength | น้ำหนักแผ่ตามความยาว (Package 02) | kN/m | N/mm | tf/m |
+  | `areaLoad` | stress | น้ำหนักแผ่ต่อพื้นที่ (Package 02) | kN/m² | MPa | tf/m² |
+  | `stress` | stress | กำลังวัสดุ, E | MPa | MPa | ksc |
+  | `density` | density | ความหนาแน่น | kg/m³ | kg/m³ | kg/m³ |
+  | `volume` | volume | ปริมาตรชิ้นส่วน | m³ | mm³ | m³ |
+  | `mass` | mass | มวล | kg | kg | kg |
 - `coordinateSystem`: `"global-rh-z-up"`
 - `mergeTolerance`: mm (ค่าเริ่มต้น 1) ใช้ทั้ง snap จุดต่อ, ตรวจจุดซ้ำ และตรวจระดับชั้นหรือกริดซ้ำ
 
@@ -154,7 +172,7 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
 - ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่า 2 จะถูกปฏิเสธ
 - **ตัวอย่าง:**
   - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
-  - ไฟล์ v2: `samples/demo-project.cvp.json`
+  - ไฟล์ v3 (ปัจจุบัน): `samples/demo-project.cvp.json`
 - **กติกาที่ validation เปลี่ยนใน v2:**
   - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
   - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข
@@ -167,9 +185,24 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - มี `quantityStatus` (`blocked` | `provisional`) และ `errorCount`
   - ถ้า `blocked` ค่า `grossVolume_m3` จะเป็น `null`
 
+## Schema v3 (Package 01.3)
+- **การเปลี่ยนแปลงจาก v2:** `settings.units` เปลี่ยนจาก 1 หน่วยต่อ dimension เป็น `{ unit, digits }` ต่อ quantity kind (ตารางในหัวข้อ Settings)
+- **หน่วยใหม่:**
+  - dimension `inertia`: mm⁴, cm⁴, m⁴
+  - dimension `forcePerLength` (canonical N/mm = kN/m): N/mm, N/m, kN/m, kgf/m, tf/m
+  - `stress` เพิ่ม kN/m² (= kPa) และ kgf/m²
+- **Migration v2 → v3 (อัตโนมัติตอนเปิดไฟล์):**
+  - kind ที่มีอยู่แล้วใน v2 ใช้หน่วยเดิมของผู้ใช้ (`length` → `structureLength`, `area` → `sectionArea` ฯลฯ)
+  - kind ใหม่ได้หน่วยที่สอดคล้องกับหน่วยเดิม เช่น force `tf` → lineLoad `tf/m`, areaLoad `tf/m²`; area `cm²` → `cm³`, `cm⁴`
+  - `sectionLength` และ `displacement` เป็น `mm`
+  - `digits` ใช้ค่าเริ่มต้นของแต่ละหน่วย
+  - key ที่ไม่รู้จักใน `units` เก็บไว้ และหน่วย v2 ที่ไม่ถูกต้องถูกคัดลอกไปตรง ๆ ไฟล์จึงยังถูกปฏิเสธเหมือนเดิม
+  - เป็นขั้น migration แรกที่เปลี่ยนรูปแบบค่าเดิม (ขั้น v1 → v2 เพิ่ม field อย่างเดียว)
+- ไฟล์ที่ `schemaVersion` มากกว่า 3 จะถูกปฏิเสธ
+
 ## Versioning
 เมื่อแก้ schema ให้:
 1. bump `SCHEMA_VERSION` ทั้งใน TypeScript และ Python
-2. เพิ่ม migration ใน `serialize.ts › migrate()`
+2. เพิ่ม migration ใน `serialize.ts › migrate()` และ `schema.py › migrate()` ให้ได้ผลเหมือนกัน (contract test ตรวจ)
 3. regenerate sample ด้วย `UPDATE_SAMPLES=1 npx vitest run sample`
 4. บันทึกใน CHANGELOG

@@ -26,6 +26,8 @@ const base = (): Project => {
   return JSON.parse(JSON.stringify(p));
 };
 const J = (p: unknown) => JSON.stringify(p);
+/** settings.units as schema v1/v2 stored them (one unit per dimension, old SI preset) */
+const V2_SI = { length: 'm', force: 'kN', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'kN·m', area: 'mm²', volume: 'm³', density: 'kg/m³' };
 
 // ---------------------------------------------------------------- schema cases (raw text)
 function schemaCases(): { name: string; text: string }[] {
@@ -40,8 +42,22 @@ function schemaCases(): { name: string; text: string }[] {
     mut('sample flag as string', r => { r.materials[0].sample = 'true'; }),
     mut('id as number', r => { r.nodes[0].id = 5; }),
     mut('empty id', r => { r.nodes[0].id = ''; }),
-    mut('unknown display unit', r => { r.settings.units.length = 'inch'; }),
-    mut('prototype unit name', r => { r.settings.units.force = 'toString'; }),
+    mut('unknown display unit', r => { r.settings.units.structureLength.unit = 'inch'; }),
+    mut('prototype unit name', r => { r.settings.units.force.unit = 'toString'; }),
+    // Package 01.3: schema v3 display units per quantity kind
+    mut('unit of another dimension', r => { r.settings.units.sectionInertia.unit = 'cm³'; }),
+    mut('digits too large', r => { r.settings.units.sectionLength.digits = 11; }),
+    mut('digits not an integer', r => { r.settings.units.sectionLength.digits = 2.5; }),
+    mut('digits as string', r => { r.settings.units.force.digits = '3'; }),
+    mut('missing quantity kind', r => { delete r.settings.units.lineLoad; }),
+    mut('unit setting as plain string (v2 shape in a v3 file)', r => { r.settings.units.force = 'kN'; }),
+    mut('unknown key in a unit setting', r => { r.settings.units.force.note = 'kept'; }),
+    mut('v2 file is migrated (SI)', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, vendorUnit: 'x' }; }),
+    mut('v2 file is migrated (MKS)', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, length: 'm', force: 'tf', stress: 'ksc', moment: 'tf·m', area: 'cm²' }; }),
+    mut('v2 file is migrated (N-mm)', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, length: 'mm', force: 'N', moment: 'N·mm', volume: 'mm³' }; }),
+    mut('v2 file with unknown unit', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, length: 'inch' }; }),
+    mut('v2 file with prototype unit name', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, force: 'toString' }; }),
+    mut('v2 file without units', r => { r.schemaVersion = 2; delete r.settings.units; }),
     mut('non-integer projectVersion', r => { r.meta.projectVersion = 1.5; }),
     mut('negative projectVersion', r => { r.meta.projectVersion = -1; }),
     mut('section dim as string', r => { r.sections[0].dims.b = '300'; }),
@@ -54,12 +70,12 @@ function schemaCases(): { name: string; text: string }[] {
     mut('nodal load with 5 components', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0] }]; }),
     mut('valid nodal load', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0, 0] }]; }),
     mut('analysisResults not null', r => { r.future.analysisResults = {}; }),
-    mut('newer schema version', r => { r.schemaVersion = 3; }),
+    mut('newer schema version', r => { r.schemaVersion = 4; }),
     mut('schema version 0', r => { r.schemaVersion = 0; }),
     mut('fractional schema version', r => { r.schemaVersion = 1.5; }),
     // Package 01.2: v1 → v2 migration (members get metadata {}, materials verification null)
-    mut('v1 file is migrated', r => { r.schemaVersion = 1; for (const m of r.members) delete m.metadata; for (const m of r.materials) delete m.verification; r.members[0].legacyNote = 'kept'; }),
-    mut('v2 file without member metadata', r => { delete r.members[0].metadata; }),
+    mut('v1 file is migrated', r => { r.schemaVersion = 1; r.settings.units = { ...V2_SI }; for (const m of r.members) delete m.metadata; for (const m of r.materials) delete m.verification; r.members[0].legacyNote = 'kept'; }),
+    mut('v3 file without member metadata', r => { delete r.members[0].metadata; }),
     mut('member metadata not an object', r => { r.members[0].metadata = 'x'; }),
     mut('verification record without clause', r => { r.materials[0].verification = { standard: 'Std 1', clause: '', verifiedBy: 'A', verifiedAt: '2026-12-10T00:00:00.000Z', values: {}, note: '' }; }),
     mut('verification values not finite', r => { r.materials[0].verification = { standard: 'Std 1', clause: '1', verifiedBy: 'A', verifiedAt: '2026-12-10T00:00:00.000Z', values: { E: null }, note: '' }; }),
@@ -147,7 +163,8 @@ describe('TS ↔ Python contract files', () => {
     const out = schemaCases().map(c => {
       try {
         const r = parseProjectWithReport(c.text);
-        return { name: c.name, text: c.text, tsAccepts: true, unknownFields: r.unknownFields, migratedFrom: r.migratedFrom };
+        // Package 01.3: a migrated file also records the resulting display units, so the engine must migrate them the same way
+        return { name: c.name, text: c.text, tsAccepts: true, unknownFields: r.unknownFields, migratedFrom: r.migratedFrom, ...(r.migratedFrom === null ? {} : { units: r.project.settings.units }) };
       } catch {
         return { name: c.name, text: c.text, tsAccepts: false, unknownFields: [] as string[], migratedFrom: null };
       }
