@@ -36,8 +36,8 @@ export default function App() {
     const t = setInterval(() => { if (useApp.getState().dirty) { writeAutosave(); } }, AUTOSAVE_MS);
     const saved = readAutosave();
     if (saved && window.confirm(`พบงานที่บันทึกอัตโนมัติเมื่อ ${new Date(saved.at).toLocaleString()} ต้องการกู้คืนหรือไม่?`)) {
-      loadFromText(saved.text, saved.fileName);
-      useApp.setState({ dirty: true });
+      // keep the autosave if it cannot be restored, so it is not lost
+      if (!loadFromText(saved.text, saved.fileName, { dirty: true })) useApp.getState().message('warning', 'กู้คืนงานที่บันทึกอัตโนมัติไม่สำเร็จ ข้อมูลยังเก็บไว้ในเบราว์เซอร์');
     } else if (saved) clearAutosave();
     return () => { window.removeEventListener('beforeunload', before); clearInterval(t); };
   }, []);

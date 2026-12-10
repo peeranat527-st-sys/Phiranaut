@@ -1,4 +1,5 @@
 /** Story level system. */
+import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import type { Project, Story } from './schema';
 
@@ -64,12 +65,19 @@ export function updateStory(p: Project, storyId: string, patch: Partial<Pick<Sto
   const next = { ...s, ...patch, name: (patch.name ?? s.name).trim() };
   checkUnique(p, next.name, next.elevation, storyId);
   let nodes = p.nodes;
+  let moved: string[] = [];
   if (next.elevation !== s.elevation) {
     const imp = storyImpact(p, storyId);
     if (imp.nodeIds.length && !moveObjects) throw new Error(`ชั้น "${s.name}" มีจุดต่อ ${imp.nodeIds.length} จุด — ต้องยืนยันการย้ายองค์อาคาร`);
-    nodes = p.nodes.map(n => (n.storyId === storyId ? { ...n, z: next.elevation } : n));
+    moved = imp.nodeIds;
+    const ms = new Set(moved);
+    const tol = p.settings.mergeTolerance;
+    const clash = p.nodes.find(o => !ms.has(o.id) && Math.abs(o.z - next.elevation) <= tol && p.nodes.some(n => ms.has(n.id) && Math.hypot(n.x - o.x, n.y - o.y) <= tol));
+    if (clash) throw new Error(`ระดับใหม่ทำให้จุดต่อซ้อนกับ ${clash.id}`);
+    nodes = p.nodes.map(n => (ms.has(n.id) ? { ...n, z: next.elevation } : n));
   }
-  return { ...p, nodes, stories: p.stories.map(q => (q.id === storyId ? next : q)) };
+  const after = { ...p, nodes, stories: p.stories.map(q => (q.id === storyId ? next : q)) };
+  return moved.length ? reconcileMembers(p, after, moved) : after;
 }
 
 /** Delete a story. With objects present, `cascade` deletes its nodes and connected members. */

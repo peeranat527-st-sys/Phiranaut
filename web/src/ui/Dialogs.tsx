@@ -7,7 +7,7 @@ import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, g
 import { ensureNode } from '../core/model/nodes';
 import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
-import { UNIT_PRESETS, unitsOf, type Dimension } from '../core/units/units';
+import { parseNumber, UNIT_PRESETS, unitsOf, type Dimension } from '../core/units/units';
 import { forgetFileHandle } from '../io/fileio';
 import { useApp } from '../store/store';
 import { du, fmt, fromInput, toInput } from './format';
@@ -55,7 +55,7 @@ function UnitsDialog() {
       <div className="row">{Object.entries(UNIT_PRESETS).map(([k, v]) => <button key={k} className="btn" onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: { ...v.units } } }))}>{v.label}</button>)}</div>
       <div className="form two">
         {dims.map(d => <label key={d}>{d}<select value={p.settings.units[d]} onChange={e => setU(d, e.target.value)}>{unitsOf(d).map(u => <option key={u}>{u}</option>)}</select></label>)}
-        <label>Merge tolerance (mm)<input defaultValue={p.settings.mergeTolerance} onBlur={e => { const v = Number(e.target.value); if (v > 0) apply('Merge tolerance', q => ({ ...q, settings: { ...q.settings, mergeTolerance: v } })); }} /></label>
+        <label>Merge tolerance (mm)<input defaultValue={p.settings.mergeTolerance} onBlur={e => { const v = parseNumber(e.target.value); if (v === null || v <= 0 || v > 1000) { useApp.getState().message('error', 'Merge tolerance ต้องเป็นตัวเลข 0 < tol ≤ 1000 มม.'); e.target.value = String(p.settings.mergeTolerance); return; } apply('Merge tolerance', q => ({ ...q, settings: { ...q.settings, mergeTolerance: v } })); }} /></label>
       </div>
     </Modal>
   );
@@ -252,7 +252,9 @@ function MoveCopyDialog({ move }: { move: boolean }) {
       <div className="actions"><button className="btn pri" disabled={!ids.length} onClick={() => {
         const dv = [len(d.x), len(d.y), len(d.z)];
         if (dv.some(v => v === null)) return useApp.getState().message('error', 'ระยะไม่ถูกต้อง');
-        const times = move ? 1 : Math.max(1, Math.min(50, Math.floor(Number(n)) || 1));
+        const cnt = parseNumber(n);
+        if (!move && (cnt === null || !Number.isInteger(cnt) || cnt < 1 || cnt > 50)) return useApp.getState().message('error', 'จำนวนชุดต้องเป็นจำนวนเต็ม 1–50');
+        const times = move ? 1 : cnt!;
         let made: string[] = [];
         const ok = apply(move ? `ย้าย ${ids.length} ชิ้น` : `คัดลอก ${ids.length} ชิ้น × ${times}`, q => {
           let cur = q;

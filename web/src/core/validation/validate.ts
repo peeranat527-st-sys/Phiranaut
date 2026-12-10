@@ -1,5 +1,5 @@
 /** Model validation engine. */
-import { materialProblems } from '../library/materials';
+import { hasStandardReference, materialProblems } from '../library/materials';
 import { computeSectionProps } from '../library/sections';
 import { UNIT_TABLE } from '../units/units';
 import { indexById } from '../model/project';
@@ -84,6 +84,7 @@ export function validateProject(p: Project): ValidationIssue[] {
   for (const m of p.materials) {
     for (const msg of materialProblems(m)) push('error', 'INVALID_MATERIAL', `วัสดุ ${m.id}: ${msg}`, [{ kind: 'material', id: m.id }]);
     if (m.sample) push('info', 'SAMPLE_MATERIAL', `วัสดุ ${m.id} เป็นข้อมูลตัวอย่าง (Sample Data) ไม่ได้ตรวจสอบกับมาตรฐาน`, [{ kind: 'material', id: m.id }]);
+    else if (!hasStandardReference(m.source)) push('warning', 'UNVERIFIED_MATERIAL_SOURCE', `วัสดุ ${m.id} ไม่ได้ระบุเป็น Sample แต่ไม่มีเอกสารอ้างอิงมาตรฐาน`, [{ kind: 'material', id: m.id }]);
   }
 
   // ---- sections ----
@@ -97,6 +98,7 @@ export function validateProject(p: Project): ValidationIssue[] {
 
   // ---- members ----
   const nodes = indexById(p.nodes), secs = indexById(p.sections);
+  const storyIds = new Set(p.stories.map(s => s.id));
   const degree = new Map<string, number>();
   for (const m of p.members) for (const id of [m.startNode, m.endNode]) degree.set(id, (degree.get(id) ?? 0) + 1);
   const pairSeen = new Map<string, string>();
@@ -109,10 +111,20 @@ export function validateProject(p: Project): ValidationIssue[] {
     if (!mats.has(m.materialId)) push('error', 'INVALID_MATERIAL_REF', `${m.id}: ไม่พบวัสดุ ${m.materialId}`, ref);
     const sec = secs.get(m.sectionId);
     if (sec && sec.materialId !== m.materialId) push('info', 'MATERIAL_DIFFERS_FROM_SECTION', `${m.id}: วัสดุของชิ้นส่วนต่างจากวัสดุของหน้าตัด ${sec.name}`, ref);
+    const offOk = [m.offsets.start, m.offsets.end].every(v => Number.isFinite(v) && v >= 0);
+    if (!offOk) push('error', 'INVALID_OFFSET', `${m.id}: end offset ต้องเป็นตัวเลขที่ไม่ติดลบ`, ref);
+    // story references of the member must exist and agree with its nodes
+    const sref = m.type === 'column' ? [m.baseStoryId, m.topStoryId] : [m.storyId];
+    if (sref.some(s => s && !storyIds.has(s))) push('warning', 'INVALID_STORY_REF', `${m.id}: อ้างถึงชั้นที่ไม่มี`, ref);
     if (a && b) {
+      const mismatch = m.type === 'column'
+        ? (a.storyId !== null && m.baseStoryId !== a.storyId) || (b.storyId !== null && m.topStoryId !== b.storyId)
+        : a.storyId !== null && a.storyId === b.storyId && m.storyId !== a.storyId;
+      if (mismatch) push('warning', 'MEMBER_STORY_MISMATCH', `${m.id}: ระดับชั้นของชิ้นส่วนไม่ตรงกับระดับชั้นของจุดต่อ`, ref);
       const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
       if (L <= tol) push('error', 'ZERO_LENGTH_MEMBER', `${m.id}: ความยาวเป็นศูนย์`, ref);
-      else if (m.offsets.start + m.offsets.end >= L) push('error', 'INVALID_OFFSET', `${m.id}: end offset รวมยาวกว่าชิ้นส่วน`, ref);
+      else if (offOk && m.offsets.start + m.offsets.end >= L) push('error', 'INVALID_OFFSET', `${m.id}: end offset รวมยาวกว่าชิ้นส่วน`, ref);
+      if (m.type === 'column' && L > tol && a.z > b.z + tol) push('warning', 'COLUMN_REVERSED', `${m.id}: จุดเริ่มของเสาอยู่สูงกว่าจุดปลาย`, ref);
       if (L > tol) {
         const vertical = Math.abs(b.z - a.z) / L >= 0.999999;
         if (m.type === 'column' && !vertical) push('warning', 'INCLINED_COLUMN', `${m.id}: เสาไม่ตั้งฉาก (เอียง)`, ref);

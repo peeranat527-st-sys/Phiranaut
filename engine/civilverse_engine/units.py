@@ -14,7 +14,8 @@ G = STANDARD_GRAVITY
 UNIT_TABLE: dict[str, dict[str, float]] = {
     "length": {"mm": 1.0, "cm": 10.0, "m": 1000.0},
     "force": {"N": 1.0, "kN": 1000.0, "kgf": G, "tf": G * 1000.0},
-    "stress": {"Pa": 1e-6, "kPa": 1e-3, "MPa": 1.0, "ksc": G / 100.0},
+    # ksc = kgf/cm²; tf/m² = 9806.65 N / 1e6 mm² (unit of the legacy 3D Frame tool)
+    "stress": {"Pa": 1e-6, "kPa": 1e-3, "MPa": 1.0, "ksc": G / 100.0, "tf/m²": G / 1000.0},
     "mass": {"kg": 1.0, "tonne": 1000.0},
     "angle": {"rad": 1.0, "deg": math.pi / 180.0},
     "moment": {"N·mm": 1.0, "N·m": 1000.0, "kN·m": 1e6, "kgf·m": G * 1000.0, "tf·m": G * 1e6},
@@ -28,18 +29,38 @@ class UnitError(ValueError):
     pass
 
 
+def assert_unit_table() -> None:
+    """Every factor must be a finite positive float (checked at import)."""
+    for dim, table in UNIT_TABLE.items():
+        for unit, f in table.items():
+            if isinstance(f, bool) or not isinstance(f, (int, float)) or not math.isfinite(f) or f <= 0:
+                raise UnitError(f"Invalid factor for {dim}.{unit}: {f!r}")
+
+
+assert_unit_table()
+
+
 def _factor(dim: str, unit: str) -> float:
-    try:
-        return UNIT_TABLE[dim][unit]
-    except KeyError as exc:  # pragma: no cover - message path
-        raise UnitError(f"Unknown {dim} unit '{unit}'") from exc
+    table = UNIT_TABLE.get(dim) if isinstance(dim, str) else None
+    if table is None:
+        raise UnitError(f"Unknown dimension '{dim}'")
+    if not isinstance(unit, str) or unit not in table:
+        raise UnitError(f"Unknown {dim} unit '{unit}'")
+    return table[unit]
+
+
+def _check(value: float) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise UnitError(f"Value must be a finite number (got {value!r})")
 
 
 def to_canonical(dim: str, value: float, unit: str) -> float:
+    _check(value)
     return value * _factor(dim, unit)
 
 
 def from_canonical(dim: str, value: float, unit: str) -> float:
+    _check(value)
     return value / _factor(dim, unit)
 
 

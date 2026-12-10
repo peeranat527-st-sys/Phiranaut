@@ -13,8 +13,8 @@ import { Html, OrbitControls, OrthographicCamera, PerspectiveCamera } from '@rea
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { engDirToRender, engToRender, memberLocalAxes, RENDER_SCALE } from '../core/coords/transform';
-import { sectionEnvelope } from '../core/library/sections';
 import { snapToGrid } from '../core/model/grid';
+import { memberRenderSpec } from './memberSpec';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode, findNodeAt } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
@@ -23,15 +23,17 @@ import type { Member, ModelNode, Project, Section } from '../core/model/schema';
 import { useApp, type SelRef } from '../store/store';
 
 const C = {
-  beam: '#3b82c4', column: '#d9822b', sel: '#e8251a', hover: '#ffd24a', node: '#20262c', grid: '#8a96a0', story: '#6b7a86', pending: '#e8251a',
+  beam: '#3b82c4', column: '#d9822b', sel: '#e8251a', hover: '#ffd24a', node: '#20262c', grid: '#8a96a0', story: '#6b7a86', pending: '#e8251a', invalid: '#c0161b',
 };
+
+/** Member labels are DOM overlays; above this count they are not drawn (performance). */
+const MAX_LABELS = 400;
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 24).rotateZ(Math.PI / 2); // axis along local x
 const EDGES_BOX = new THREE.EdgesGeometry(BOX);
 const EDGES_CYL = new THREE.EdgesGeometry(CYL, 30);
 
-const isSel = (sel: SelRef[], kind: string, id: string) => sel.some(r => r.kind === kind && r.id === id);
 
 // ---------------------------------------------------------------- members
 interface MemberViewProps {
@@ -47,65 +49,67 @@ interface MemberViewProps {
 
 const MemberView = memo(function MemberView({ m, a, b, sec, mode, selected, hovered, showLocal }: MemberViewProps) {
   const data = useMemo(() => {
-    if (!a || !b) return null;
-    const pa: [number, number, number] = [a.x, a.y, a.z], pb: [number, number, number] = [b.x, b.y, b.z];
-    const L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]);
-    if (L === 0) return null;
-    const ax = memberLocalAxes(pa, pb, m.rotation);
-    const [w, h] = sec ? sectionEnvelope(sec) : [100, 100];
-    const phys = L - m.offsets.start - m.offsets.end;
-    const midT = (m.offsets.start + phys / 2) / L;
-    const mid: [number, number, number] = [pa[0] + (pb[0] - pa[0]) * midT, pa[1] + (pb[1] - pa[1]) * midT, pa[2] + (pb[2] - pa[2]) * midT];
+    const spec = memberRenderSpec(m, a, b, sec);
+    if (spec.kind === 'invalid') {
+      // no made-up geometry: a dashed red centre line only (when both nodes exist)
+      return spec.start && spec.end ? { invalid: true as const, line: new Float32Array([...engToRender(spec.start), ...engToRender(spec.end)]), reason: spec.reason } : null;
+    }
+    const ax = spec.axes;
     const X = new THREE.Vector3(...engDirToRender(ax.x)), Y = new THREE.Vector3(...engDirToRender(ax.y)), Z = new THREE.Vector3(...engDirToRender(ax.z));
-    const mat = new THREE.Matrix4().makeBasis(X, Y, Z);
-    const quat = new THREE.Quaternion().setFromRotationMatrix(mat);
+    const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
     return {
-      pos: engToRender(mid), quat, scale: [Math.max(phys, 1) / RENDER_SCALE, (w || 1) / RENDER_SCALE, (h || 1) / RENDER_SCALE] as [number, number, number],
-      line: new Float32Array([...engToRender(pa), ...engToRender(pb)]),
-      round: sec?.shape === 'circle' || sec?.shape === 'CHS', axes: ax, start: engToRender(pa), L,
+      invalid: false as const, outline: spec.kind === 'outline',
+      pos: engToRender(spec.mid), quat, scale: [spec.phys / RENDER_SCALE, spec.width / RENDER_SCALE, spec.depth / RENDER_SCALE] as [number, number, number],
+      line: new Float32Array([...engToRender(spec.start), ...engToRender(spec.end)]),
+      round: spec.round, axes: ax, start: engToRender(spec.start), L: spec.L,
     };
   }, [m, a, b, sec]);
   if (!data) return null;
-  const color = selected ? C.sel : hovered ? C.hover : m.type === 'column' ? C.column : C.beam;
   const userData = { kind: 'member', id: m.id };
+  if (data.invalid) return <AnalyticalLine line={data.line} color={selected ? C.sel : hovered ? C.hover : C.invalid} userData={userData} dashed />;
+  const color = selected ? C.sel : hovered ? C.hover : m.type === 'column' ? C.column : C.beam;
+  const drawMode = data.outline && mode === 'solid' ? 'wireframe' : mode; // pending sections: envelope outline only
   return (
     <group>
-      {mode !== 'analytical' && (
+      {drawMode !== 'analytical' && (
         <group position={data.pos} quaternion={data.quat} scale={data.scale}>
-          {mode === 'solid' && (
+          {drawMode === 'solid' && (
             <mesh geometry={data.round ? CYL : BOX} userData={userData}>
               <meshStandardMaterial color={color} roughness={0.8} metalness={0} transparent={!selected} opacity={selected ? 1 : 0.92} />
             </mesh>
           )}
-          <lineSegments geometry={data.round ? EDGES_CYL : EDGES_BOX} userData={mode === 'wireframe' ? userData : undefined}>
-            <lineBasicMaterial color={mode === 'wireframe' ? color : '#1c2227'} transparent opacity={mode === 'wireframe' ? 1 : 0.35} />
+          <lineSegments geometry={data.round ? EDGES_CYL : EDGES_BOX} userData={drawMode === 'wireframe' ? userData : undefined}>
+            <lineBasicMaterial color={drawMode === 'wireframe' ? color : '#1c2227'} transparent opacity={drawMode === 'wireframe' ? 1 : 0.35} />
           </lineSegments>
-          {mode === 'wireframe' && (
+          {drawMode === 'wireframe' && (
             <mesh geometry={BOX} userData={userData} visible={false} />
           )}
         </group>
       )}
-      {mode === 'analytical' && <AnalyticalLine line={data.line} color={color} userData={userData} />}
+      {drawMode === 'analytical' && <AnalyticalLine line={data.line} color={color} userData={userData} />}
       {showLocal && selected && <LocalAxes origin={data.start} axes={data.axes} size={Math.min(1, data.L / RENDER_SCALE / 3)} />}
     </group>
   );
 });
 
-function AnalyticalLine({ line, color, userData }: { line: Float32Array; color: string; userData: object }) {
+function AnalyticalLine({ line, color, userData, dashed }: { line: Float32Array; color: string; userData: object; dashed?: boolean }) {
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(line, 3));
     return g;
   }, [line]);
   useEffect(() => () => geo.dispose(), [geo]);
+  const segRef = useRef<THREE.LineSegments>(null);
+  useLayoutEffect(() => { if (dashed) segRef.current?.computeLineDistances(); }, [dashed, geo]);
   // a thin invisible box makes lines pickable
   const s = new THREE.Vector3(line[0], line[1], line[2]), e = new THREE.Vector3(line[3], line[4], line[5]);
   const mid = s.clone().add(e).multiplyScalar(0.5), len = s.distanceTo(e);
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), e.clone().sub(s).normalize());
+  const pickable = len > 0;
+  const q = pickable ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), e.clone().sub(s).normalize()) : new THREE.Quaternion();
   return (
     <>
-      <lineSegments geometry={geo}><lineBasicMaterial color={color} /></lineSegments>
-      <mesh geometry={BOX} position={mid} quaternion={q} scale={[len, 0.12, 0.12]} userData={userData} visible={false} />
+      <lineSegments ref={segRef} geometry={geo}>{dashed ? <lineDashedMaterial color={color} dashSize={0.15} gapSize={0.1} /> : <lineBasicMaterial color={color} />}</lineSegments>
+      {pickable && <mesh geometry={BOX} position={mid} quaternion={q} scale={[len, 0.12, 0.12]} userData={userData} visible={false} />}
     </>
   );
 }
@@ -331,8 +335,9 @@ function Scene() {
   const active = p.stories.find(s => s.id === v.activeStoryId) ?? sortedStories(p)[0] ?? null;
   const zWork = active?.elevation ?? 0;
 
-  // story filter: show only members touching the active story level
-  const visibleMember = (m: Member) => {
+  // story filter: show only members touching the active story level (computed once per change, not per member per frame)
+  const hidden = useMemo(() => new Set(p.stories.filter(s => !s.visible).map(s => s.id)), [p.stories]);
+  const visibleMembers = useMemo(() => p.members.filter(m => {
     if (m.type === 'column' && !v.show.columns) return false;
     if (m.type === 'beam' && !v.show.beams) return false;
     if (v.storyFilter === 'active' && active) {
@@ -341,10 +346,10 @@ function Scene() {
       if (m.type === 'beam') return Math.abs(a.z - active.elevation) < 1 && Math.abs(b.z - active.elevation) < 1;
       return Math.max(a.z, b.z) >= active.elevation - 1 && Math.min(a.z, b.z) < active.elevation + 1;
     }
-    const hidden = new Set(p.stories.filter(s => !s.visible).map(s => s.id));
     if (hidden.size) return m.type === 'beam' ? !(m.storyId && hidden.has(m.storyId)) : !(m.topStoryId && hidden.has(m.topStoryId));
     return true;
-  };
+  }), [p.members, v.show.columns, v.show.beams, v.storyFilter, active, nodes, hidden]);
+  const selMembers = useMemo(() => new Set(selection.filter(r => r.kind === 'member').map(r => r.id)), [selection]);
   const visNodes = useMemo(() => {
     if (!v.show.nodes && tool === 'select') return [];
     return v.storyFilter === 'active' && active ? p.nodes.filter(n => Math.abs(n.z - active.elevation) < 1) : p.nodes;
@@ -369,12 +374,15 @@ function Scene() {
       {p.grids.visible && v.show.grid && <GridView p={p} z={zWork} showLabels />}
       {v.show.stories && <StoriesView p={p} activeId={active?.id ?? null} />}
       {v.show.globalAxes && <GlobalAxes size={Math.max(1, extent * 0.08)} />}
-      {p.members.map(m => visibleMember(m) && (
+      {visibleMembers.map(m => (
         <MemberView key={m.id} m={m} a={nodes.get(m.startNode)} b={nodes.get(m.endNode)} sec={secs.get(m.sectionId)} mode={v.displayMode}
-          selected={isSel(selection, 'member', m.id)} hovered={hover?.kind === 'member' && hover.id === m.id} showLocal={v.show.localAxes} />
+          selected={selMembers.has(m.id)} hovered={hover?.kind === 'member' && hover.id === m.id} showLocal={v.show.localAxes} />
       ))}
       {visNodes.length > 0 && <NodesView nodes={visNodes} selected={selNodes} hovered={hover?.kind === 'node' ? hover.id : null} pending={pending} radius={Math.max(0.05, extent * 0.004)} />}
-      {v.show.labels && p.members.filter(visibleMember).map(m => {
+      {v.show.labels && visibleMembers.length > MAX_LABELS && (
+        <Html position={engToRender([0, 0, zWork])} style={{ pointerEvents: 'none' }}><div className="member-label">ป้ายชื่อซ่อนอยู่: ชิ้นส่วนที่แสดง {visibleMembers.length} ชิ้น เกิน {MAX_LABELS} — ใช้ตัวกรองชั้นเพื่อดูป้ายชื่อ</div></Html>
+      )}
+      {v.show.labels && visibleMembers.length <= MAX_LABELS && visibleMembers.map(m => {
         const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
         if (!a || !b) return null;
         return <Html key={'l' + m.id} position={engToRender([(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2])} center style={{ pointerEvents: 'none' }}><div className="member-label">{m.id}</div></Html>;

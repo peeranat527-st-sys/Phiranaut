@@ -99,6 +99,32 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
 
 ID ใหม่จะได้เลขถัดจากเลขสูงสุดที่มีอยู่
 
+## กติกาที่บังคับเพิ่มใน Package 01.1 (schema v1 เดิม)
+- **Strict types ทั้งสองฝั่ง:**
+  - สตริง `"1000"` ไม่ถือเป็นตัวเลข, `1` ไม่ถือเป็น boolean, `5` ไม่ถือเป็น id
+  - field จำนวนเต็มรับ `2.0` ได้
+  - หน่วยแสดงผลที่ไม่รู้จักทำให้ไฟล์ถูกปฏิเสธ
+- **หน่วยใหม่:** `stress` รับ `tf/m²` (หน่วยของโปรแกรม 3D Frame เดิม = 0.00980665 MPa)
+- **Unknown fields:**
+  - field ที่ไม่อยู่ใน schema จะไม่ถูกทิ้ง แต่จะเก็บไว้และบันทึกกลับตามเดิม
+  - โปรแกรมแจ้ง path เช่น `nodes[0].vendorTag` ให้ผู้ใช้ทราบ และ API `/api/v1/projects/validate` คืน `unknownFields`
+- **ข้อกำหนดที่ตรวจโดย validation (ไม่ใช่ schema):**
+  - `offsets.start` และ `offsets.end` ต้อง ≥ 0 และผลรวมต้องน้อยกว่าความยาวชิ้นส่วน (`INVALID_OFFSET`)
+  - story reference ของชิ้นส่วนต้องตรงกับชั้นของ node (`MEMBER_STORY_MISMATCH`)
+  - เสาต้องเก็บจุดล่างเป็น start (`COLUMN_REVERSED`)
+  - วัสดุที่ `sample: false` ต้องมีเอกสารอ้างอิงใน `source` (`UNVERIFIED_MATERIAL_SOURCE`)
+- **การตั้ง `sample: false`:**
+  - ทำได้ผ่าน `updateMaterial(..., { confirmStandard: true })` เท่านั้น และต้องมีเอกสารอ้างอิง
+  - ถ้าแก้ค่าวัสดุภายหลัง วัสดุจะกลับเป็น sample
+- **Legacy import:**
+  - node เก็บ `metadata.legacyId` เสมอ และเก็บ `metadata.legacySupport` (array 6 ค่า) เมื่อโปรแกรมเดิมกำหนดจุดรองรับไว้
+- ทั้งสองฝั่งต้องให้ผลเหมือนกันตาม [`samples/schema-contract.json`](../samples/schema-contract.json) และ [`samples/validation-contract.json`](../samples/validation-contract.json)
+- Regenerate ด้วย:
+
+  ```powershell
+  $env:UPDATE_SAMPLES=1; npx vitest run contract
+  ```
+
 ## Versioning
 เมื่อแก้ schema ให้:
 1. bump `SCHEMA_VERSION` ทั้งใน TypeScript และ Python

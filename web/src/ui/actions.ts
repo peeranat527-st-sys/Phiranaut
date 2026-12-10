@@ -64,6 +64,7 @@ export const ACTIONS: Record<string, Action> = {
       const r = rep as ReturnType<typeof mergeDuplicateNodes>['report'] | null;
       if (!r || !r.merged.length) return st.message('info', `ไม่พบจุดต่อซ้ำ (tolerance ${st.project.settings.mergeTolerance} mm)`);
       st.message('success', `รวมจุดต่อ ${r.merged.reduce((a, g) => a + g.removed.length, 0)} จุด` + (r.removedMembers.length ? `, ลบชิ้นส่วนที่ยาวศูนย์/ซ้ำ ${r.removedMembers.join(', ')}` : ''));
+      for (const c of r.typeConflicts) st.message('warning', `${c.removed} ซ้อนกับ ${c.kept} (คนละประเภท) — เก็บ ${c.kept} ไว้ ตรวจสอบว่าถูกต้อง`);
     },
   },
 

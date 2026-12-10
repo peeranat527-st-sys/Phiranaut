@@ -1,4 +1,31 @@
-# TEST_REPORT — Development Package 01
+# TEST_REPORT
+
+## Development Package 01.1 — Correctness & Stability (รันจริง 2026-12-10)
+
+| ชุดทดสอบ | คำสั่ง | ผล |
+|---|---|---|
+| TypeScript typecheck | `cd web; npx tsc -b` | ✅ exit 0 |
+| Vitest | `cd web; npx vitest run` | ✅ 87 / 87 (7 ไฟล์) |
+| Playwright (Chromium) | `cd web; npx playwright test` | ✅ 6 / 6 |
+| Pytest | `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 65 / 65 |
+| Production build | `cd web; npm run build` | ✅ สำเร็จ (คำเตือน chunk 959 kB) |
+
+- **Regression tests เขียนก่อนแก้โค้ด**
+  - `web/src/regression/package01_1.test.ts` 41 tests: รันกับโค้ดเดิม **36 failed / 5 passed** หลังแก้ ✓ 41
+  - `engine/tests/test_regression.py` + `test_contract.py` 58 tests: รันกับ engine ของ `db578b0` **40 failed / 18 passed** หลังแก้ ✓ 58
+- **Contract TS ↔ Python**
+  - `web/src/regression/contract.test.ts` สร้าง `samples/schema-contract.json` (27 กรณี) และ `samples/validation-contract.json` (13 กรณี)
+  - pytest ยืนยันว่า Python ให้ผลเหมือน TS ทุกกรณี
+- **Performance (R17):** โมเดล 4,080 ชิ้น ใช้เวลาสร้าง 1,413 ms, validate 27 ms และ merge 30 ms
+- รายละเอียดราย finding อยู่ใน [handoff/FIX_RESPONSE_PACKAGE_01.md](handoff/FIX_RESPONSE_PACKAGE_01.md)
+- **ยังไม่ได้ทดสอบอัตโนมัติ:**
+  - การแสดงเส้นประสีแดงของชิ้นส่วน invalid ในเบราว์เซอร์ (ทดสอบแค่ระดับ `memberRenderSpec`)
+  - ปุ่มยืนยันมาตรฐานวัสดุ (`window.prompt`/`confirm`)
+  - FPS ของโมเดลใหญ่
+
+---
+
+# Development Package 01
 
 วันที่รัน: 2026-12-10 · เครื่อง: Windows 11, Node 26.13.0, Python 3.15.0
 รายงานนี้เป็นผลจากการรันจริงทั้งหมด

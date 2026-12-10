@@ -1,4 +1,5 @@
 /** Grid system: pure functions on Project (immutable updates). */
+import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import type { GridLine, Project } from './schema';
 
@@ -96,19 +97,30 @@ export function updateGridLine(
   if (p.grids[axis].some(g => g.id !== gridId && g.label === label)) throw new Error(`ชื่อกริด "${label}" ซ้ำ`);
   const coord = patch.coord ?? line.coord;
   if (p.grids[axis].some(g => g.id !== gridId && Math.abs(g.coord - coord) < p.settings.mergeTolerance)) throw new Error('มีเส้นกริดอื่นที่ตำแหน่งนี้อยู่แล้ว');
+  if (typeof coord !== 'number' || !Number.isFinite(coord)) throw new Error('พิกัดกริดต้องเป็นตัวเลข');
   let nodes = p.nodes;
+  let moved: string[] = [];
   if (coord !== line.coord) {
     const impact = gridImpact(p, gridId);
     if (impact.nodeIds.length) {
       if (!mode) throw new Error(`กริด ${line.label} มีจุดต่ออ้างอิง ${impact.nodeIds.length} จุด — ต้องเลือกว่าจะย้ายองค์อาคารตามหรือไม่`);
+      if (mode === 'move-objects') moved = impact.nodeIds;
       nodes = p.nodes.map(n => {
         if (n.grid[axis] !== gridId) return n;
         return mode === 'move-objects' ? { ...n, [axis]: coord } : { ...n, grid: { ...n.grid, [axis]: null } };
       });
+      if (moved.length) {
+        const ms = new Set(moved), tol = p.settings.mergeTolerance;
+        for (const n of nodes) if (ms.has(n.id)) {
+          const o = nodes.find(q => !ms.has(q.id) && Math.hypot(q.x - n.x, q.y - n.y, q.z - n.z) <= tol);
+          if (o) throw new Error(`การย้ายกริดทำให้จุดต่อ ${n.id} ซ้อนกับ ${o.id}`);
+        }
+      }
     }
   }
   const lines = p.grids[axis].map(g => (g.id === gridId ? { ...g, coord, label } : g));
-  return { ...p, nodes, grids: { ...p.grids, [axis]: lines } };
+  const after = { ...p, nodes, grids: { ...p.grids, [axis]: lines } };
+  return moved.length ? reconcileMembers(p, after, moved) : after;
 }
 
 /** Delete a grid line. Referencing nodes keep their position; grid ref is removed when `detach` is true. */

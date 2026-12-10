@@ -21,6 +21,8 @@ export interface AppState {
   project: Project;
   history: HistoryState;
   dirty: boolean;
+  /** content identity of the last saved/loaded state (null = never saved) */
+  savedContent: unknown[] | null;
   fileName: string | null;
   selection: SelRef[];
   hover: SelRef | null;
@@ -39,7 +41,12 @@ export interface AppState {
   redo: () => void;
   load: (p: Project, fileName: string | null, label: string) => void;
   newProject: (input: NewProjectInput) => void;
-  markSaved: (p: Project, fileName: string | null) => void;
+  /**
+   * Record a completed save. `snapshot` is the project object that was serialised,
+   * `stamped` the same with the new save stamp. Returns true when nothing changed
+   * meanwhile (project is now clean); false when edits made during the save were kept.
+   */
+  markSaved: (snapshot: Project, stamped: Project, fileName: string | null) => boolean;
   select: (refs: SelRef[], additive?: boolean) => void;
   setHover: (r: SelRef | null) => void;
   setTool: (t: Tool) => void;
@@ -49,6 +56,58 @@ export interface AppState {
   message: (level: LogLevel, text: string) => void;
   requestCamera: (v: CameraView) => void;
   openDialog: (d: string | null) => void;
+}
+
+/**
+ * Identity key of the engineering content (everything except view settings and the
+ * save stamp). Used to tell whether undo/redo returned to the saved state. Arrays and
+ * objects are compared by reference thanks to immutable updates.
+ */
+type ContentKey = unknown[];
+function contentKey(p: Project): ContentKey {
+  const { modifiedAt: _m, projectVersion: _v, ...meta } = p.meta;
+  return [p.settings, p.grids, p.stories, p.nodes, p.materials, p.sections, p.members, p.future, JSON.stringify(meta)];
+}
+const sameContent = (a: ContentKey | null, b: ContentKey) => !!a && a.length === b.length && a.every((v, i) => v === b[i]);
+
+/** Selection / hover / pending node / active story / issues that are consistent with `p`. */
+function consistent(s: AppState, p: Project): Partial<AppState> {
+  const alive = new Set([
+    ...p.nodes.map(n => 'node:' + n.id), ...p.members.map(m => 'member:' + m.id), ...p.materials.map(m => 'material:' + m.id),
+    ...p.sections.map(q => 'section:' + q.id), ...p.stories.map(q => 'story:' + q.id), ...[...p.grids.x, ...p.grids.y].map(g => 'grid:' + g.id), 'project:meta',
+  ]);
+  const ok = (r: SelRef | null) => !!r && alive.has(`${r.kind}:${r.id}`);
+  const active = p.view.activeStoryId;
+  const project = active && !p.stories.some(q => q.id === active) ? { ...p, view: { ...p.view, activeStoryId: null } } : p;
+  return {
+    project,
+    issues: validateProject(project),
+    selection: s.selection.filter(ok),
+    hover: ok(s.hover) ? s.hover : null,
+    pendingNode: s.pendingNode && p.nodes.some(n => n.id === s.pendingNode) ? s.pendingNode : null,
+  };
+}
+
+/**
+ * Undo / redo. History snapshots hold engineering content only in effect:
+ * the current view settings and the latest save stamp (projectVersion,
+ * modifiedAt) are carried over, so undo never reverts the camera/display or
+ * rolls back the file version.
+ */
+function step(get: () => AppState, set: (s: Partial<AppState>) => void, dir: 'undo' | 'redo') {
+  const s = get();
+  const r = (dir === 'undo' ? undo : redo)(s.history, s.project);
+  if (!r) return s.message('info', dir === 'undo' ? 'ไม่มีขั้นตอนให้ย้อนกลับ' : 'ไม่มีขั้นตอนให้ทำซ้ำ');
+  const cur = s.project;
+  const sameStamp = r.project.meta.projectVersion === cur.meta.projectVersion && r.project.meta.modifiedAt === cur.meta.modifiedAt;
+  const target: Project = sameStamp && r.project.view === cur.view ? r.project : {
+    ...r.project,
+    view: cur.view,
+    meta: sameStamp ? r.project.meta : { ...r.project.meta, projectVersion: cur.meta.projectVersion, modifiedAt: cur.meta.modifiedAt },
+  };
+  const c = consistent(s, target);
+  set({ ...c, history: r.history, dirty: !sameContent(s.savedContent, contentKey(c.project!)) });
+  s.message('info', `${dir === 'undo' ? 'ย้อนกลับ' : 'ทำซ้ำ'}: ${r.label}`);
 }
 
 function pickDefaults(p: Project) {
@@ -64,6 +123,7 @@ export const useApp = create<AppState>((set, get) => ({
   project: initial,
   history: { past: [], future: [] },
   dirty: false,
+  savedContent: contentKey(initial),
   fileName: null,
   selection: [],
   hover: null,
@@ -86,13 +146,10 @@ export const useApp = create<AppState>((set, get) => ({
       return false;
     }
     if (after === before) return true;
-    const alive = new Set([...after.nodes.map(n => 'node:' + n.id), ...after.members.map(m => 'member:' + m.id), ...after.materials.map(m => 'material:' + m.id), ...after.sections.map(s => 'section:' + s.id), ...after.stories.map(s => 'story:' + s.id), ...[...after.grids.x, ...after.grids.y].map(g => 'grid:' + g.id), 'project:meta']);
     set({
-      project: after,
+      ...consistent(get(), after),
       history: pushHistory(get().history, before, label),
       dirty: true,
-      issues: validateProject(after),
-      selection: get().selection.filter(r => alive.has(`${r.kind}:${r.id}`)),
     });
     return true;
   },
@@ -100,30 +157,29 @@ export const useApp = create<AppState>((set, get) => ({
   // view settings are part of the file but are not undoable edits
   setView: patch => set(s => ({ project: { ...s.project, view: { ...s.project.view, ...patch } }, dirty: true })),
 
-  undo: () => {
-    const r = undo(get().history, get().project);
-    if (!r) return get().message('info', 'ไม่มีขั้นตอนให้ย้อนกลับ');
-    set({ project: r.project, history: r.history, dirty: true, issues: validateProject(r.project), pendingNode: null });
-    get().message('info', `ย้อนกลับ: ${r.label}`);
-  },
-  redo: () => {
-    const r = redo(get().history, get().project);
-    if (!r) return get().message('info', 'ไม่มีขั้นตอนให้ทำซ้ำ');
-    set({ project: r.project, history: r.history, dirty: true, issues: validateProject(r.project), pendingNode: null });
-    get().message('info', `ทำซ้ำ: ${r.label}`);
-  },
+  undo: () => step(get, set, 'undo'),
+  redo: () => step(get, set, 'redo'),
 
   load: (p, fileName, label) => {
-    set({ project: p, fileName, history: { past: [], future: [] }, dirty: false, selection: [], pendingNode: null, issues: validateProject(p), defaults: pickDefaults(p) });
+    set({ project: p, fileName, history: { past: [], future: [] }, dirty: false, savedContent: contentKey(p), selection: [], hover: null, pendingNode: null, issues: validateProject(p), defaults: pickDefaults(p) });
     get().message('success', label);
     get().requestCamera('fit');
   },
   newProject: input => {
     const p = createProject(input);
     get().load(p, null, `สร้างโปรเจคใหม่ "${p.meta.name}"`);
-    set({ dirty: true });
+    set({ dirty: true, savedContent: null });
   },
-  markSaved: (p, fileName) => set({ project: p, fileName, dirty: false }),
+  markSaved: (snapshot, stamped, fileName) => {
+    const cur = get().project;
+    if (cur === snapshot) {
+      set({ project: stamped, fileName, dirty: false, savedContent: contentKey(stamped) });
+      return true;
+    }
+    // edits were made while the file was being written: keep them, take the saved meta, stay dirty
+    set({ project: { ...cur, meta: { ...cur.meta, modifiedAt: stamped.meta.modifiedAt, projectVersion: stamped.meta.projectVersion } }, fileName, dirty: true, savedContent: contentKey(stamped) });
+    return false;
+  },
 
   select: (refs, additive) => {
     if (!additive) return set({ selection: refs });

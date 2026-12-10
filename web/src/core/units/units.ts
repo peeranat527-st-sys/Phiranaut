@@ -22,7 +22,8 @@ const G = STANDARD_GRAVITY;
 export const UNIT_TABLE = {
   length: { mm: 1, cm: 10, m: 1000 },
   force: { N: 1, kN: 1000, kgf: G, tf: G * 1000 },
-  stress: { Pa: 1e-6, kPa: 1e-3, MPa: 1, ksc: G / 100 }, // ksc = kgf/cm² = 9.80665 N / 100 mm²
+  // ksc = kgf/cm² = 9.80665 N / 100 mm²;  tf/m² = 9806.65 N / 1e6 mm² (unit of the legacy 3D Frame tool)
+  stress: { Pa: 1e-6, kPa: 1e-3, MPa: 1, ksc: G / 100, 'tf/m²': G / 1000 },
   mass: { kg: 1, tonne: 1000 },
   angle: { rad: 1, deg: Math.PI / 180 },
   moment: { 'N·mm': 1, 'N·m': 1000, 'kN·m': 1e6, 'kgf·m': G * 1000, 'tf·m': G * 1e6 },
@@ -54,19 +55,48 @@ export function isUnit<D extends Dimension>(dim: D, unit: string): unit is UnitO
   return Object.prototype.hasOwnProperty.call(UNIT_TABLE[dim], unit);
 }
 
+export class UnitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnitError';
+  }
+}
+
+/**
+ * Runtime-checked factor lookup. Only own properties of the table count, so names
+ * such as "toString" or "__proto__" are rejected, and every factor must be a
+ * finite positive number (checked once at module load, see assertUnitTable).
+ */
 function factor<D extends Dimension>(dim: D, unit: UnitOf<D>): number {
-  const f = (UNIT_TABLE[dim] as Record<string, number>)[unit];
-  if (f === undefined) throw new Error(`Unknown ${dim} unit "${unit}"`);
-  return f;
+  const table = Object.prototype.hasOwnProperty.call(UNIT_TABLE, dim) ? (UNIT_TABLE[dim] as Record<string, number>) : null;
+  if (!table) throw new UnitError(`Unknown dimension "${String(dim)}"`);
+  if (typeof unit !== 'string' || !Object.prototype.hasOwnProperty.call(table, unit)) throw new UnitError(`Unknown ${dim} unit "${String(unit)}"`);
+  return table[unit];
+}
+
+/** Throws if any factor in UNIT_TABLE is not a finite positive number. */
+export function assertUnitTable(): void {
+  for (const [dim, t] of Object.entries(UNIT_TABLE)) {
+    for (const [u, f] of Object.entries(t)) {
+      if (typeof f !== 'number' || !Number.isFinite(f) || f <= 0) throw new UnitError(`Invalid factor for ${dim}.${u}: ${f}`);
+    }
+  }
+}
+assertUnitTable();
+
+function checkValue(value: number) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new UnitError(`Value must be a finite number (got ${value})`);
 }
 
 /** value in `unit` → canonical */
 export function toCanonical<D extends Dimension>(dim: D, value: number, unit: UnitOf<D>): number {
+  checkValue(value);
   return value * factor(dim, unit);
 }
 
 /** canonical value → `unit` */
 export function fromCanonical<D extends Dimension>(dim: D, value: number, unit: UnitOf<D>): number {
+  checkValue(value);
   return value / factor(dim, unit);
 }
 
@@ -101,8 +131,22 @@ export function formatQuantity<D extends Dimension>(dim: D, canonical: number, u
   return `${clean.toFixed(digits)} ${unit}`;
 }
 
-/** Parse user text in a display unit → canonical. Returns null when not a finite number. */
+/**
+ * Strict decimal number parser for user input.
+ * Accepts: 12, -3.5, +0.25, .5, 1e3, 2.5E-4 and thousands grouping 12,000.5
+ * Rejects: empty/blank text, hex (0x10), Infinity/NaN, "1,0", "1..2", trailing junk.
+ * (Number('') === 0 is the trap this avoids.)
+ */
+const NUM_RE = /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d*)?(?:[eE][+-]?\d+)?$/;
+export function parseNumber(text: string): number | null {
+  const s = String(text ?? '').trim();
+  if (!s || !NUM_RE.test(s) || !/\d/.test(s.replace(/[eE][+-]?\d+$/, ''))) return null;
+  const v = Number(s.replace(/,/g, ''));
+  return Number.isFinite(v) ? v : null;
+}
+
+/** Parse user text in a display unit → canonical. Returns null when not a valid finite number. */
 export function parseQuantity<D extends Dimension>(dim: D, text: string, unit: UnitOf<D>): number | null {
-  const v = Number(String(text).trim().replace(/,/g, ''));
-  return Number.isFinite(v) ? toCanonical(dim, v, unit) : null;
+  const v = parseNumber(text);
+  return v === null ? null : toCanonical(dim, v, unit);
 }

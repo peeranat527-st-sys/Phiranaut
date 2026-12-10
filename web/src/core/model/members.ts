@@ -156,7 +156,9 @@ export function updateMembers(p: Project, ids: readonly string[], patch: MemberP
       if (!S.has(m.id)) return m;
       const next = { ...m, ...patch } as Member;
       if (patch.offsets) {
-        if (next.offsets.start < 0 || next.offsets.end < 0) throw new Error('ระยะ offset ต้องไม่ติดลบ');
+        const { start, end } = next.offsets;
+        if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v))) throw new Error('ระยะ offset ต้องเป็นตัวเลข');
+        if (start < 0 || end < 0) throw new Error('ระยะ offset ต้องไม่ติดลบ');
         if (memberClearLength(p, next, nodes) <= 0) throw new Error(`${m.id}: offset รวมยาวกว่าชิ้นส่วน`);
       }
       return next;

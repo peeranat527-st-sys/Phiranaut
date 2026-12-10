@@ -1,0 +1,147 @@
+/**
+ * TS ↔ Python contract (Package 01.1, R08).
+ *
+ * Builds a set of project files and records what the TypeScript side does with them:
+ *  - samples/schema-contract.json      : raw JSON text → accepted? + unknown field paths
+ *  - samples/validation-contract.json  : project → sorted list of "severity:CODE" issues
+ * engine/tests/test_contract.py checks that the Python engine gives identical answers.
+ * Regenerate with:  $env:UPDATE_SAMPLES=1; npx vitest run contract
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { buildDemoProject } from '../core/demo/demoModel';
+import { parseProjectWithReport } from '../core/model/serialize';
+import type { Member, Project } from '../core/model/schema';
+import { validateProject } from '../core/validation/validate';
+
+const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../samples');
+const FIXED = new Date('2026-12-10T00:00:00.000Z');
+const base = (): Project => {
+  const p = buildDemoProject(FIXED);
+  p.meta.projectId = 'demo-0000-0000-0000-000000000001';
+  return JSON.parse(JSON.stringify(p));
+};
+const J = (p: unknown) => JSON.stringify(p);
+
+// ---------------------------------------------------------------- schema cases (raw text)
+function schemaCases(): { name: string; text: string }[] {
+  const demo = J(base());
+  const mut = (name: string, f: (r: Record<string, any>) => void) => { const r = JSON.parse(demo); f(r); return { name, text: J(r) }; };
+  return [
+    { name: 'demo', text: demo },
+    mut('unknown fields at several levels', r => { r.customTopLevel = { a: 1 }; r.nodes[0].vendorTag = 'x'; r.members[3].note = 'keep me'; r.settings.extraSetting = true; r.future.loadCases = []; }),
+    mut('number given as string', r => { r.nodes[0].x = '1000'; }),
+    mut('boolean given as number', r => { r.nodes[0].y = true; }),
+    mut('number given as boolean field', r => { r.grids.visible = 1; }),
+    mut('sample flag as string', r => { r.materials[0].sample = 'true'; }),
+    mut('id as number', r => { r.nodes[0].id = 5; }),
+    mut('empty id', r => { r.nodes[0].id = ''; }),
+    mut('unknown display unit', r => { r.settings.units.length = 'inch'; }),
+    mut('prototype unit name', r => { r.settings.units.force = 'toString'; }),
+    mut('non-integer projectVersion', r => { r.meta.projectVersion = 1.5; }),
+    mut('negative projectVersion', r => { r.meta.projectVersion = -1; }),
+    mut('section dim as string', r => { r.sections[0].dims.b = '300'; }),
+    mut('missing field', r => { delete r.members[0].rotation; }),
+    mut('null in non-nullable', r => { r.members[0].sectionId = null; }),
+    mut('unknown member type', r => { r.members[0].type = 'brace'; }),
+    mut('unknown section shape', r => { r.sections[0].shape = 'T'; }),
+    mut('poisson out of range', r => { r.materials[0].poisson = 0.5; }),
+    mut('zero merge tolerance', r => { r.settings.mergeTolerance = 0; }),
+    mut('nodal load with 5 components', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0] }]; }),
+    mut('valid nodal load', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0, 0] }]; }),
+    mut('analysisResults not null', r => { r.future.analysisResults = {}; }),
+    mut('newer schema version', r => { r.schemaVersion = 2; }),
+    mut('wrong schema id', r => { r.schema = 'other'; }),
+    mut('negative offset (schema accepts, validation reports)', r => { r.members[0].offsets.start = -10; }),
+    { name: 'infinite coordinate', text: demo.replace(/"x":\s*0(?=[,}])/, '"x": 1e999') },
+    { name: 'not an object', text: '[1,2,3]' },
+  ];
+}
+
+// ---------------------------------------------------------------- validation cases
+function validationCases(): { name: string; project: Project }[] {
+  const cases: { name: string; project: Project }[] = [];
+  const add = (name: string, f: (p: Project) => void) => { const p = base(); f(p); cases.push({ name, project: p }); };
+  const col = (p: Project) => p.members.find(m => m.type === 'column')!;
+  const beam = (p: Project) => p.members.find(m => m.type === 'beam')!;
+  add('demo', () => {});
+  add('duplicate node, zero length, bad section ref', p => {
+    const n0 = { ...p.nodes[0], id: 'N-DUP' }; p.nodes.push(n0);
+    p.members.push({ ...col(p), id: 'C-ZERO', endNode: 'N-DUP' } as Member, { ...col(p), id: 'C-BAD', sectionId: 'SEC-404' } as Member);
+  });
+  add('negative offset', p => { col(p).offsets.start = -10; });
+  add('offsets longer than member', p => { col(p).offsets = { start: 2000, end: 2000 }; });
+  add('member story mismatch', p => { (beam(p) as Extract<Member, { type: 'beam' }>).storyId = 'ST-04'; (col(p) as Extract<Member, { type: 'column' }>).topStoryId = null; });
+  add('invalid member story ref', p => { (beam(p) as Extract<Member, { type: 'beam' }>).storyId = 'ST-404'; });
+  add('duplicate member of different type', p => { const c = col(p); p.members.push({ ...c, id: 'B-900', type: 'beam', storyId: null } as unknown as Member); });
+  add('section problems', p => {
+    p.sections[0].dims.b = 0;
+    p.sections.push({ id: 'SEC-H', name: 'H 200', shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 }, materialId: p.materials[0].id });
+    p.sections.push({ id: 'SEC-MISS', name: 'rect missing h', shape: 'rect', dims: { b: 200 }, materialId: 'MAT-404' });
+  });
+  add('material problems', p => {
+    const c = p.materials.find(m => m.kind === 'concrete')!;
+    Object.assign(c, { sample: false, source: '', fc: 5, density: 1000 });
+    const s = p.materials.find(m => m.kind !== 'concrete');
+    if (s) Object.assign(s, { sample: false, source: 'SAMPLE something', fu: 1, E: 100000 });
+  });
+  add('verified material with reference', p => { Object.assign(p.materials[0], { sample: false, source: 'มยผ. 1103 (example reference)' }); });
+  add('reversed, inclined and vertical members', p => {
+    const c = col(p); [c.startNode, c.endNode] = [c.endNode, c.startNode];
+    const c2 = p.members.filter(m => m.type === 'column')[1]; const top = p.nodes.find(n => n.id === c2.endNode)!; top.x += 50;
+    const b = beam(p); const nb = p.nodes.find(n => n.id === b.endNode)!; const na = p.nodes.find(n => n.id === b.startNode)!;
+    p.members.push({ ...b, id: 'B-VERT', startNode: na.id, endNode: p.members.find(m => m.type === 'column' && m.startNode === na.id)?.endNode ?? nb.id } as Member);
+  });
+  add('references and levels', p => {
+    p.nodes[0].storyId = 'ST-404';
+    p.nodes[1].grid = { x: 'GX-404', y: p.nodes[1].grid.y };
+    p.nodes[2].x += 10; p.nodes[2].z += 10;
+    p.stories.push({ ...p.stories[1], id: 'ST-DUP', name: 'dup level' });
+    p.nodes.push({ ...p.nodes[3], id: 'N-ISO', x: 99999, y: 99999 });
+    p.members.push({ ...col(p), id: 'C-DANGLING', startNode: 'N-404' } as Member);
+    p.members.push({ ...p.members[0], id: p.members[1].id } as Member);
+  });
+  add('disconnected groups', p => {
+    const z = p.stories[0].elevation;
+    p.nodes.push({ id: 'N-F1', x: 90000, y: 0, z, storyId: p.stories[0].id, grid: { x: null, y: null }, restraintId: null, metadata: {} },
+      { id: 'N-F2', x: 96000, y: 0, z, storyId: p.stories[0].id, grid: { x: null, y: null }, restraintId: null, metadata: {} });
+    p.members.push({ ...beam(p), id: 'B-FAR', startNode: 'N-F1', endNode: 'N-F2', storyId: p.stories[0].id } as Member);
+  });
+  return cases;
+}
+
+function writeOrCompare(name: string, data: unknown) {
+  const file = resolve(dir, name);
+  const text = JSON.stringify(data, null, 2) + '\n';
+  if (process.env.UPDATE_SAMPLES || !existsSync(file)) writeFileSync(file, text, 'utf8');
+  expect(readFileSync(file, 'utf8')).toBe(text);
+}
+
+describe('TS ↔ Python contract files', () => {
+  it('schema contract', () => {
+    const out = schemaCases().map(c => {
+      try {
+        const r = parseProjectWithReport(c.text);
+        return { name: c.name, text: c.text, tsAccepts: true, unknownFields: r.unknownFields };
+      } catch {
+        return { name: c.name, text: c.text, tsAccepts: false, unknownFields: [] as string[] };
+      }
+    });
+    expect(out.find(c => c.name === 'demo')!.tsAccepts).toBe(true);
+    expect(out.filter(c => c.tsAccepts).length).toBeGreaterThan(2);
+    writeOrCompare('schema-contract.json', { generatedBy: 'web/src/regression/contract.test.ts', cases: out });
+  });
+
+  it('validation contract', () => {
+    const out = validationCases().map(c => {
+      const issues = validateProject(c.project).map(i => `${i.severity}:${i.code}`).sort();
+      return { name: c.name, project: c.project, issues };
+    });
+    // every case except the demo must produce at least one issue it was built for
+    const demoIssues = new Set(out[0].issues);
+    for (const c of out.slice(1)) expect(c.issues.filter(i => !demoIssues.has(i)).length + Math.abs(c.issues.length - out[0].issues.length), c.name).toBeGreaterThan(0);
+    writeOrCompare('validation-contract.json', { generatedBy: 'web/src/regression/contract.test.ts', cases: out });
+  });
+});

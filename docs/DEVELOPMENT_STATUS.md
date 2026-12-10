@@ -1,6 +1,19 @@
-# DEVELOPMENT_STATUS — Module 02 / Package 01
+# DEVELOPMENT_STATUS — Module 02 / Package 01 + 01.1
 
 อัปเดต: 2026-12-10
+
+## Package 01.1 — Correctness & Stability (รอ Independent Re-review)
+- Branch: `feature/package-01-1-correctness-stability` แตกจาก `db578b0`
+- แก้ครบ 17 ข้อตาม Review Decision (R01–R17) โดยมี regression test ทุกข้อ ดูรายละเอียดใน [handoff/FIX_RESPONSE_PACKAGE_01.md](handoff/FIX_RESPONSE_PACKAGE_01.md)
+- ผลทดสอบ: tsc ✅, Vitest 87/87, Playwright 6/6, Pytest 65/65, build ✅
+- **ทำได้แค่บางส่วน:**
+  - R17: การสร้างเสาและคานยังค้นหา node แบบ linear (4,080 ชิ้นใช้ 1.4 s)
+  - R17: ยังไม่มี instancing และยังไม่ได้วัด FPS
+- **รอ Founder ตัดสิน:**
+  - จะ bump schemaVersion หรือไม่
+  - จะเพิ่ม `metadata` ให้ Member หรือไม่
+  - จะเพิ่ม dialog ยืนยันก่อนลบชิ้นส่วนซ้ำต่างประเภทตอน merge หรือไม่
+- ยังไม่ได้ merge เข้า `main`
 
 ## Completed Features
 - **Project management:**

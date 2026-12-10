@@ -9,7 +9,7 @@ import { connectedMembers, updateNode } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
 import type { Material, Member, Project } from '../core/model/schema';
 import { storyHeight, storyImpact, updateStory } from '../core/model/story';
-import type { Dimension, UnitOf } from '../core/units/units';
+import { parseNumber, type Dimension, type UnitOf } from '../core/units/units';
 import { useApp } from '../store/store';
 import { fmt, fromInput, toInput, useDu } from './format';
 
@@ -213,6 +213,17 @@ function MaterialProps({ p, id }: { p: Project; id: string }) {
   const m = p.materials.find(q => q.id === id);
   if (!m) return <p className="hint">ไม่พบวัสดุ</p>;
   const up = (patch: Partial<Material>) => apply('แก้วัสดุ', q => updateMaterial(q, id, patch));
+  const numUp = (key: 'poisson' | 'thermal', text: string, ok: (v: number) => boolean, msg: string) => {
+    const v = parseNumber(text);
+    if (v === null || !ok(v)) return useApp.getState().message('error', msg);
+    up({ [key]: v } as never);
+  };
+  const verify = () => {
+    const ref = window.prompt('ระบุเอกสารมาตรฐานที่ใช้ตรวจสอบค่า (ชื่อมาตรฐาน + ข้อ/ตาราง)', m.sample ? '' : m.source);
+    if (ref === null) return;
+    if (!window.confirm(`ยืนยันว่าได้ตรวจสอบค่าวัสดุ ${m.id} ทุกค่ากับ "${ref}" แล้ว?\nวัสดุจะไม่แสดงเป็น Sample Data อีก`)) return;
+    apply('ยืนยันมาตรฐานวัสดุ', q => updateMaterial(q, id, { source: ref, sample: false }, { confirmStandard: true }));
+  };
   const S = (k: 'fc' | 'E' | 'fy' | 'fu', label: string) => <Row k={label}><QEdit dim="stress" value={(m as unknown as Record<string, number>)[k]} onCommit={v => up({ [k]: v } as never)} /></Row>;
   return (
     <>
@@ -223,10 +234,14 @@ function MaterialProps({ p, id }: { p: Project; id: string }) {
       {m.kind !== 'concrete' && <Row k="Grade"><Edit value={m.grade} onCommit={v => up({ grade: v } as never)} /></Row>}
       {m.kind === 'concrete' ? S('fc', "fc′") : <>{S('fy', 'fy')}{S('fu', 'fu')}</>}
       {S('E', 'E')}
-      {m.kind !== 'rebar' && <Row k="Poisson ν"><Edit value={String(m.poisson)} onCommit={v => up({ poisson: Number(v) } as never)} /></Row>}
+      {m.kind !== 'rebar' && <Row k="Poisson ν"><Edit value={String(m.poisson)} onCommit={v => numUp('poisson', v, x => x >= 0 && x < 0.5, 'Poisson ν ต้องเป็นตัวเลข 0 ≤ ν < 0.5')} /></Row>}
       <Row k="Density"><QEdit dim="density" value={m.density} onCommit={v => up({ density: v })} /></Row>
-      {m.kind === 'concrete' && <Row k="Thermal α (1/°C)"><Edit value={String(m.thermal)} onCommit={v => up({ thermal: Number(v) } as never)} /></Row>}
-      <Row k="Source"><Edit value={m.source} onCommit={v => up({ source: v, sample: m.sample && v === m.source })} /></Row>
+      {m.kind === 'concrete' && <Row k="Thermal α (1/°C)"><Edit value={String(m.thermal)} onCommit={v => numUp('thermal', v, x => x >= 0, 'Thermal α ต้องเป็นตัวเลขที่ไม่ติดลบ')} /></Row>}
+      {/* editing the source text never changes the sample flag; verification is a separate confirmed step */}
+      <Row k="Source"><Edit value={m.source} onCommit={v => up({ source: v })} /></Row>
+      <Row k="Standard">{m.sample
+        ? <button className="btn" onClick={verify}>ยืนยันว่าตรวจกับมาตรฐานแล้ว…</button>
+        : <span>ตรวจสอบแล้ว (แก้ค่าวัสดุจะกลับเป็น Sample)</span>}</Row>
     </>
   );
 }

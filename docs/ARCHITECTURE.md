@@ -80,6 +80,46 @@
 - **ยังไม่มี solver** และไม่มี endpoint ใดคืนผลวิเคราะห์
 - web ยังไม่เรียก engine (ทำงาน offline ได้) การเชื่อมต่อเป็นงานใน Package 02
 
+### ADR-009 การบันทึกไฟล์ต้องไม่ทับการแก้ไขล่าสุด (Package 01.1 · R01)
+- `saveProject()` จำ object `Project` ที่ถูก serialize (snapshot) ไว้ แล้วเรียก `markSaved(snapshot, stamped, name)`
+- ถ้าระหว่างเขียนไฟล์มีการแก้ไขเพิ่ม (`project !== snapshot`) store จะ**เก็บการแก้ไขนั้นไว้** รับเฉพาะ `projectVersion` และ `modifiedAt` จากไฟล์ที่บันทึก และคงสถานะ *ยังไม่ได้บันทึก*
+- บันทึกได้ครั้งละ 1 งาน (`saving` guard)
+- **แทนที่:** `markSaved(p, fileName)` เดิมที่เขียน project ทั้งก้อนทับ state ปัจจุบัน ซึ่งเป็นสาเหตุของ R01
+
+### ADR-010 Undo/Redo เก็บเฉพาะเนื้อหาวิศวกรรม (R09 · แก้ ADR-005)
+- undo/redo คืนค่าโมเดลจาก snapshot แต่**คง view settings ปัจจุบัน** และคง `projectVersion` และ `modifiedAt` ของการบันทึกครั้งล่าสุด
+- หลัง undo/redo, apply และ load ระบบจะตัด selection, hover และ pending node ที่ชี้ไปยัง object ที่ไม่มีแล้ว และรีเซ็ต `activeStoryId` ที่ไม่มีแล้วเป็น `null`
+- สถานะ dirty คำนวณจาก identity ของเนื้อหา (`contentKey`: settings, grids, stories, nodes, materials, sections, members, future, meta ยกเว้นตราประทับการบันทึก) เทียบกับสถานะที่บันทึกล่าสุด ถ้า undo กลับถึงสถานะที่บันทึกไว้ dirty จะเป็น false
+
+### ADR-011 Member integrity หลังย้าย node (R04, R05, R11 · `core/model/integrity.ts`)
+- ทุกคำสั่งที่ย้ายจุดต่อ (`updateNode`, `updateStory` เมื่อย้ายองค์อาคาร, `updateGridLine` แบบ move-objects และ `mergeDuplicateNodes`) เรียก `reconcileMembers(before, after, nodeIds)` ซึ่ง
+  1. สลับปลายเสาให้ start อยู่ล่างเสมอ (สลับ end offset ไปด้วย)
+  2. อัปเดต story reference ของชิ้นส่วนตาม node
+  3. ปฏิเสธการแก้ไขถ้า end offset รวมยาวกว่าชิ้นส่วนใหม่
+  4. ปรับเฉพาะค่า `rotation` เพื่อให้แกน 3 ของชิ้นส่วนชี้ทิศเดิม ป้องกันหน้าตัดพลิก 90° เมื่อเสาเอียงเล็กน้อยหรือคานกลายเป็นแนวดิ่ง **ไม่มีการเปลี่ยนสูตรวิศวกรรม** กฎ local axis ใน ADR-003 ยังเหมือนเดิม
+- การย้ายกริดหรือระดับชั้นที่ทำให้ node ซ้อนกับ node อื่นจะถูกปฏิเสธ
+
+### ADR-012 Legacy import แปลงหน่วย ไม่คำนวณใหม่ (R02)
+- E และ G ของโปรแกรมเดิม (t/m²) แปลงด้วยหน่วย `tf/m²` = 9.80665/1000 MPa ซึ่งเพิ่มใน `units.ts` และ `units.py`
+- ν = E/(2G) − 1 และความหนาแน่น = γ × 1000 kg/m³ (1 tf คือน้ำหนักของมวล 1 tonne ภายใต้ standard gravity)
+- หน้าตัดที่มี E, G หรือ γ ของตัวเองจะได้วัสดุแยก ทุกวัสดุยังเป็น `sample: true`
+- **Axis mapping:** โปรแกรมเดิมวาง h ตามแกน y_L ส่วน CIVILVERSE วาง h ตามแกน 3 จึงตั้ง `rotation` ให้แกน 3 ขนานกับ y_L เดิม
+  - ผลคือ rotation = 0 สำหรับทุกชิ้น ยกเว้นชิ้นที่ 0.999 < |x_z| < 0.999999
+  - ชิ้นที่โปรแกรมเดิมถือเป็นแนวดิ่ง (|x_z| > 0.999) จะนำเข้าเป็นเสา
+- **แทนที่:** การนำเข้าเดิมที่สร้างวัสดุ `sampleConcrete` ใหม่จาก fc และทิ้งค่า E, G และ γ
+
+### ADR-013 สัญญา TS ↔ Python (R08, R14)
+- Pydantic ใช้ strict types ระดับ field (สตริงไม่ใช่ตัวเลข, 1 ไม่ใช่ boolean) ตรวจหน่วยแสดงผลตอน parse และกำหนด type ของ `future` เหมือน zod
+- field ที่ schema ไม่รู้จัก**ถูกเก็บไว้ทั้งสองฝั่ง** (TS: `parseProjectWithReport`, Python: `extra="allow"` + `unknown_fields()`) และรายงาน path ให้ผู้ใช้เห็น
+- `samples/schema-contract.json` และ `samples/validation-contract.json` สร้างจากฝั่ง TS (`contract.test.ts`) แล้ว pytest ตรวจว่า Python ให้ผลเดียวกันทุกกรณี
+- Validator ของ Python เป็น port เต็มของ `validate.ts` และ `summary()` ไม่ raise กับข้อมูลที่ผ่าน schema แล้ว (แก้ HTTP 500, R07)
+- **ไม่ bump schemaVersion** เพราะไม่มี field เพิ่ม ลบ หรือเปลี่ยนความหมาย ที่เปลี่ยนมีเพียงค่าที่รับได้ ได้แก่หน่วย `tf/m²` และ unknown fields ที่เก็บไว้ **รอ Founder ยืนยัน**
+
+### ADR-014 ไม่สร้าง geometry สมมติ (R15)
+- `render/memberSpec.ts` ตัดสินว่าชิ้นส่วนจะวาดแบบ `solid`, `outline` (หน้าตัดเหล็กที่ยัง Pending ใช้ขนาดภายนอกจริง) หรือ `invalid`
+- ชิ้นที่ข้อมูลผิดจะวาดเป็นเส้นประสีแดงตามแนวแกนเท่านั้น
+- **แทนที่:** fallback ขนาด 100×100 mm และ `Math.max(phys, 1)` เดิม
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```
