@@ -161,3 +161,31 @@ test('units per quantity kind: status bar button, presets, section sizes in thei
   await sec.getByRole('button', { name: 'เพิ่ม' }).click();
   expect(await state(page, 's.project.sections.find(x => x.name === "E2E 300x600").dims')).toEqual({ b: 300, h: 600 });
 });
+
+test('Revit-style workflows: structural usage, select all instances, copy to stories, member schedule (01.4)', async ({ page }) => {
+  await page.getByRole('button', { name: /^▸ Beams/ }).click();
+  await page.getByRole('button', { name: 'B-020', exact: true }).click();
+  await expect(page.getByTestId('beam-usage')).toContainText('Girder');
+  // Select All Instances on the same story: 17 beams of the same section
+  await page.getByRole('button', { name: 'ชั้นเดียวกัน' }).click();
+  expect(await state(page, 's.selection.length')).toBe(17);
+  const from = await state(page, 's.project.members.find(m => m.id === s.selection[0].id).storyId');
+  // Copy to Stories: every other story; Base gets new beams, upper stories already have them (skipped)
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('menuitem', { name: /Copy to Stories/ }).click();
+  const dlg = page.getByRole('dialog', { name: 'Copy to Stories' });
+  await dlg.getByRole('button', { name: 'เลือกทุกชั้น' }).click();
+  await dlg.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.locator('.statusbar')).toContainText('Beams 68');
+  expect(await state(page, 's.project.members.filter(m => m.type === "beam" && m.storyId === s.project.stories.find(t => t.name === "Base").id).length')).toBe(17);
+  expect(await state(page, `s.project.members.filter(m => m.type === "beam" && m.storyId === "${from}").length`)).toBe(17);
+  expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);
+  // Member Schedule from the View menu
+  await page.getByRole('button', { name: 'View' }).click();
+  await page.getByRole('menuitem', { name: /Member Schedule/ }).click();
+  const sch = page.getByRole('dialog', { name: 'Member Schedule' });
+  await expect(sch.getByTestId('schedule-groups')).toContainText('36');
+  await expect(sch.getByTestId('schedule-groups')).toContainText('68');
+  await expect(sch.getByTestId('schedule-rows').locator('tbody tr')).toHaveCount(104);
+  await page.screenshot({ path: '../docs/screenshots/package01-4-schedule.png' });
+});

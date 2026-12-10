@@ -1,0 +1,201 @@
+/**
+ * Package 01.4 — modelling workflows studied from Revit Structure (not copied):
+ *  - Structural Usage: Revit classifies framing as girder / joist / other from what supports it.
+ *    Here it is DERIVED from topology only (no stored override, no schema change).
+ *  - Select All Instances: select every member of the same type + section (project or story).
+ *  - Paste Aligned to Selected Levels: copy members from their story to other stories.
+ *  - Schedules: a member table with totals grouped by section.
+ * Nothing here is an analysis or design result.
+ */
+import { copyMembers, memberLength, memberVolume, type CopyReport } from './members';
+import { indexById } from './project';
+import { sortedStories, storyAt } from './story';
+import type { Beam, Member, ModelNode, Project, Story } from './schema';
+
+// ------------------------------------------------------------------ structural usage
+export type BeamUsage = 'girder' | 'secondary' | 'cantilever' | 'unsupported';
+
+export const USAGE_LABEL: Record<BeamUsage, string> = {
+  girder: 'Girder (คานหลัก)',
+  secondary: 'Secondary (คานรอง)',
+  cantilever: 'Cantilever (คานยื่น)',
+  unsupported: 'Unsupported (ไม่มีจุดรองรับ)',
+};
+
+/** Two beams whose directions are within ~5° are treated as one continuous line. */
+const COLLINEAR_COS = Math.cos((5 * Math.PI) / 180);
+
+type EndSupport = 'primary' | 'beam' | 'none';
+
+/** Topology context shared by every classification of one project. */
+export function usageContext(p: Project) {
+  const nodes = indexById(p.nodes);
+  const byNode = new Map<string, Member[]>();
+  for (const m of p.members) for (const id of [m.startNode, m.endNode]) {
+    const l = byNode.get(id);
+    if (l) l.push(m); else byNode.set(id, [m]);
+  }
+  const dir = (m: Member, from: string): [number, number, number] | null => {
+    const a = nodes.get(from), b = nodes.get(m.startNode === from ? m.endNode : m.startNode);
+    if (!a || !b) return null;
+    const v: [number, number, number] = [b.x - a.x, b.y - a.y, b.z - a.z];
+    const L = Math.hypot(...v);
+    return L > 0 ? [v[0] / L, v[1] / L, v[2] / L] : null;
+  };
+  /**
+   * What supports `beam` at `nodeId`? A column or a restraint = primary. A collinear beam only
+   * continues the same line (a split girder), so it is followed to the next node first; a beam
+   * crossing at a node where the line continues is carried BY this line, not a support of it.
+   * A crossing beam counts as the support only where the line stops (or runs out unsupported).
+   */
+  const support = (beam: Member, nodeId: string): EndSupport => {
+    const seen = new Set<string>([beam.id]);
+    let cur = beam, at = nodeId, fallback: EndSupport = 'none';
+    for (;;) {
+      const n: ModelNode | undefined = nodes.get(at);
+      if (!n) return fallback;
+      const others = (byNode.get(at) ?? []).filter(m => !seen.has(m.id));
+      if (n.restraintId || others.some(m => m.type === 'column')) return 'primary';
+      const back = dir(cur, at); // from the node back along the current beam
+      let next: Member | null = null, crossing = false;
+      for (const o of others) {
+        const d = dir(o, at);
+        if (!back || !d) continue;
+        // continuing straight on means pointing the opposite way to `back`
+        if (-(back[0] * d[0] + back[1] * d[1] + back[2] * d[2]) >= COLLINEAR_COS) next = o; else crossing = true;
+      }
+      if (crossing) fallback = 'beam';
+      if (!next) return fallback;
+      seen.add(next.id);
+      at = next.startNode === at ? next.endNode : next.startNode;
+      cur = next;
+    }
+  };
+  return { support };
+}
+
+export function beamUsage(p: Project, beam: Beam, ctx = usageContext(p)): BeamUsage {
+  const a = ctx.support(beam, beam.startNode), b = ctx.support(beam, beam.endNode);
+  if (a === 'none' && b === 'none') return 'unsupported';
+  if (a === 'none' || b === 'none') return 'cantilever';
+  return a === 'primary' && b === 'primary' ? 'girder' : 'secondary';
+}
+
+// ------------------------------------------------------------------ select all instances
+export type SimilarScope = 'project' | 'story';
+
+const memberStory = (m: Member) => (m.type === 'beam' ? m.storyId : m.baseStoryId);
+
+/** Every member with the same type and section as one of `ids` (optionally on the same story). */
+export function selectSimilar(p: Project, ids: readonly string[], scope: SimilarScope = 'project'): string[] {
+  const want = new Set(ids);
+  const keys = new Set(p.members.filter(m => want.has(m.id)).map(m => `${m.type}|${m.sectionId}` + (scope === 'story' ? `|${memberStory(m)}` : '')));
+  return p.members.filter(m => keys.has(`${m.type}|${m.sectionId}` + (scope === 'story' ? `|${memberStory(m)}` : ''))).map(m => m.id);
+}
+
+// ------------------------------------------------------------------ copy to stories
+export interface CopyToStoriesReport {
+  /** story the selection was measured from */
+  fromStoryId: string;
+  perStory: { storyId: string; created: string[]; skippedDuplicates: string[] }[];
+  /** target stories that were not used, with the reason */
+  refused: { storyId: string; reason: string }[];
+}
+
+/**
+ * Copy members aligned to other stories (Revit "Paste Aligned to Selected Levels",
+ * ETABS "Replicate → Story"). The reference is the story at the lowest node of the
+ * selection. A target is refused when a copied node would not land on a story level
+ * (e.g. a column copied above the roof); every other target is copied with
+ * copyMembers (snap to existing nodes, duplicates skipped and reported).
+ */
+/** Source story of a selection = the story at its lowest node (throws when there is none). */
+export function copyReference(p: Project, ids: readonly string[]): { from: Story; used: ModelNode[] } {
+  const want = new Set(ids);
+  const src = p.members.filter(m => want.has(m.id));
+  if (!src.length) throw new Error('ไม่ได้เลือกชิ้นส่วน');
+  const nodes = indexById(p.nodes);
+  const used = [...new Set(src.flatMap(m => [m.startNode, m.endNode]))].map(id => nodes.get(id)).filter((n): n is ModelNode => !!n);
+  const from = used.length ? storyAt(p, Math.min(...used.map(n => n.z))) : null;
+  if (!from) throw new Error('จุดต่อล่างสุดของชิ้นส่วนที่เลือกไม่ได้อยู่บนระดับชั้น จึงคัดลอกตามชั้นไม่ได้');
+  return { from, used };
+}
+
+export function copyToStories(p: Project, ids: readonly string[], targetStoryIds: readonly string[]): { project: Project; ids: string[]; report: CopyToStoriesReport } {
+  const { from, used } = copyReference(p, ids);
+  if (!targetStoryIds.length) throw new Error('ไม่ได้เลือกชั้นปลายทาง');
+  const report: CopyToStoriesReport = { fromStoryId: from.id, perStory: [], refused: [] };
+  const order = sortedStories(p).map(s => s.id);
+  const targets = [...new Set(targetStoryIds)].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  let q = p;
+  const out: string[] = [];
+  for (const sid of targets) {
+    const st = p.stories.find(s => s.id === sid);
+    if (!st) { report.refused.push({ storyId: sid, reason: 'ไม่พบระดับชั้น' }); continue; }
+    if (sid === from.id) { report.refused.push({ storyId: sid, reason: 'เป็นชั้นต้นทาง' }); continue; }
+    const dz = st.elevation - from.elevation;
+    const off = used.find(n => !storyAt(p, n.z + dz));
+    if (off) { report.refused.push({ storyId: sid, reason: `จุดต่อ ${off.id} จะไปอยู่ที่ระดับที่ไม่มีชั้น` }); continue; }
+    const r: { project: Project; ids: string[]; report: CopyReport } = copyMembers(q, ids, [0, 0, dz], false);
+    q = r.project;
+    out.push(...r.ids);
+    report.perStory.push({ storyId: sid, created: r.ids, skippedDuplicates: r.report.skippedDuplicates });
+  }
+  return { project: q, ids: out, report };
+}
+
+// ------------------------------------------------------------------ schedule
+export interface ScheduleRow {
+  id: string;
+  type: Member['type'];
+  usage: BeamUsage | 'column';
+  story: string;
+  sectionId: string;
+  section: string;
+  /** mm */
+  length: number;
+  /** mm³; NaN = pending (section properties not available) */
+  volume: number;
+}
+
+export interface ScheduleGroup {
+  type: Member['type'];
+  sectionId: string;
+  section: string;
+  count: number;
+  length: number;
+  /** NaN when any member of the group has a pending volume */
+  volume: number;
+}
+
+export function memberSchedule(p: Project): { rows: ScheduleRow[]; groups: ScheduleGroup[] } {
+  const nodes = indexById(p.nodes);
+  const ctx = usageContext(p);
+  const storyName = (id: string | null) => p.stories.find(s => s.id === id)?.name ?? '—';
+  const secName = (id: string) => p.sections.find(s => s.id === id)?.name ?? `${id} (ไม่พบ)`;
+  const rows: ScheduleRow[] = p.members.map(m => ({
+    id: m.id,
+    type: m.type,
+    usage: m.type === 'beam' ? beamUsage(p, m, ctx) : 'column',
+    story: m.type === 'beam' ? storyName(m.storyId) : `${storyName(m.baseStoryId)} → ${storyName(m.topStoryId)}`,
+    sectionId: m.sectionId,
+    section: secName(m.sectionId),
+    length: memberLength(p, m, nodes),
+    volume: memberVolume(p, m, nodes),
+  }));
+  rows.sort((a, b) => (a.type === b.type ? a.id.localeCompare(b.id, undefined, { numeric: true }) : a.type === 'column' ? -1 : 1));
+  const map = new Map<string, ScheduleGroup>();
+  for (const r of rows) {
+    const k = `${r.type}|${r.sectionId}`;
+    const g = map.get(k) ?? { type: r.type, sectionId: r.sectionId, section: r.section, count: 0, length: 0, volume: 0 };
+    g.count++; g.length += r.length; g.volume += r.volume; // NaN propagates = pending
+    map.set(k, g);
+  }
+  return { rows, groups: [...map.values()] };
+}
+
+/** CSV text (RFC 4180 quoting). Values are already formatted by the caller. */
+export function toCsv(header: readonly string[], rows: readonly (readonly (string | number)[])[]): string {
+  const q = (v: string | number) => { const s = String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return [header, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+}

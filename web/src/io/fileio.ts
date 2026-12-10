@@ -42,9 +42,9 @@ function safeName(p: Project) {
   return (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_').trim() + FILE_EXT;
 }
 
-function download(text: string, name: string) {
+export function download(text: string, name: string, type = 'application/json') {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);

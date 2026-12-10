@@ -5,12 +5,14 @@ import { updateMaterial, verificationProblem } from '../core/library/materials';
 import { updateSection } from '../core/library/sections';
 import { gridImpact, updateGridLine } from '../core/model/grid';
 import { memberAxes, memberClearLength, memberLength, memberVolume, updateMembers } from '../core/model/members';
+import { beamUsage, USAGE_LABEL } from '../core/model/modeling';
 import { connectedMembers, updateNode } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
 import type { Material, Member, Project } from '../core/model/schema';
 import { storyHeight, storyImpact, updateStory } from '../core/model/story';
 import { parseNumber, type QuantityKind } from '../core/units/units';
 import { useApp } from '../store/store';
+import { selectSimilarFromSelection } from './actions';
 import { fmt, fromInput, toInput, useDu } from './format';
 
 const Row = ({ k, children }: { k: string; children: ReactNode }) => <div className="prow"><span className="pk">{k}</span><span className="pv">{children}</span></div>;
@@ -93,6 +95,7 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Start Node">{m.startNode}</Row>
       <Row k="End Node">{m.endNode}</Row>
       {m.type === 'column' ? <><Row k="Base Story">{story(m.baseStoryId)}</Row><Row k="Top Story">{story(m.topStoryId)}</Row></> : <Row k="Story">{story(m.storyId)}</Row>}
+      {m.type === 'beam' && <Row k="Structural Usage"><span data-testid="beam-usage" title="จำแนกจากการเชื่อมต่อของโมเดล (เสา/จุดรองรับ/คานที่รับ) ไม่ใช่ผลวิเคราะห์">{USAGE_LABEL[beamUsage(p, m)]}</span></Row>}
       <Row k="Section"><SectionSelect p={p} value={m.sectionId} onChange={v => upd('เปลี่ยนหน้าตัด', { sectionId: v })} /></Row>
       <Row k="Section size">{sec ? describeSection(sec) : '—'}</Row>
       <Row k="Material"><MaterialSelect p={p} value={m.materialId} onChange={v => upd('เปลี่ยนวัสดุ', { materialId: v })} /></Row>
@@ -104,6 +107,7 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Volume">{Number.isFinite(vol) ? fmt('volume', vol) : 'Pending (section props)'}</Row>
       <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
       {ax && <><div className="psub">Local axes (global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
+      <SimilarButtons />
     </>
   );
 }
@@ -121,7 +125,18 @@ function MultiProps({ p, ids, others }: { p: Project; ids: string[]; others: num
         <Row k="Material"><select className="pedit" value={same('materialId')} onChange={e => e.target.value && apply(`เปลี่ยนวัสดุ ${ids.length} ชิ้น`, q => updateMembers(q, ids, { materialId: e.target.value }))}><option value="">— หลายค่า —</option>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Row>
         <Row k="Rotation"><QEdit dim="angle" value={ms.every(m => m.rotation === ms[0].rotation) ? ms[0].rotation : NaN} onCommit={v => apply(`หมุน ${ids.length} ชิ้น`, q => updateMembers(q, ids, { rotation: v }))} /></Row>
         <Row k="Total length">{fmt('structureLength', ms.reduce((a, m) => a + memberLength(p, m), 0))}</Row>
+        <SimilarButtons />
       </>}
+    </>
+  );
+}
+
+/** Revit "Select All Instances" (type + section), in the whole project or on the same story. */
+function SimilarButtons() {
+  return (
+    <>
+      <div className="psub">Select All Instances (ชนิด + หน้าตัดเดียวกัน)</div>
+      <Row k=""><button className="btn" onClick={() => selectSimilarFromSelection('project')}>ทั้งโครงการ</button> <button className="btn" onClick={() => selectSimilarFromSelection('story')}>ชั้นเดียวกัน</button></Row>
     </>
   );
 }

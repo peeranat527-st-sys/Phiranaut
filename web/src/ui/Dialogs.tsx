@@ -4,11 +4,12 @@ import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE
 import { addSection, copySection, deleteSection, describeSection, SHAPE_INFO } from '../core/library/sections';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
+import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USAGE_LABEL, type ScheduleRow } from '../core/model/modeling';
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
 import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
 import { defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
-import { forgetFileHandle } from '../io/fileio';
+import { download, forgetFileHandle } from '../io/fileio';
 import { useApp } from '../store/store';
 import { du, fmt, fromInput, toInput } from './format';
 import { editGridCoord } from './Properties';
@@ -303,6 +304,88 @@ function MoveCopyDialog({ move }: { move: boolean }) {
   );
 }
 
+// ------------------------------------------------------------------ copy to stories (Package 01.4)
+/** Revit "Paste Aligned to Selected Levels" / ETABS "Replicate → Story": copy the selection to other stories. */
+function CopyToStoriesDialog() {
+  const p = useApp(s => s.project);
+  const sel = useApp(s => s.selection);
+  const apply = useApp(s => s.apply);
+  const ids = sel.filter(r => r.kind === 'member').map(r => r.id);
+  const [pick, setPick] = useState<string[]>([]);
+  let from: string | null = null, err = '';
+  try { if (ids.length) from = copyReference(p, ids).from.id; } catch (e) { err = (e as Error).message; }
+  const stories = sortedStories(p).filter(s => s.id !== from);
+  const toggle = (id: string) => setPick(pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id]);
+  const name = (id: string) => p.stories.find(s => s.id === id)?.name ?? id;
+  return (
+    <Modal title="Copy to Stories">
+      {!ids.length ? <p className="note warn">เลือกเสา/คานก่อน (Select tool)</p>
+        : <p className="note">{ids.length} ชิ้นส่วน: {ids.slice(0, 10).join(', ')}{ids.length > 10 ? ' …' : ''}{from && <> · ชั้นต้นทาง <b>{name(from)}</b></>}</p>}
+      {err && <p className="note warn">{err}</p>}
+      <h4>ชั้นปลายทาง</h4>
+      <div className="row">
+        {stories.map(s => <label key={s.id}><input type="checkbox" aria-label={'story ' + s.name} checked={pick.includes(s.id)} onChange={() => toggle(s.id)} /> {s.name} <small>{fmt('structureLength', s.elevation)}</small></label>)}
+        <button className="btn" onClick={() => setPick(pick.length === stories.length ? [] : stories.map(s => s.id))}>{pick.length === stories.length ? 'ไม่เลือกเลย' : 'เลือกทุกชั้น'}</button>
+      </div>
+      <p className="note">ตำแหน่งในแปลนเหมือนเดิม ระดับเลื่อนตามระยะระหว่างชั้น จุดต่อจะ snap กับจุดเดิมที่ปลายทาง ชิ้นส่วนที่มีอยู่แล้วจะถูกข้ามและแจ้งให้ทราบ ชั้นที่ทำให้จุดต่อไม่อยู่บนระดับชั้น (เช่น เสาเกินชั้นบนสุด) จะไม่ถูกคัดลอก</p>
+      <div className="actions"><button className="btn pri" disabled={!ids.length || !pick.length || !!err} onClick={() => {
+        let rep: ReturnType<typeof copyToStories>['report'] | null = null, made: string[] = [];
+        const ok = apply(`คัดลอก ${ids.length} ชิ้น ไป ${pick.length} ชั้น`, q => { const r = copyToStories(q, ids, pick); rep = r.report; made = r.ids; return r.project; });
+        if (!ok || !rep) return;
+        const r: ReturnType<typeof copyToStories>['report'] = rep;
+        const msg = useApp.getState().message;
+        for (const x of r.refused) msg('warning', `ไม่คัดลอกไป ${name(x.storyId)}: ${x.reason}`);
+        for (const x of r.perStory) if (x.skippedDuplicates.length) msg('warning', `${name(x.storyId)}: ข้าม ${x.skippedDuplicates.length} ชิ้น เพราะมีชิ้นส่วนอยู่แล้ว`);
+        msg('success', `คัดลอกไป ${r.perStory.map(x => `${name(x.storyId)} ${x.created.length} ชิ้น`).join(', ') || '— ไม่มี'}`);
+        if (made.length) useApp.getState().select(made.map(id => ({ kind: 'member', id })));
+        useApp.getState().openDialog(null);
+      }}>Copy</button></div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ member schedule (Package 01.4)
+/** Revit Schedules / ETABS Tables: every member, plus totals grouped by section. Geometry only. */
+function ScheduleDialog() {
+  const p = useApp(s => s.project);
+  const select = useApp(s => s.select);
+  const [filter, setFilter] = useState<'all' | 'column' | 'beam'>('all');
+  const { rows, groups } = memberSchedule(p);
+  const shown = rows.filter(r => filter === 'all' || r.type === filter);
+  const L = du('structureLength'), V = du('volume');
+  const vol = (v: number) => (Number.isFinite(v) ? fmt('volume', v) : 'Pending');
+  const usage = (u: ScheduleRow['usage']) => (u === 'column' ? 'Column' : USAGE_LABEL[u]);
+  const csv = () => {
+    const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : 'Pending');
+    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Length (${L})`, `Volume (${V})`],
+      shown.map(r => [r.id, r.type, usage(r.usage), r.story, r.section, num('structureLength', r.length), num('volume', r.volume)]));
+    download('﻿' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-member-schedule.csv', 'text/csv');
+  };
+  return (
+    <Modal title="Member Schedule" wide>
+      <div className="row">
+        {(['all', 'column', 'beam'] as const).map(k => <button key={k} className={'btn' + (filter === k ? ' pri' : '')} onClick={() => setFilter(k)}>{k} ({k === 'all' ? rows.length : rows.filter(r => r.type === k).length})</button>)}
+        <button className="btn" onClick={csv}>Export CSV</button>
+      </div>
+      <h4>สรุปตามหน้าตัด</h4>
+      <table className="tbl" data-testid="schedule-groups"><thead><tr><th>Type</th><th>Section</th><th>จำนวน</th><th>ความยาวรวม ({L})</th><th>ปริมาตรรวม ({V})</th></tr></thead><tbody>
+        {groups.filter(g => filter === 'all' || g.type === filter).map(g => (
+          <tr key={g.type + g.sectionId}><td>{g.type}</td><td><button className="linkish" onClick={() => { select(selectSimilar(p, p.members.filter(m => m.type === g.type && m.sectionId === g.sectionId).slice(0, 1).map(m => m.id)).map(id => ({ kind: 'member', id }))); useApp.getState().openDialog(null); }}>{g.section}</button></td>
+            <td className="num">{g.count}</td><td className="num">{fmt('structureLength', g.length)}</td><td className="num">{vol(g.volume)}</td></tr>
+        ))}
+      </tbody></table>
+      <h4>รายการชิ้นส่วน</h4>
+      <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th></tr></thead><tbody>
+        {shown.map(r => (
+          <tr key={r.id}><td><button className="linkish" onClick={() => { select([{ kind: 'member', id: r.id }]); useApp.getState().openDialog(null); }}>{r.id}</button></td>
+            <td>{usage(r.usage)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume)}</td></tr>
+        ))}
+      </tbody></table></div>
+      <p className="note">ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิ (หัก offset) ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
+    </Modal>
+  );
+}
+
 // ------------------------------------------------------------------ library
 function MaterialDialog() {
   const p = useApp(s => s.project);
@@ -436,6 +519,8 @@ export default function Dialogs() {
     case 'validation': return <ValidationDialog />;
     case 'about': return <AboutDialog />;
     case 'merge': return <MergePreviewDialog />;
+    case 'copyStories': return <CopyToStoriesDialog />;
+    case 'schedule': return <ScheduleDialog />;
     default: return null;
   }
 }

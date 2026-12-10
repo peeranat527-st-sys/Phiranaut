@@ -1,5 +1,38 @@
 # TEST_REPORT
 
+## Development Package 01.4 — Revit-style Modeling Workflows (รันจริง 2026-12-10)
+
+| ชุดทดสอบ | คำสั่ง | ผล |
+|---|---|---|
+| TypeScript typecheck | `cd web; npx tsc -b` | ✅ exit 0 |
+| Vitest (ทั้งหมด) | `cd web; npx vitest run` | ✅ 138 / 138 |
+| — regression 01.4 | `npx vitest run src/regression/package01_4.test.ts` | ✅ 11 / 11 |
+| Playwright e2e | `cd web; npm run e2e` | ✅ 10 / 10 (เพิ่ม 1: Revit-style workflows) |
+| Production build | `cd web; npx vite build` | ✅ |
+| Pytest (ทั้งหมด) | `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 113 / 113 (ไม่มีการเปลี่ยนแปลงฝั่ง engine) |
+
+**ตัวอย่างตรวจมือใน `package01_4.test.ts`** (โมเดลตัวอย่าง: เสา 400×400 สูง 3 m, คาน 250×500, ช่วงคาน 4 m และ 5 m)
+- ปริมาตรเสา 0.4 × 0.4 × 3 = 0.48 m³ ต่อต้น รวม 36 ต้น = 17.28 m³ ✅
+- ความยาวคานต่อชั้น 9 × 4 + 8 × 5 = 76 m รวม 3 ชั้น = 228 m ✅
+- ปริมาตรคาน 0.25 × 0.5 × 228 = 28.5 m³ ✅
+- e2e คัดลอกคาน 17 ชิ้นไปทุกชั้น
+  - ชั้น Base ได้คานใหม่ 17 ชิ้น ชั้นที่มีคานอยู่แล้วถูกข้าม
+  - Schedule แสดงคาน 68 ชิ้น ความยาว 304 m (= 228 + 76) ปริมาตร 38 m³ ✅
+
+**Structural Usage:**
+- คานในโมเดลตัวอย่างทั้ง 51 ชิ้นเป็น Girder
+- คานหลักที่ถูกแบ่งกลางช่วงยังเป็น Girder ส่วนคานที่มาวางบนคานหลักเป็น Secondary
+- ปลายอิสระหนึ่งข้างเป็น Cantilever ไม่มีจุดรองรับเลยเป็น Unsupported
+- จุดรองรับ (restraint) นับเป็นจุดรองรับหลัก
+
+**Copy to Stories:**
+- ชิ้นส่วนที่มีอยู่แล้วถูกข้ามและรายงาน
+- เสาที่จะเกินชั้นบนสุดถูกปฏิเสธ
+- ชั้นต้นทางถูกปฏิเสธ
+- เลือกชิ้นส่วนที่จุดต่อล่างสุดไม่อยู่บนระดับชั้น จะเกิด error
+
+---
+
 ## Development Package 01.3 — Units by Quantity Kind (รันจริง 2026-12-10)
 
 | ชุดทดสอบ | คำสั่ง | ผล |

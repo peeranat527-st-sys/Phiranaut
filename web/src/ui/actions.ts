@@ -5,6 +5,7 @@
  */
 import { buildDemoProject } from '../core/demo/demoModel';
 import { deleteMembers } from '../core/model/members';
+import { selectSimilar, type SimilarScope } from '../core/model/modeling';
 import { deleteNodes } from '../core/model/nodes';
 import { clearAutosave, confirmDiscard, exportProject, forgetFileHandle, importProject, openProject, saveProject } from '../io/fileio';
 import { useApp } from '../store/store';
@@ -35,6 +36,16 @@ export function deleteSelection() {
   }
 }
 
+/** Revit "Select All Instances": every member with the same type + section as the selection. */
+export function selectSimilarFromSelection(scope: SimilarScope) {
+  const st = S();
+  const mids = st.selection.filter(r => r.kind === 'member').map(r => r.id);
+  if (!mids.length) return st.message('info', 'เลือกเสาหรือคานก่อน แล้วจึงเลือกชิ้นที่เหมือนกัน');
+  const ids = selectSimilar(st.project, mids, scope);
+  st.select(ids.map(id => ({ kind: 'member', id })));
+  st.message('info', `เลือก ${ids.length} ชิ้นที่ชนิดและหน้าตัดเดียวกัน${scope === 'story' ? ' บนชั้นเดียวกัน' : ' ทั้งโครงการ'}`);
+}
+
 export const ACTIONS: Record<string, Action> = {
   new: { id: 'new', label: 'New Project', icon: '🗋', shortcut: 'Ctrl+N', run: () => { if (confirmDiscard()) S().openDialog('new'); } },
   open: { id: 'open', label: 'Open Project', icon: '📂', shortcut: 'Ctrl+O', run: () => void openProject() },
@@ -55,6 +66,10 @@ export const ACTIONS: Record<string, Action> = {
   move: { id: 'move', label: 'Move', icon: '✥', run: () => S().openDialog('move') },
   copy: { id: 'copy', label: 'Copy', icon: '⧉', run: () => S().openDialog('copy') },
   delete: { id: 'delete', label: 'Delete', icon: '✕', shortcut: 'Del', run: deleteSelection },
+  // Package 01.4 (studied from Revit: Paste Aligned to Selected Levels / Select All Instances / Schedules)
+  copyStories: { id: 'copyStories', label: 'Copy to Stories', icon: '⇈', run: () => S().openDialog('copyStories') },
+  selectSimilar: { id: 'selectSimilar', label: 'Select All Instances', icon: '⧈', run: () => selectSimilarFromSelection('project') },
+  schedule: { id: 'schedule', label: 'Member Schedule', icon: '▤', run: () => S().openDialog('schedule') },
   merge: {
     id: 'merge', label: 'Merge Duplicate Nodes', icon: '⊕',
     // Package 01.2 (C03): always through the merge preview (conflicts are chosen there)
@@ -96,8 +111,8 @@ export const ACTIONS: Record<string, Action> = {
 
 export const MENUS: { label: string; items: (string | '-')[] }[] = [
   { label: 'File', items: ['new', 'open', 'save', 'saveAs', '-', 'import', 'export', '-', 'demo', '-', 'projectInfo', 'units'] },
-  { label: 'Edit', items: ['undo', 'redo', '-', 'select', 'move', 'copy', 'delete', '-', 'merge'] },
-  { label: 'View', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', '-', 'fit'] },
+  { label: 'Edit', items: ['undo', 'redo', '-', 'select', 'selectSimilar', '-', 'move', 'copy', 'copyStories', 'delete', '-', 'merge'] },
+  { label: 'View', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', '-', 'fit', '-', 'schedule'] },
   { label: 'Model', items: ['grid', 'story', 'node', 'nodeDialog', '-', 'column', 'beam', 'memberDialog', '-', 'slab', 'wall', 'foundation'] },
   { label: 'Assign', items: ['material', 'section', '-', 'loads'] },
   { label: 'Analyze', items: ['validate', '-', 'analyze'] },
@@ -113,8 +128,8 @@ export const RIBBON: { group: string; items: string[] }[] = [
   { group: 'GEOMETRY', items: ['grid', 'story', 'node'] },
   { group: 'STRUCTURAL', items: ['column', 'beam', 'slab', 'wall', 'foundation'] },
   { group: 'LIBRARY', items: ['material', 'section'] },
-  { group: 'MODIFY', items: ['select', 'move', 'copy', 'delete', 'undo', 'redo'] },
-  { group: 'VIEW', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', 'fit'] },
+  { group: 'MODIFY', items: ['select', 'selectSimilar', 'move', 'copy', 'copyStories', 'delete', 'undo', 'redo'] },
+  { group: 'VIEW', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', 'fit', 'schedule'] },
 ];
 
 export function runAction(id: string) {

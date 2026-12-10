@@ -2,6 +2,17 @@
 
 อัปเดต: 2026-12-10
 
+## Package 01.4 — Revit-style Modeling Workflows (ไม่แก้ schema)
+- Branch: ทำต่อบน `feature/package-01-2-engineering-integrity`
+- ศึกษาคู่มือ Revit Structure จาก Autodesk Help และบทความสอน สรุปไว้ใน [REVIT_STUDY.md](REVIT_STUDY.md)
+- **ความสามารถใหม่:** Copy to Stories, Select All Instances, Structural Usage และ Member Schedule พร้อม CSV
+- โค้ดหลักอยู่ที่ `web/src/core/model/modeling.ts` ส่วน UI อยู่ใน Dialogs, Properties และ actions
+- ผลทดสอบ: tsc ✅, Vitest 138/138, Playwright 10/10, Pytest 113/113, build ✅
+- **ยังไม่ได้ทำ** (ต้องแก้ schema และต้องรอ Founder อนุมัติ):
+  - กำหนด Structural Usage เอง (override)
+  - Start/End Level Offset ของคาน
+  - y/z Justification (Cardinal point)
+
 ## Package 01.3 — Units by Quantity Kind (schema v3)
 - Branch: ทำต่อบน `feature/package-01-2-engineering-integrity` ตามที่ Founder เลือก
 - ศึกษาแนวทางจาก ETABS (หน้าต่าง Display Units) แล้วปรับให้เข้ากับโปรแกรมของเรา ไม่ได้คัดลอกหน้าตาหรือโค้ด
