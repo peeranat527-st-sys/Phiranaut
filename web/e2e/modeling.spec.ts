@@ -83,3 +83,40 @@ test('validation result selects the related object', async ({ page }) => {
   await page.locator('.vitem').first().click();
   expect(((await state(page, 's.selection.length')) as number) > 0).toBe(true);
 });
+
+// ---------------- Package 01.2
+test('merge duplicate nodes goes through a preview; conflicts must be chosen (C03)', async ({ page }) => {
+  await page.evaluate(() => {
+    const st = (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState();
+    st.apply('inject twin', (p: any) => {
+      const c = p.members.find((m: any) => m.type === 'column');
+      const top = p.nodes.find((n: any) => n.id === c.endNode);
+      return { ...p, nodes: [...p.nodes, { ...top, id: 'N-900', z: top.z + 0.4, restraintId: null, metadata: {} }],
+        members: [...p.members, { ...c, id: 'C-900', endNode: 'N-900', sectionId: 'SEC-B250' }] };
+    });
+    st.openDialog('merge');
+  });
+  const conflict = page.getByTestId('member-conflict');
+  await expect(conflict).toContainText('sectionId');
+  const go = page.locator('.modal').getByRole('button', { name: /ยังต้องเลือก|รวมจุดต่อ/ });
+  await expect(go).toBeDisabled();
+  await conflict.getByRole('radio').last().check(); // keep C-900
+  await expect(go).toBeEnabled();
+  await go.click();
+  expect(await state(page, 's.project.members.some(m => m.id === "C-900") && !s.project.nodes.some(n => n.id === "N-900")')).toBe(true);
+  expect(await state(page, 's.issues.filter(i => i.code === "DUPLICATE_MEMBER" || i.code === "DUPLICATE_NODE").length')).toBe(0);
+});
+
+test('material verification is recorded with standard, clause and verifier (M04)', async ({ page }) => {
+  await page.evaluate(() => (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState().select([{ kind: 'material', id: 'MAT-C24' }]));
+  await page.getByRole('button', { name: 'บันทึกการตรวจสอบกับมาตรฐาน…' }).click();
+  const form = page.getByTestId('verify-form');
+  await form.getByLabel('มาตรฐาน').fill('Example Standard (e2e test)');
+  await form.getByLabel('ข้อ/ตาราง').fill('Table 1');
+  await expect(form.getByRole('button', { name: 'บันทึก' })).toBeDisabled();
+  await form.getByLabel('ผู้ตรวจ').fill('E2E Tester');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'บันทึก' }).click();
+  await expect(page.getByTestId('mat-verified')).toContainText('Table 1');
+  expect(await state(page, 's.project.materials.find(m => m.id === "MAT-C24").verification.values.E === s.project.materials.find(m => m.id === "MAT-C24").E')).toBe(true);
+});

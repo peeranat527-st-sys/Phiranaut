@@ -56,7 +56,8 @@ def test_r07_invalid_section_is_422_or_issue_never_500(raw, dims):
     assert r.status_code == 200, r.text
     body = r.json()
     assert any(i["code"] == "INVALID_SECTION_DIMENSION" for i in body["issues"])
-    assert math.isfinite(body["summary"]["grossVolume_m3"])
+    # Package 01.2 (M01): a model with errors gets no quantity (01.1 expected a finite partial volume)
+    assert body["summary"]["quantityStatus"] == "blocked" and body["summary"]["grossVolume_m3"] is None
     assert body["summary"]["membersExcludedFromVolume"] > 0
 
 
@@ -92,7 +93,7 @@ def test_r08_strict_types(raw, path, value):
 def test_r08_integer_valued_float_accepted_for_int(raw):
     ok = copy.deepcopy(raw)
     ok["meta"]["projectVersion"] = 3.0
-    ok["schemaVersion"] = 1.0
+    ok["schemaVersion"] = 2.0  # Package 01.2: schema v2
     p = ProjectFile.model_validate(ok)
     assert p.meta.projectVersion == 3
 

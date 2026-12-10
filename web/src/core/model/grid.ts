@@ -128,7 +128,7 @@ export function deleteGridLine(p: Project, gridId: string, detach = false): Proj
   const impact = gridImpact(p, gridId);
   if (impact.nodeIds.length && !detach) throw new Error(`กริดนี้มีจุดต่ออ้างอิง ${impact.nodeIds.length} จุด`);
   const nodes = impact.nodeIds.length
-    ? p.nodes.map(n => (n.grid.x === gridId || n.grid.y === gridId ? { ...n, grid: { x: n.grid.x === gridId ? null : n.grid.x, y: n.grid.y === gridId ? null : n.grid.y } } : n))
+    ? p.nodes.map(n => (n.grid.x === gridId || n.grid.y === gridId ? { ...n, grid: { ...n.grid, x: n.grid.x === gridId ? null : n.grid.x, y: n.grid.y === gridId ? null : n.grid.y } } : n))
     : p.nodes;
   return { ...p, nodes, grids: { ...p.grids, x: p.grids.x.filter(g => g.id !== gridId), y: p.grids.y.filter(g => g.id !== gridId) } };
 }

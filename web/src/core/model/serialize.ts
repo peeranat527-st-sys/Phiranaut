@@ -14,8 +14,10 @@ export function serializeProject(p: Project): string {
 
 export interface ParseResult {
   project: Project;
-  /** Paths of fields that are not part of schema v1, e.g. "nodes[0].vendorTag". They are preserved. */
+  /** Paths of fields that are not part of the schema, e.g. "nodes[0].vendorTag". They are preserved. */
   unknownFields: string[];
+  /** schemaVersion of the file when it was migrated on load, otherwise null */
+  migratedFrom: number | null;
 }
 
 /**
@@ -41,6 +43,8 @@ export function parseProjectWithReport(text: string): ParseResult {
   if (head.schemaVersion > SCHEMA_VERSION) {
     throw new ProjectFileError(`ไฟล์นี้สร้างจากโปรแกรมรุ่นใหม่กว่า (schema v${head.schemaVersion}) โปรแกรมนี้รองรับถึง v${SCHEMA_VERSION}`);
   }
+  if (!Number.isInteger(head.schemaVersion) || head.schemaVersion < 1) throw new ProjectFileError(`schemaVersion ${head.schemaVersion} ไม่ถูกต้อง`);
+  const from = head.schemaVersion;
   const migrated = migrate(raw as Record<string, unknown>);
   const r = ProjectFileSchema.safeParse(migrated);
   if (!r.success) {
@@ -49,7 +53,7 @@ export function parseProjectWithReport(text: string): ParseResult {
   }
   const unknownFields: string[] = [];
   restoreUnknown(migrated, r.data, '', unknownFields);
-  return { project: r.data as Project, unknownFields };
+  return { project: r.data as Project, unknownFields, migratedFrom: from === SCHEMA_VERSION ? null : from };
 }
 
 export function parseProject(text: string): Project {
@@ -79,9 +83,25 @@ function restoreUnknown(raw: unknown, parsed: unknown, path: string, out: string
   }
 }
 
-/** Migration chain placeholder: v1 is the first version. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
-  return raw;
+/**
+ * Migration chain. Each step only ADDS what the next version requires; no
+ * existing value is changed or removed (unknown fields are kept).
+ *  v1 → v2: members get `metadata: {}`, materials get `verification: null`.
+ *           A v1 material with sample=false keeps its flag; validation then
+ *           reports UNVERIFIED_MATERIAL until a verification record is added.
+ */
+export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  let doc = structuredClone(raw);
+  if (doc.schemaVersion === 1) {
+    const list = (k: string) => (Array.isArray(doc[k]) ? (doc[k] as unknown[]) : null);
+    doc = {
+      ...doc,
+      schemaVersion: 2,
+      members: list('members')?.map(m => (isObj(m) && !('metadata' in m) ? { ...m, metadata: {} } : m)) ?? doc.members,
+      materials: list('materials')?.map(m => (isObj(m) && !('verification' in m) ? { ...m, verification: null } : m)) ?? doc.materials,
+    };
+  }
+  return doc;
 }
 
 /** Mark a project as saved: bump version + modified date. */

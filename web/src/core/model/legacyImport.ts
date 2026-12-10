@@ -24,12 +24,16 @@
  *     this gives a non-zero rotation; for all other members it is 0.
  * Members the legacy tool treated as vertical (|x_z| > 0.999) are imported as columns.
  *
+ * Traceability (Package 01.2, M05): every member keeps `metadata.legacy` =
+ *   { id, i, j, section, endpointsReversed, axisMap: { local1|local2|local3: { legacyAxis, sign } } }
+ *   meaning  CIVILVERSE local n = sign × legacy axis.
+ *
  * Not imported (reported): loads/cases, slabs, end releases, steel (A/Iy/Iz/J) sections.
  * Supports are kept in node metadata (no boundary-condition system in Package 01).
  */
 import { cross, dot, memberLocalAxes, unit, type Vec3 } from '../coords/transform';
 import { rotationPreservingZ } from './integrity';
-import { createProject, nextIds } from './project';
+import { createProject, idAllocator, nextIds } from './project';
 import { toCanonical } from '../units/units';
 import { SAMPLE_SOURCE } from '../library/materials';
 import type { ConcreteMaterial, Member, ModelNode, Project, Section } from './schema';
@@ -108,6 +112,7 @@ export function importLegacyModel(raw: LegacyModel, name = 'Imported 3D Frame mo
         ? `Imported from legacy 3D Frame model: E = ${E_tm2} t/m²${finitePos(G_tm2) ? `, G = ${G_tm2} t/m²` : ''}${finitePos(gamma) ? `, γ = ${gamma} t/m³` : ''}; fc′ back-calculated from E = 15100√fc′ (ksc). Not verified against a standard.`
         : SAMPLE_SOURCE,
       sample: true,
+      verification: null,
     };
   };
   const materialFor = (E: number | null, G: number | undefined, gamma: number | undefined, label: string): string => {
@@ -150,6 +155,7 @@ export function importLegacyModel(raw: LegacyModel, name = 'Imported 3D Frame mo
   // ---------------- members (+ axis mapping)
   const members: Member[] = [];
   const cIds = new Set<string>(), bIds = new Set<string>();
+  const cId = idAllocator('C', []), bId = idAllocator('B', []);
   const P = (n: ModelNode): Vec3 => [n.x, n.y, n.z];
   let rotated = 0;
   for (const lm of raw.members) {
@@ -168,14 +174,28 @@ export function importLegacyModel(raw: LegacyModel, name = 'Imported 3D Frame mo
     if (rot > Math.PI / 2 + 1e-12) rot -= Math.PI; else if (rot <= -Math.PI / 2 + 1e-12) rot += Math.PI;
     if (Math.abs(rot) < 1e-12) rot = 0;
     if (rot !== 0) rotated++;
-    const zNew = memberLocalAxes(P(s), P(e), rot).z;
+    const axes = memberLocalAxes(P(s), P(e), rot);
+    const zNew = axes.z;
     if (Math.abs(dot(zNew, hDir)) < 0.999999) throw new Error(`axis mapping failed for ${lm.id}`);
-    const base = { sectionId: sid, materialId: sections.find(q => q.id === sid)!.materialId, rotation: rot, offsets: { start: 0, end: 0 }, releaseId: null, startNode: s.id, endNode: e.id };
+    // legacy local z (direction of b): y_L = z_L × x_L  ⇒  z_L = x_L × y_L
+    const xL = unit([nb.x - na.x, nb.y - na.y, nb.z - na.z]);
+    const zL = cross(xL, hDir);
+    // Package 01.2 (M05): keep the legacy id, the original i → j order and the axis map
+    const legacy = {
+      id: String(lm.id), i: String(lm.i), j: String(lm.j), section: lm.sec,
+      endpointsReversed: s !== na,
+      axisMap: {
+        local1: { legacyAxis: 'x', sign: s !== na ? -1 : 1 },
+        local2: { legacyAxis: 'z', sign: Math.sign(dot(axes.y, zL)) || 1 },
+        local3: { legacyAxis: 'y', sign: Math.sign(dot(zNew, hDir)) || 1 },
+      },
+    };
+    const base = { sectionId: sid, materialId: sections.find(q => q.id === sid)!.materialId, rotation: rot, offsets: { start: 0, end: 0 }, releaseId: null, startNode: s.id, endNode: e.id, metadata: { legacy } };
     if (isCol) {
-      const [id] = nextIds('C', cIds, 1); cIds.add(id);
+      const id = cId(); cIds.add(id);
       members.push({ ...base, id, type: 'column', baseStoryId: s.storyId, topStoryId: e.storyId });
     } else {
-      const [id] = nextIds('B', bIds, 1); bIds.add(id);
+      const id = bId(); bIds.add(id);
       members.push({ ...base, id, type: 'beam', storyId: s.storyId === e.storyId ? s.storyId : null });
     }
   }

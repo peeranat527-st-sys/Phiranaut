@@ -3,29 +3,68 @@ import { SCHEMA_ID, SCHEMA_VERSION, type Project, type ProjectMeta } from './sch
 
 /** Next sequential id like N-001 that is not in `taken`. */
 export function nextId(prefix: string, taken: Iterable<string>, width = 3): string {
-  const set = taken instanceof Set ? (taken as Set<string>) : new Set(taken);
-  let max = 0;
-  const re = new RegExp(`^${prefix.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}-(\\d+)$`);
-  for (const t of set) {
-    const m = re.exec(t);
-    if (m) max = Math.max(max, Number(m[1]));
-  }
-  let k = max + 1;
-  let cand = `${prefix}-${String(k).padStart(width, '0')}`;
-  while (set.has(cand)) cand = `${prefix}-${String(++k).padStart(width, '0')}`;
-  return cand;
+  return nextIds(prefix, taken, 1, width)[0];
 }
 
-/** Generate `count` ids at once (avoids O(n²) when bulk-creating). */
+/**
+ * Generate `count` ids at once: one pass over `taken` to find the highest number,
+ * then sequential numbers after it. O(n + count) (Package 01.2, m01; the previous
+ * version rescanned all ids for every new id).
+ */
 export function nextIds(prefix: string, taken: Iterable<string>, count: number, width = 3): string[] {
-  const set = new Set(taken);
+  const set = taken instanceof Set ? (taken as Set<string>) : new Set(taken);
+  const head = prefix + '-';
+  let max = 0;
+  for (const t of set) {
+    if (!t.startsWith(head)) continue;
+    const tail = t.slice(head.length);
+    if (/^\d+$/.test(tail)) { const v = Number(tail); if (v > max) max = v; }
+  }
   const out: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const n = nextId(prefix, set, width);
-    set.add(n);
-    out.push(n);
+  for (let k = max + 1; out.length < count; k++) {
+    const cand = `${prefix}-${String(k).padStart(width, '0')}`;
+    if (!set.has(cand)) out.push(cand);
   }
   return out;
+}
+
+/** Id allocator for bulk creation: each call returns the next free id. O(1) per id. */
+export function idAllocator(prefix: string, taken: Iterable<string>, width = 3): () => string {
+  const set = new Set(taken);
+  let k = Number(nextIds(prefix, set, 1, width)[0].slice(prefix.length + 1));
+  return () => {
+    let cand = `${prefix}-${String(k++).padStart(width, '0')}`;
+    while (set.has(cand)) cand = `${prefix}-${String(k++).padStart(width, '0')}`;
+    set.add(cand);
+    return cand;
+  };
+}
+
+/** Spatial hash for "node within tolerance of a point" queries. */
+export class NodeIndex {
+  private cells = new Map<string, { id: string; x: number; y: number; z: number }[]>();
+  constructor(private tol: number, nodes: readonly { id: string; x: number; y: number; z: number }[] = []) {
+    for (const n of nodes) this.add(n);
+  }
+  private key(i: number, j: number, k: number) { return `${i},${j},${k}`; }
+  private cell(v: number) { return Math.floor(v / Math.max(this.tol, 1e-9)); }
+  add(n: { id: string; x: number; y: number; z: number }) {
+    const k = this.key(this.cell(n.x), this.cell(n.y), this.cell(n.z));
+    const l = this.cells.get(k);
+    if (l) l.push(n); else this.cells.set(k, [n]);
+  }
+  /** nearest node within tolerance, or null */
+  find(x: number, y: number, z: number): string | null {
+    const ci = this.cell(x), cj = this.cell(y), ck = this.cell(z);
+    let best: string | null = null, bd = this.tol;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      for (const n of this.cells.get(this.key(ci + a, cj + b, ck + c)) ?? []) {
+        const d = Math.hypot(n.x - x, n.y - y, n.z - z);
+        if (d <= bd) { bd = d; best = n.id; }
+      }
+    }
+    return best;
+  }
 }
 
 function uuid(): string {

@@ -1,4 +1,4 @@
-# DATA_SCHEMA — Project file `.cvp.json` (schema v1)
+# DATA_SCHEMA — Project file `.cvp.json` (schema v2)
 
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
@@ -53,7 +53,20 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
 | `rebar` | `grade`, `fy`, `fu`, `E`, `density` |
 | `steel` | `grade`, `fy`, `fu`, `E`, `poisson`, `density` |
 
-ทุกชนิดมี `id`, `name`, `source` (เอกสารอ้างอิง) และ `sample` (true = ข้อมูลตัวอย่าง ยังไม่ได้ตรวจกับมาตรฐาน)
+ทุกชนิดมี `id`, `name`, `source` (เอกสารอ้างอิง), `sample` (true = ข้อมูลตัวอย่าง ยังไม่ได้ตรวจกับมาตรฐาน) และ `verification` (v2)
+
+**`verification` (v2)** มีค่าเป็น `null` หรือ object ดังนี้
+
+```json
+{ "standard": "<ชื่อเอกสาร, ≥ 3 ตัวอักษร>", "clause": "<ข้อ/ตาราง>", "verifiedBy": "<ผู้ตรวจ>",
+  "verifiedAt": "2026-12-10T00:00:00.000Z", "values": { "fc": 24, "E": 23025, "...": "..." }, "note": "" }
+```
+
+- `values` คือ snapshot ของค่าที่ตรวจแล้ว
+  - concrete: fc, E, poisson, density, thermal
+  - rebar: grade, fy, fu, E, density
+  - steel: grade, fy, fu, E, poisson, density
+- วัสดุที่ `sample: false` ต้องมี record ที่ใช้ได้ และค่าใน record ต้องตรงกับค่าปัจจุบันทุกตัว ถ้าไม่ตรงจะเกิด error `UNVERIFIED_MATERIAL`
 
 ## Section
 `{ id, name, shape, dims, materialId }` ค่า dims เป็น mm
@@ -73,12 +86,16 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
 ```json
 { "id": "C-001", "type": "column", "startNode": "N-001", "endNode": "N-013",
   "sectionId": "SEC-C400", "materialId": "MAT-C24", "rotation": 0,
-  "offsets": { "start": 0, "end": 0 }, "releaseId": null,
+  "offsets": { "start": 0, "end": 0 }, "releaseId": null, "metadata": {},
   "baseStoryId": "ST-01", "topStoryId": "ST-02" }
 ```
 - คาน (beam) ใช้ `storyId` แทน `baseStoryId` และ `topStoryId`
 - Length, Volume และ Local Axis เป็นค่าที่คำนวณได้ จึงไม่เก็บในไฟล์
 - เสาเก็บ start node เป็นจุดล่างเสมอ
+- **`metadata` (v2)** เป็น record อิสระ (ข้อมูลภายในต้องเป็น JSON)
+  - `metadata.legacy` มาจากการ import ระบบเดิม: `{ id, i, j, section, endpointsReversed, axisMap: { local1|local2|local3: { legacyAxis: "x"|"y"|"z", sign: 1|-1 } } }`
+    - ความหมาย: แกน local n ของ CIVILVERSE = sign × แกนเดิม
+  - `metadata.copiedFrom` มาจากคำสั่ง Copy
 
 ## Future (Package 02+)
 `loadCases`, `loadCombinations`, `nodalLoads` (`F[6]`), `memberLoads`, `boundaryConditions` (`dof[6]`), `endReleases` (`start[6]`, `end[6]`), `analysisResults: null`, `designResults: null`, `reinforcement`, `quantities: null`, `drawingRefs`
@@ -112,9 +129,9 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - `offsets.start` และ `offsets.end` ต้อง ≥ 0 และผลรวมต้องน้อยกว่าความยาวชิ้นส่วน (`INVALID_OFFSET`)
   - story reference ของชิ้นส่วนต้องตรงกับชั้นของ node (`MEMBER_STORY_MISMATCH`)
   - เสาต้องเก็บจุดล่างเป็น start (`COLUMN_REVERSED`)
-  - วัสดุที่ `sample: false` ต้องมีเอกสารอ้างอิงใน `source` (`UNVERIFIED_MATERIAL_SOURCE`)
+  - วัสดุที่ `sample: false` ต้องมีเอกสารอ้างอิงใน `source` (`UNVERIFIED_MATERIAL_SOURCE`) — *v2 แทนด้วย `UNVERIFIED_MATERIAL` ดูด้านล่าง*
 - **การตั้ง `sample: false`:**
-  - ทำได้ผ่าน `updateMaterial(..., { confirmStandard: true })` เท่านั้น และต้องมีเอกสารอ้างอิง
+  - (01.1) ทำได้ผ่าน `updateMaterial(..., { confirmStandard: true })` เท่านั้น — *v2: ใช้ `{ verification: { standard, clause, verifiedBy } }` แทน*
   - ถ้าแก้ค่าวัสดุภายหลัง วัสดุจะกลับเป็น sample
 - **Legacy import:**
   - node เก็บ `metadata.legacyId` เสมอ และเก็บ `metadata.legacySupport` (array 6 ค่า) เมื่อโปรแกรมเดิมกำหนดจุดรองรับไว้
@@ -124,6 +141,31 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   ```powershell
   $env:UPDATE_SAMPLES=1; npx vitest run contract
   ```
+
+## Schema v2 (Package 01.2 · Founder อนุมัติ)
+- **การเปลี่ยนแปลงจาก v1:**
+  - `Member.metadata` (required)
+  - `Material.verification` (required, nullable)
+  - list ระดับบนสุด (`stories`, `nodes`, `materials`, `sections`, `members`) จำกัดไม่เกิน 200,000 รายการ (`MAX_OBJECTS`)
+- **Migration v1 → v2 (อัตโนมัติตอนเปิดไฟล์):**
+  - เพิ่ม `metadata: {}` และ `verification: null` เฉพาะที่ยังไม่มี
+  - ไม่แก้ค่าอื่นและไม่ลบ unknown fields
+  - แจ้งผู้ใช้ว่าไฟล์ถูกแปลง และไฟล์จะถูกบันทึกเป็น v2 ในครั้งถัดไป
+- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่า 2 จะถูกปฏิเสธ
+- **ตัวอย่าง:**
+  - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
+  - ไฟล์ v2: `samples/demo-project.cvp.json`
+- **กติกาที่ validation เปลี่ยนใน v2:**
+  - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
+  - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข
+  - หน้าตัดที่คุณสมบัติใดก็ตามเกินช่วงตัวเลขถือว่าไม่ถูกต้อง (`INVALID_SECTION_DIMENSION`)
+- **ข้อจำกัดของ Engine API:**
+  - body ใหญ่เกิน 50 MB → 413
+  - JSON ผิดรูปแบบหรือซ้อนลึกเกิน 64 ชั้น → 400
+  - ผิด schema, version ไม่รองรับ หรือ list ยาวเกินกำหนด → 422
+- **ผลลัพธ์ `summary`:**
+  - มี `quantityStatus` (`blocked` | `provisional`) และ `errorCount`
+  - ถ้า `blocked` ค่า `grossVolume_m3` จะเป็น `null`
 
 ## Versioning
 เมื่อแก้ schema ให้:

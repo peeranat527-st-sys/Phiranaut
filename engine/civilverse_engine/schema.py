@@ -16,6 +16,7 @@ Package 01.1 (R08, R14) — contract with the TS side:
 """
 from __future__ import annotations
 
+import copy
 import math
 from typing import Annotated, Any, Literal, Optional, Union
 
@@ -24,7 +25,11 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from .units import UNIT_TABLE
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+# Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
+MAX_OBJECTS = 200_000
+MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
+MAX_JSON_DEPTH = 64
 
 
 def _finite(v: float) -> float:
@@ -149,12 +154,24 @@ class Node(Model):
     metadata: dict[str, Any]
 
 
+class Verification(Model):
+    """Package 01.2 (M04): traceable record of a check against a standard."""
+
+    standard: Annotated[str, StrictMark(), Field(min_length=3)]
+    clause: NonEmpty
+    verifiedBy: NonEmpty
+    verifiedAt: NonEmpty
+    values: dict[str, Union[Finite, Str]]
+    note: Str
+
+
 class _MaterialBase(Model):
     id: Id
     name: NonEmpty
     density: Positive
     source: Str
     sample: Bool
+    verification: Optional[Verification]
 
 
 class Concrete(_MaterialBase):
@@ -209,6 +226,7 @@ class _MemberBase(Model):
     rotation: Finite
     offsets: Offsets
     releaseId: Optional[Id]
+    metadata: dict[str, Any]
 
 
 class Column(_MemberBase):
@@ -304,8 +322,12 @@ class ViewSettings(Model):
 def _version(v: Any) -> Any:
     v = _int_like(v)
     if isinstance(v, bool) or v != SCHEMA_VERSION:
-        raise ValueError(f"schemaVersion must be {SCHEMA_VERSION}")
+        raise ValueError(f"schemaVersion must be {SCHEMA_VERSION} (older files: use load_project, which migrates)")
     return v
+
+
+def _many(t):
+    return Annotated[list[t], Field(max_length=MAX_OBJECTS)]
 
 
 class ProjectFile(Model):
@@ -314,11 +336,11 @@ class ProjectFile(Model):
     meta: ProjectMeta
     settings: Settings
     grids: Grids
-    stories: list[Story]
-    nodes: list[Node]
-    materials: list[Material]
-    sections: list[Section]
-    members: list[Member]
+    stories: _many(Story)
+    nodes: _many(Node)
+    materials: _many(Material)
+    sections: _many(Section)
+    members: _many(Member)
     future: Future
     view: ViewSettings
 
@@ -338,3 +360,43 @@ def unknown_fields(obj: Any, path: str = "") -> list[str]:
         for i, v in enumerate(obj):
             out += unknown_fields(v, f"{path}[{i}]")
     return out
+
+
+class ProjectFileError(ValueError):
+    """The file cannot be read as a CIVILVERSE project (before schema validation)."""
+
+
+def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
+    """Same migration chain as web/src/core/model/serialize.ts `migrate`.
+
+    Returns (document at SCHEMA_VERSION, version migrated from or None).
+    v1 -> v2: members get metadata {}, materials get verification None; nothing else changes.
+    """
+    if not isinstance(raw, dict):
+        raise ProjectFileError("not an object")
+    v = raw.get("schemaVersion")
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ProjectFileError("schemaVersion missing")
+    if v > SCHEMA_VERSION:
+        raise ProjectFileError(f"file is from a newer program (schema v{v}); this engine supports up to v{SCHEMA_VERSION}")
+    if not (math.isfinite(v) and float(v).is_integer() and v >= 1):
+        raise ProjectFileError(f"invalid schemaVersion {v}")
+    src = int(v)
+    doc = copy.deepcopy(raw)
+    if src == 1:
+        doc["schemaVersion"] = 2
+        if isinstance(doc.get("members"), list):
+            doc["members"] = [dict(m, metadata={}) if isinstance(m, dict) and "metadata" not in m else m for m in doc["members"]]
+        if isinstance(doc.get("materials"), list):
+            doc["materials"] = [dict(m, verification=None) if isinstance(m, dict) and "verification" not in m else m for m in doc["materials"]]
+    return doc, (None if src == SCHEMA_VERSION else src)
+
+
+def load_project_with_report(raw: Any) -> tuple["ProjectFile", Optional[int]]:
+    """Migrate then validate strictly. Raises ProjectFileError or pydantic ValidationError."""
+    doc, src = migrate(raw)
+    return ProjectFile.model_validate(doc), src
+
+
+def load_project(raw: Any) -> "ProjectFile":
+    return load_project_with_report(raw)[0]

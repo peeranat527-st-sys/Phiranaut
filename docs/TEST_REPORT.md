@@ -1,5 +1,51 @@
 # TEST_REPORT
 
+## Development Package 01.2 — Engineering Integrity (รันจริง 2026-12-10)
+
+ทุกบรรทัดในตารางนี้รันจริงบนเครื่องพัฒนา Windows 11 ด้วย Node / Python 3.15 venv และเก็บ log ไว้ใน `review-handoff/p012_after_*.txt`
+
+| ชุดทดสอบ | คำสั่ง | ผล |
+|---|---|---|
+| TypeScript typecheck | `cd web; npx tsc -b` | ✅ exit 0 |
+| Vitest (ทั้งหมด) | `cd web; npx vitest run` | ✅ 115 / 115 (8 ไฟล์) |
+| — regression 01.2 | `npx vitest run src/regression/package01_2.test.ts` | ✅ 28 / 28 (ก่อนแก้ 1 / 28) |
+| Playwright e2e | `cd web; npm run e2e` | ✅ 8 / 8 (เพิ่ม 2: merge preview, material verification) |
+| Production build | `cd web; npm run build` | ✅ |
+| Pytest (ทั้งหมด) | `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 88 / 88 |
+| — regression 01.2 | `python -m pytest tests/test_regression_012.py` | ✅ 12 / 12 (ก่อนแก้ 1 / 12) |
+| — TS ↔ Python contract | `python -m pytest tests/test_contract.py` | ✅ 51 / 51 (schema 34 กรณี + validation 17 กรณี รวมผลปริมาณ) |
+
+### ก่อนแก้กับหลังแก้
+- **ก่อนแก้:** รันเทสต์ชุดใหม่กับโค้ด 611ef71 (ไฟล์ที่ยังไม่มีใช้ stub `export {}`)
+  - Web: 27 failed / 1 passed → `review-handoff/p012_baseline_web_before_fix.txt`
+  - Python: 11 failed / 1 passed → `review-handoff/p012_baseline_python_before_fix.txt`
+- **หลังแก้:** Web 28 / 28 และ Python 12 / 12 → `p012_after_web_regression.txt`, `p012_after_python_regression.txt`
+
+### ตัวเลขประสิทธิภาพที่วัดจริง
+- **m01 (Vitest, Node):**
+  - `nextIds` 100,000 id เดิม + 1,000 id ใหม่: 10,399 ms → **55 ms**
+  - สร้างโมเดล 4,080 ชิ้น: 1,445 ms → **130 ms**
+- **m02 (browser pane, GPU จริง, 658×674 px, DPR 1.25, โหมด solid):**
+  - 1,960 ชิ้น: **114.7 FPS**, 20 draw calls
+  - 4,896 ชิ้น: **144 FPS** (ชนเพดานรีเฟรชของจอ), 23 draw calls
+  - ไม่ได้วัด FPS ของโค้ดก่อนแก้
+
+### การตรวจผลคำนวณแบบอิสระ
+- ปริมาตรรวม (M01):
+  - คำนวณซ้ำฝั่ง Python ด้วยสูตรที่เขียนแยก (`summary()` และสูตรใน `test_engine.py`) แล้วเทียบกับ `projectQuantities()` ฝั่ง TS ทุกกรณีใน validation contract (rel. tol 1e-12)
+  - โมเดลตัวอย่างได้ 45.78 m³ ตรงกันทั้งสองฝั่ง (เป็นปริมาณของโมเดลที่ยังไม่ได้ตรวจสอบ ไม่ใช่ BOQ)
+- คุณสมบัติหน้าตัด (M03): ฝั่ง Python คำนวณค่า A, I, S, J ครบชุดเพื่อตัดสินว่าค่าใดเกินช่วงตัวเลข และได้ผลตรงกับ TS
+
+### เทสต์เดิมที่ต้องแก้ (เปลี่ยนพฤติกรรมตามที่ผู้ตรวจกำหนด)
+ดูตารางใน [handoff/FIX_RESPONSE_PACKAGE_01_2.md](handoff/FIX_RESPONSE_PACKAGE_01_2.md) หัวข้อ "Behaviour changes"
+
+### ยังไม่ได้ทดสอบ
+- FPS บนเครื่องหรือ GPU อื่น
+- FPS ของโค้ดก่อนแก้
+- ข้อความ error "synchronously unmount a root" ใน DEV console ยังไม่ได้ตรวจหาสาเหตุ
+
+---
+
 ## Development Package 01.1 — Correctness & Stability (รันจริง 2026-12-10)
 
 | ชุดทดสอบ | คำสั่ง | ผล |

@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import { buildDemoProject } from '../core/demo/demoModel';
+import { assertMemberIntegrity, geometryChangedMembers, IntegrityError } from '../core/model/integrity';
 import { createProject, type NewProjectInput } from '../core/model/project';
 import type { Project, ViewSettings } from '../core/model/schema';
 import { validateProject, type ValidationIssue } from '../core/validation/validate';
@@ -20,7 +21,21 @@ export type CameraView = 'iso' | 'top' | 'front' | 'side' | 'fit';
 export interface AppState {
   project: Project;
   history: HistoryState;
+  /**
+   * Identity of the open document. A new id is made by every load / new project,
+   * so file operations started for one project can tell that another project is
+   * open now and must not touch it (Package 01.2, C04).
+   */
+  sessionId: string;
+  /** engineering content changed since the last save / open */
   dirty: boolean;
+  /**
+   * View settings (camera-independent display options stored in the file) changed
+   * since the last save. Counted separately from `dirty` (Founder decision M06):
+   * a view change alone does not mark the model as modified, Save stores the view
+   * and clears this flag, undo/redo never change the view.
+   */
+  viewDirty: boolean;
   /** content identity of the last saved/loaded state (null = never saved) */
   savedContent: unknown[] | null;
   fileName: string | null;
@@ -46,7 +61,7 @@ export interface AppState {
    * `stamped` the same with the new save stamp. Returns true when nothing changed
    * meanwhile (project is now clean); false when edits made during the save were kept.
    */
-  markSaved: (snapshot: Project, stamped: Project, fileName: string | null) => boolean;
+  markSaved: (snapshot: Project, stamped: Project, fileName: string | null, sessionId?: string) => boolean;
   select: (refs: SelRef[], additive?: boolean) => void;
   setHover: (r: SelRef | null) => void;
   setTool: (t: Tool) => void;
@@ -117,12 +132,20 @@ function pickDefaults(p: Project) {
   return { columnSection: col?.id ?? null, beamSection: beam?.id ?? null };
 }
 
+let sessionCounter = 0;
+function newSessionId(): string {
+  const c = globalThis.crypto as Crypto | undefined;
+  return `S${++sessionCounter}-` + (c?.randomUUID ? c.randomUUID() : Math.random().toString(36).slice(2));
+}
+
 const initial = buildDemoProject();
 
 export const useApp = create<AppState>((set, get) => ({
   project: initial,
   history: { past: [], future: [] },
+  sessionId: newSessionId(),
   dirty: false,
+  viewDirty: false,
   savedContent: contentKey(initial),
   fileName: null,
   selection: [],
@@ -146,6 +169,17 @@ export const useApp = create<AppState>((set, get) => ({
       return false;
     }
     if (after === before) return true;
+    // Package 01.2 (C01): no geometry change is committed unless every member it
+    // touches passes the member integrity validator
+    try {
+      const touched = geometryChangedMembers(before, after);
+      if (touched.length) assertMemberIntegrity(after, touched);
+    } catch (e) {
+      const msg = e instanceof IntegrityError ? e.problems : [(e as Error).message];
+      get().message('error', `${label}: ไม่บันทึกการแก้ไข — ตรวจความถูกต้องของชิ้นส่วนไม่ผ่าน`);
+      msg.slice(0, 10).forEach(t => get().message('error', '  ' + t));
+      return false;
+    }
     set({
       ...consistent(get(), after),
       history: pushHistory(get().history, before, label),
@@ -154,14 +188,14 @@ export const useApp = create<AppState>((set, get) => ({
     return true;
   },
 
-  // view settings are part of the file but are not undoable edits
-  setView: patch => set(s => ({ project: { ...s.project, view: { ...s.project.view, ...patch } }, dirty: true })),
+  // view settings are part of the file but are not undoable edits; they have their own flag (M06)
+  setView: patch => set(s => ({ project: { ...s.project, view: { ...s.project.view, ...patch } }, viewDirty: true })),
 
   undo: () => step(get, set, 'undo'),
   redo: () => step(get, set, 'redo'),
 
   load: (p, fileName, label) => {
-    set({ project: p, fileName, history: { past: [], future: [] }, dirty: false, savedContent: contentKey(p), selection: [], hover: null, pendingNode: null, issues: validateProject(p), defaults: pickDefaults(p) });
+    set({ project: p, fileName, sessionId: newSessionId(), history: { past: [], future: [] }, dirty: false, viewDirty: false, savedContent: contentKey(p), selection: [], hover: null, pendingNode: null, issues: validateProject(p), defaults: pickDefaults(p) });
     get().message('success', label);
     get().requestCamera('fit');
   },
@@ -170,15 +204,23 @@ export const useApp = create<AppState>((set, get) => ({
     get().load(p, null, `สร้างโปรเจคใหม่ "${p.meta.name}"`);
     set({ dirty: true, savedContent: null });
   },
-  markSaved: (snapshot, stamped, fileName) => {
-    const cur = get().project;
+  markSaved: (snapshot, stamped, fileName, sessionId) => {
+    const s = get();
+    if (sessionId !== undefined && sessionId !== s.sessionId) {
+      // the save belonged to a project that is no longer open: never touch this one (C04)
+      s.message('warning', `บันทึกไฟล์ ${fileName ?? ''} ของโปรเจคก่อนหน้าเสร็จแล้ว — โปรเจคที่เปิดอยู่ตอนนี้ไม่ถูกเปลี่ยน`);
+      return false;
+    }
+    const cur = s.project;
     if (cur === snapshot) {
-      set({ project: stamped, fileName, dirty: false, savedContent: contentKey(stamped) });
+      set({ project: stamped, fileName, dirty: false, viewDirty: false, savedContent: contentKey(stamped) });
       return true;
     }
     // edits were made while the file was being written: keep them, take the saved meta, stay dirty
-    set({ project: { ...cur, meta: { ...cur.meta, modifiedAt: stamped.meta.modifiedAt, projectVersion: stamped.meta.projectVersion } }, fileName, dirty: true, savedContent: contentKey(stamped) });
-    return false;
+    const next = { ...cur, meta: { ...cur.meta, modifiedAt: stamped.meta.modifiedAt, projectVersion: stamped.meta.projectVersion } };
+    const dirty = !sameContent(contentKey(stamped), contentKey(next));
+    set({ project: next, fileName, dirty, viewDirty: cur.view !== snapshot.view, savedContent: contentKey(stamped) });
+    return !dirty && cur.view === snapshot.view;
   },
 
   select: (refs, additive) => {

@@ -7,18 +7,18 @@
  * produce a plausible test value; verify against the governing code before use.
  */
 import { nextIds } from '../model/project';
-import { MaterialSchema, type ConcreteMaterial, type Material, type Project, type RebarMaterial, type SteelMaterial } from '../model/schema';
+import { MaterialSchema, type ConcreteMaterial, type Material, type Project, type RebarMaterial, type SteelMaterial, type Verification } from '../model/schema';
 
 export const SAMPLE_SOURCE = 'SAMPLE DATA — for software testing only, not verified against a design standard';
 
 export function sampleConcrete(id: string, name: string, fc: number): ConcreteMaterial {
-  return { id, kind: 'concrete', name, fc, E: Math.round(4700 * Math.sqrt(fc)), poisson: 0.2, density: 2400, thermal: 1.0e-5, source: SAMPLE_SOURCE, sample: true };
+  return { id, kind: 'concrete', name, fc, E: Math.round(4700 * Math.sqrt(fc)), poisson: 0.2, density: 2400, thermal: 1.0e-5, source: SAMPLE_SOURCE, sample: true, verification: null };
 }
 export function sampleRebar(id: string, grade: string, fy: number, fu: number): RebarMaterial {
-  return { id, kind: 'rebar', name: `Sample ${grade}`, grade, fy, fu, E: 200000, density: 7850, source: SAMPLE_SOURCE, sample: true };
+  return { id, kind: 'rebar', name: `Sample ${grade}`, grade, fy, fu, E: 200000, density: 7850, source: SAMPLE_SOURCE, sample: true, verification: null };
 }
 export function sampleSteel(id: string, grade: string, fy: number, fu: number): SteelMaterial {
-  return { id, kind: 'steel', name: `Sample ${grade}`, grade, fy, fu, E: 200000, poisson: 0.3, density: 7850, source: SAMPLE_SOURCE, sample: true };
+  return { id, kind: 'steel', name: `Sample ${grade}`, grade, fy, fu, E: 200000, poisson: 0.3, density: 7850, source: SAMPLE_SOURCE, sample: true, verification: null };
 }
 
 export function sampleMaterials(): Material[] {
@@ -45,11 +45,11 @@ export function materialProblems(m: Material): string[] {
   return out;
 }
 
-export function addMaterial(p: Project, m: Omit<Material, 'id'> & { id?: string }): Project {
+export function addMaterial(p: Project, m: Omit<Material, 'id' | 'verification'> & { id?: string; verification?: Verification | null }): Project {
   const id = m.id ?? nextIds('MAT', p.materials.map(q => q.id), 1)[0];
   if (p.materials.some(q => q.id === id)) throw new Error(`รหัสวัสดุ ${id} ซ้ำ`);
-  if (!m.sample && !hasStandardReference(m.source)) throw new Error('วัสดุที่ไม่ใช่ Sample Data ต้องมีเอกสารมาตรฐานอ้างอิง');
-  const mat = { ...m, id } as Material;
+  const mat = { ...m, id, verification: m.verification ?? null } as Material;
+  if (!mat.sample && verificationProblem(mat)) throw new Error('วัสดุที่ไม่ใช่ Sample Data ต้องมีบันทึกการตรวจสอบมาตรฐานที่ตรงกับค่าปัจจุบัน — ' + verificationProblem(mat));
   const errs = MaterialSchema.safeParse(mat);
   if (!errs.success) throw new Error('ข้อมูลวัสดุไม่ถูกต้อง: ' + errs.error.issues.map(i => `${i.path.join('.')} ${i.message}`).join(', '));
   return { ...p, materials: [...p.materials, mat] };
@@ -61,32 +61,84 @@ export function hasStandardReference(source: string): boolean {
   return s.length >= 3 && s !== SAMPLE_SOURCE && !/^sample/i.test(s);
 }
 
-/** Engineering value fields — editing any of them invalidates a previous standard verification. */
-const VALUE_KEYS = ['fc', 'E', 'poisson', 'density', 'thermal', 'fy', 'fu', 'grade'] as const;
+/**
+ * Engineering value fields per kind — the snapshot stored in a verification record.
+ * Editing any of them invalidates a previous verification.
+ */
+export const VERIFIED_KEYS: Record<Material['kind'], readonly string[]> = {
+  concrete: ['fc', 'E', 'poisson', 'density', 'thermal'],
+  rebar: ['grade', 'fy', 'fu', 'E', 'density'],
+  steel: ['grade', 'fy', 'fu', 'E', 'poisson', 'density'],
+};
+
+export function materialValues(m: Material): Record<string, number | string> {
+  const r = m as unknown as Record<string, number | string>;
+  return Object.fromEntries(VERIFIED_KEYS[m.kind].map(k => [k, r[k]]));
+}
+
+/**
+ * Why `m` does not count as verified, or null when it does:
+ * a record must exist, name a standard (not sample text), a clause and a person,
+ * and its value snapshot must equal the current values exactly.
+ */
+export function verificationProblem(m: Material): string | null {
+  const v = m.verification;
+  if (!v) return 'ไม่มีบันทึกการตรวจสอบ';
+  if (!hasStandardReference(v.standard)) return 'ไม่ได้ระบุเอกสารมาตรฐาน';
+  if (!v.clause.trim()) return 'ไม่ได้ระบุข้อ/ตารางของมาตรฐาน';
+  if (!v.verifiedBy.trim()) return 'ไม่ได้ระบุผู้ตรวจสอบ';
+  if (Number.isNaN(Date.parse(v.verifiedAt))) return 'วันที่ตรวจสอบไม่ถูกต้อง';
+  const cur = materialValues(m);
+  const keys = new Set([...Object.keys(cur), ...Object.keys(v.values)]);
+  for (const k of keys) if (cur[k] !== v.values[k]) return `ค่า ${k} ปัจจุบัน (${cur[k]}) ไม่ตรงกับค่าที่ตรวจสอบไว้ (${v.values[k]})`;
+  return null;
+}
+
+export interface VerificationInput {
+  standard: string;
+  clause: string;
+  verifiedBy: string;
+  note?: string;
+}
 
 export interface MaterialEditOptions {
-  /** The user explicitly confirmed that the values were checked against the referenced standard. */
-  confirmStandard?: boolean;
+  /**
+   * Record that the user checked the (resulting) values against a standard.
+   * Required to set `sample: false`. A source text alone is never accepted (M04).
+   */
+  verification?: VerificationInput;
+  now?: Date;
 }
 
 /**
  * Update a material.
- * - `sample` can only become false with `confirmStandard: true` AND a real reference in `source`.
- * - Editing engineering values of a verified (non-sample) material turns it back into
- *   sample data unless the same edit is confirmed again.
+ * - `sample: false` requires `opts.verification` (standard, clause, verifier). The record
+ *   stores the time and a snapshot of the verified values, so it can be traced and checked.
+ * - Editing engineering values without a new verification turns the material back into
+ *   sample data; the old record is kept for traceability but no longer matches.
  * - Editing only name/source never changes the flag.
  */
 export function updateMaterial(p: Project, id: string, patch: Partial<Material>, opts: MaterialEditOptions = {}): Project {
   const cur = p.materials.find(m => m.id === id);
   if (!cur) throw new Error(`ไม่พบวัสดุ ${id}`);
+  if ('verification' in patch) throw new Error('บันทึกการตรวจสอบสร้างได้ผ่านการยืนยันมาตรฐานเท่านั้น');
+  if ((opts as { confirmStandard?: unknown }).confirmStandard && !opts.verification) throw new Error('ต้องมีบันทึกการตรวจสอบ (มาตรฐาน, ข้อ, ผู้ตรวจ) — ข้อความ Source อย่างเดียวไม่เพียงพอ');
   const next = { ...cur, ...patch, id, kind: cur.kind } as Material;
-  const valuesChanged = VALUE_KEYS.some(k => k in patch && (patch as Record<string, unknown>)[k] !== (cur as Record<string, unknown>)[k]);
-  if (patch.sample === false && cur.sample) {
-    if (!opts.confirmStandard) throw new Error('ยกเลิกสถานะ Sample Data ได้เมื่อยืนยันว่าตรวจสอบกับมาตรฐานแล้วเท่านั้น');
-    if (!hasStandardReference(next.source)) throw new Error('ต้องระบุเอกสารมาตรฐานอ้างอิงใน Source ก่อนยกเลิกสถานะ Sample Data');
+  const curVals = materialValues(cur), nextVals = materialValues(next);
+  const valuesChanged = Object.keys(curVals).some(k => curVals[k] !== nextVals[k]);
+  if (opts.verification) {
+    const v = opts.verification;
+    next.verification = {
+      standard: v.standard.trim(), clause: v.clause.trim(), verifiedBy: v.verifiedBy.trim(),
+      verifiedAt: (opts.now ?? new Date()).toISOString(), values: nextVals, note: v.note ?? '',
+    };
+    if (patch.sample === undefined) next.sample = false;
+    const why = verificationProblem(next);
+    if (why) throw new Error('บันทึกการตรวจสอบไม่สมบูรณ์: ' + why);
+  } else {
+    if (patch.sample === false && cur.sample) throw new Error('ยกเลิกสถานะ Sample Data ได้เมื่อบันทึกการตรวจสอบมาตรฐาน (มาตรฐาน, ข้อ, ผู้ตรวจ) เท่านั้น');
+    if (!next.sample && valuesChanged) next.sample = true;
   }
-  if (!next.sample && valuesChanged && !opts.confirmStandard) next.sample = true;
-  if (!next.sample && !hasStandardReference(next.source)) throw new Error('วัสดุที่ไม่ใช่ Sample Data ต้องมีเอกสารมาตรฐานอ้างอิง');
   const r = MaterialSchema.safeParse(next);
   if (!r.success) throw new Error('ข้อมูลวัสดุไม่ถูกต้อง: ' + r.error.issues.map(i => `${i.path.join('.')} ${i.message}`).join(', '));
   return { ...p, materials: p.materials.map(m => (m.id === id ? next : m)) };
@@ -96,7 +148,8 @@ export function copyMaterial(p: Project, id: string): Project {
   const cur = p.materials.find(m => m.id === id);
   if (!cur) throw new Error(`ไม่พบวัสดุ ${id}`);
   const [nid] = nextIds('MAT', p.materials.map(q => q.id), 1);
-  return { ...p, materials: [...p.materials, { ...cur, id: nid, name: cur.name + ' (สำเนา)' }] };
+  // a copy is a new material: it is sample data until it is verified itself
+  return { ...p, materials: [...p.materials, { ...cur, id: nid, name: cur.name + ' (สำเนา)', sample: true, verification: null }] };
 }
 
 export function materialUsage(p: Project, id: string) {

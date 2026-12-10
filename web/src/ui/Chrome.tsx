@@ -12,13 +12,14 @@ import { du, fmt, fromInput } from './format';
 export function TitleBar() {
   const name = useApp(s => s.project.meta.name);
   const dirty = useApp(s => s.dirty);
+  const viewDirty = useApp(s => s.viewDirty);
   const file = useApp(s => s.fileName);
   const isDemo = useApp(s => s.project.meta.description.includes(DEMO_NOTICE));
   return (
     <div className="titlebar">
       <span className="brand">CIVILVERSE <b>PRO</b></span>
       <span className="module">Module 02 · Structural Modeling</span>
-      <span className="pname">{name}{dirty ? ' •' : ''}<small>{file ? ` — ${file}` : ' — ยังไม่ได้บันทึกเป็นไฟล์'}</small></span>
+      <span className="pname">{name}{dirty ? ' •' : ''}{!dirty && viewDirty ? ' ◦' : ''}<small>{file ? ` — ${file}` : ' — ยังไม่ได้บันทึกเป็นไฟล์'}</small></span>
       {isDemo && <span className="demo-flag">{DEMO_NOTICE}</span>}
     </div>
   );
@@ -106,6 +107,7 @@ export function StatusBar() {
   const p = useApp(s => s.project);
   const issues = useApp(s => s.issues);
   const dirty = useApp(s => s.dirty);
+  const viewDirty = useApp(s => s.viewDirty);
   const c = countBySeverity(issues);
   const active = p.stories.find(s => s.id === p.view.activeStoryId);
   const TOOL: Record<string, string> = { select: 'Select', node: 'Node', column: 'Column', beam: 'Beam' };
@@ -117,7 +119,7 @@ export function StatusBar() {
       <span>Nodes {p.nodes.length} · Columns {p.members.filter(m => m.type === 'column').length} · Beams {p.members.filter(m => m.type === 'beam').length}</span>
       <button className="linkish" onClick={() => runAction('validate')}><span className="sev error">● {c.error}</span> <span className="sev warning">● {c.warning}</span> <span className="sev info">● {c.info}</span></button>
       <span>Units: {p.settings.units.length}, {p.settings.units.force}, {p.settings.units.stress}</span>
-      <span>{dirty ? 'มีการแก้ไขยังไม่บันทึก' : 'บันทึกแล้ว'}</span>
+      <span data-testid="save-state">{dirty ? 'มีการแก้ไขยังไม่บันทึก' : viewDirty ? 'บันทึกแล้ว (มุมมองเปลี่ยน ยังไม่บันทึก)' : 'บันทึกแล้ว'}</span>
     </div>
   );
 }

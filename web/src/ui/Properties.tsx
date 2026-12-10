@@ -1,7 +1,7 @@
 /** Properties panel: always reads the engineering model; edits go through store.apply(). */
 import { useEffect, useState, type ReactNode } from 'react';
 import { computeSectionProps, describeSection, SHAPE_INFO } from '../core/library/sections';
-import { updateMaterial } from '../core/library/materials';
+import { updateMaterial, verificationProblem } from '../core/library/materials';
 import { updateSection } from '../core/library/sections';
 import { gridImpact, updateGridLine } from '../core/model/grid';
 import { memberAxes, memberClearLength, memberLength, memberVolume, updateMembers } from '../core/model/members';
@@ -218,12 +218,6 @@ function MaterialProps({ p, id }: { p: Project; id: string }) {
     if (v === null || !ok(v)) return useApp.getState().message('error', msg);
     up({ [key]: v } as never);
   };
-  const verify = () => {
-    const ref = window.prompt('ระบุเอกสารมาตรฐานที่ใช้ตรวจสอบค่า (ชื่อมาตรฐาน + ข้อ/ตาราง)', m.sample ? '' : m.source);
-    if (ref === null) return;
-    if (!window.confirm(`ยืนยันว่าได้ตรวจสอบค่าวัสดุ ${m.id} ทุกค่ากับ "${ref}" แล้ว?\nวัสดุจะไม่แสดงเป็น Sample Data อีก`)) return;
-    apply('ยืนยันมาตรฐานวัสดุ', q => updateMaterial(q, id, { source: ref, sample: false }, { confirmStandard: true }));
-  };
   const S = (k: 'fc' | 'E' | 'fy' | 'fu', label: string) => <Row k={label}><QEdit dim="stress" value={(m as unknown as Record<string, number>)[k]} onCommit={v => up({ [k]: v } as never)} /></Row>;
   return (
     <>
@@ -239,9 +233,10 @@ function MaterialProps({ p, id }: { p: Project; id: string }) {
       {m.kind === 'concrete' && <Row k="Thermal α (1/°C)"><Edit value={String(m.thermal)} onCommit={v => numUp('thermal', v, x => x >= 0, 'Thermal α ต้องเป็นตัวเลขที่ไม่ติดลบ')} /></Row>}
       {/* editing the source text never changes the sample flag; verification is a separate confirmed step */}
       <Row k="Source"><Edit value={m.source} onCommit={v => up({ source: v })} /></Row>
-      <Row k="Standard">{m.sample
-        ? <button className="btn" onClick={verify}>ยืนยันว่าตรวจกับมาตรฐานแล้ว…</button>
-        : <span>ตรวจสอบแล้ว (แก้ค่าวัสดุจะกลับเป็น Sample)</span>}</Row>
+      <Row k="Verification">{verificationProblem(m) === null && !m.sample
+        ? <span data-testid="mat-verified">ตรวจสอบแล้ว: {m.verification!.standard} {m.verification!.clause} โดย {m.verification!.verifiedBy} ({m.verification!.verifiedAt.slice(0, 10)})</span>
+        : <span>{m.verification ? `บันทึกเดิมไม่ตรงกับค่าปัจจุบัน (${verificationProblem(m)})` : 'ยังไม่ได้ตรวจสอบ'}</span>}</Row>
+      <VerifyMaterialForm key={m.id + (m.verification?.verifiedAt ?? '')} id={m.id} />
     </>
   );
 }
@@ -292,5 +287,34 @@ function ProjectProps({ p }: { p: Project }) {
       <Row k="Coordinate system">Global right-handed, Z up</Row>
       <Row k="Merge tolerance">{fmt('length', p.settings.mergeTolerance, 'mm')}</Row>
     </>
+  );
+}
+
+/**
+ * Package 01.2 (M04): verifying a material creates a traceable record (standard, clause,
+ * verifier, time, snapshot of the values). Nothing is filled in automatically.
+ */
+function VerifyMaterialForm({ id }: { id: string }) {
+  const apply = useApp(s => s.apply);
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ standard: '', clause: '', verifiedBy: '', note: '', checked: false });
+  if (!open) return <Row k=""><button className="btn" onClick={() => setOpen(true)}>บันทึกการตรวจสอบกับมาตรฐาน…</button></Row>;
+  const ok = f.standard.trim().length >= 3 && f.clause.trim() && f.verifiedBy.trim() && f.checked;
+  const save = () => {
+    if (!ok) return;
+    if (apply('บันทึกการตรวจสอบวัสดุ', q => updateMaterial(q, id, { sample: false }, { verification: { standard: f.standard, clause: f.clause, verifiedBy: f.verifiedBy, note: f.note } }))) setOpen(false);
+  };
+  const field = (k: 'standard' | 'clause' | 'verifiedBy' | 'note', label: string, ph: string) => (
+    <Row k={label}><input aria-label={label} value={f[k]} placeholder={ph} onChange={e => setF({ ...f, [k]: e.target.value })} /></Row>
+  );
+  return (
+    <div className="verify-form" data-testid="verify-form">
+      {field('standard', 'มาตรฐาน', 'ชื่อเอกสาร + ปี/ฉบับ')}
+      {field('clause', 'ข้อ/ตาราง', 'เช่น ข้อ 4.2, ตาราง 3')}
+      {field('verifiedBy', 'ผู้ตรวจ', 'ชื่อวิศวกร')}
+      {field('note', 'หมายเหตุ', '')}
+      <label className="chk"><input type="checkbox" checked={f.checked} onChange={e => setF({ ...f, checked: e.target.checked })} /> ข้าพเจ้าตรวจสอบค่าวัสดุทุกค่าที่แสดงกับเอกสารข้างต้นแล้ว</label>
+      <div className="row-btns"><button className="btn" disabled={!ok} onClick={save}>บันทึก</button><button className="btn" onClick={() => setOpen(false)}>ยกเลิก</button></div>
+    </div>
   );
 }

@@ -8,7 +8,7 @@ import { buildDemoProject } from '../core/demo/demoModel';
 import { SAMPLE_SOURCE, updateMaterial } from '../core/library/materials';
 import { importLegacyModel } from '../core/model/legacyImport';
 import { memberAxes, updateMembers } from '../core/model/members';
-import { mergeDuplicateNodes, updateNode } from '../core/model/nodes';
+import { mergeDuplicateNodes, previewMerge, updateNode } from '../core/model/nodes';
 import { parseProject, parseProjectWithReport, serializeProject, stampSaved } from '../core/model/serialize';
 import type { Member, Project } from '../core/model/schema';
 import { updateStory } from '../core/model/story';
@@ -195,8 +195,9 @@ describe('R06 sample flag cannot be cleared without confirming a standard refere
   });
   it('requires a real reference even when confirmed', () => {
     const p = demo();
-    expect(() => updateMaterial(p, 'MAT-C24', { sample: false, source: SAMPLE_SOURCE }, { confirmStandard: true })).toThrow();
-    const q = updateMaterial(p, 'MAT-C24', { sample: false, source: 'มยผ. 1103 (ตรวจแล้วโดย วศ. ก.)' }, { confirmStandard: true });
+    // Package 01.2 (M04): confirmation is a verification record; a sample-marker standard is refused
+    expect(() => updateMaterial(p, 'MAT-C24', { sample: false }, { verification: { standard: SAMPLE_SOURCE, clause: '1', verifiedBy: 'x' } })).toThrow();
+    const q = updateMaterial(p, 'MAT-C24', { sample: false }, { verification: { standard: 'มยผ. 1103 (example)', clause: 'ข้อ 1', verifiedBy: 'วศ. ก.' } });
     expect(q.materials.find(m => m.id === 'MAT-C24')!.sample).toBe(false);
   });
   it('changing only the source keeps sample=true', () => {
@@ -204,14 +205,14 @@ describe('R06 sample flag cannot be cleared without confirming a standard refere
     expect(q.materials.find(m => m.id === 'MAT-C24')!.sample).toBe(true);
   });
   it('editing values of a verified material returns it to sample unless re-confirmed', () => {
-    const p = updateMaterial(demo(), 'MAT-C24', { sample: false, source: 'ref' }, { confirmStandard: true });
+    const p = updateMaterial(demo(), 'MAT-C24', { sample: false }, { verification: { standard: 'ref doc', clause: '1', verifiedBy: 'x' } });
     const q = updateMaterial(p, 'MAT-C24', { fc: 30 } as never);
     expect(q.materials.find(m => m.id === 'MAT-C24')!.sample).toBe(true);
   });
-  it('validation warns about a non-sample material without a reference', () => {
+  it('validation rejects a non-sample material without a verification record (01.2: UNVERIFIED_MATERIAL replaces UNVERIFIED_MATERIAL_SOURCE)', () => {
     const p = demo();
     const q = { ...p, materials: p.materials.map(m => (m.id === 'MAT-C24' ? { ...m, sample: false, source: '' } : m)) };
-    expect(codes(q)).toContain('UNVERIFIED_MATERIAL_SOURCE');
+    expect(codes(q)).toContain('UNVERIFIED_MATERIAL');
   });
 });
 
@@ -279,7 +280,11 @@ describe('R10 merge duplicate nodes', () => {
     p = twin(p, c.endNode, 'N-900');
     // a beam drawn between the same two nodes as a column, via the twin node
     p = { ...p, members: [...p.members, { ...col(p, 'B-001'), id: 'B-900', startNode: c.startNode, endNode: 'N-900', storyId: null } as (typeof p.members)[number]] };
-    const { project } = mergeDuplicateNodes(p);
+    // Package 01.2 (C03): a column and a beam on the same nodes differ → the user must choose which to keep
+    expect(() => mergeDuplicateNodes(p)).toThrow(/conflict/);
+    const pv = previewMerge(p);
+    const { project } = mergeDuplicateNodes(p, p.settings.mergeTolerance, { members: { [pv.memberConflicts[0].key]: c.id }, nodes: {} });
+    expect(project.members.some(m => m.id === 'B-900')).toBe(false);
     expect(codes(project).has('DUPLICATE_MEMBER')).toBe(false);
     expect(codes(project).has('DUPLICATE_NODE')).toBe(false);
   });

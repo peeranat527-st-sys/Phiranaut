@@ -1,5 +1,5 @@
 /** Model validation engine. */
-import { hasStandardReference, materialProblems } from '../library/materials';
+import { materialProblems, verificationProblem } from '../library/materials';
 import { computeSectionProps } from '../library/sections';
 import { UNIT_TABLE } from '../units/units';
 import { indexById } from '../model/project';
@@ -84,7 +84,10 @@ export function validateProject(p: Project): ValidationIssue[] {
   for (const m of p.materials) {
     for (const msg of materialProblems(m)) push('error', 'INVALID_MATERIAL', `วัสดุ ${m.id}: ${msg}`, [{ kind: 'material', id: m.id }]);
     if (m.sample) push('info', 'SAMPLE_MATERIAL', `วัสดุ ${m.id} เป็นข้อมูลตัวอย่าง (Sample Data) ไม่ได้ตรวจสอบกับมาตรฐาน`, [{ kind: 'material', id: m.id }]);
-    else if (!hasStandardReference(m.source)) push('warning', 'UNVERIFIED_MATERIAL_SOURCE', `วัสดุ ${m.id} ไม่ได้ระบุเป็น Sample แต่ไม่มีเอกสารอ้างอิงมาตรฐาน`, [{ kind: 'material', id: m.id }]);
+    else {
+      const why = verificationProblem(m);
+      if (why) push('error', 'UNVERIFIED_MATERIAL', `วัสดุ ${m.id} ไม่ได้ระบุเป็น Sample แต่ไม่มีบันทึกการตรวจสอบมาตรฐานที่ใช้ได้: ${why}`, [{ kind: 'material', id: m.id }]);
+    }
   }
 
   // ---- sections ----
@@ -122,10 +125,11 @@ export function validateProject(p: Project): ValidationIssue[] {
         : a.storyId !== null && a.storyId === b.storyId && m.storyId !== a.storyId;
       if (mismatch) push('warning', 'MEMBER_STORY_MISMATCH', `${m.id}: ระดับชั้นของชิ้นส่วนไม่ตรงกับระดับชั้นของจุดต่อ`, ref);
       const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-      if (L <= tol) push('error', 'ZERO_LENGTH_MEMBER', `${m.id}: ความยาวเป็นศูนย์`, ref);
+      if (!Number.isFinite(L) || !Number.isFinite(m.rotation)) push('error', 'NON_FINITE_GEOMETRY', `${m.id}: ความยาวหรือแกนท้องถิ่นคำนวณไม่ได้ (เกินช่วงตัวเลข)`, ref);
+      else if (L <= tol) push('error', 'ZERO_LENGTH_MEMBER', `${m.id}: ความยาวเป็นศูนย์`, ref);
       else if (offOk && m.offsets.start + m.offsets.end >= L) push('error', 'INVALID_OFFSET', `${m.id}: end offset รวมยาวกว่าชิ้นส่วน`, ref);
-      if (m.type === 'column' && L > tol && a.z > b.z + tol) push('warning', 'COLUMN_REVERSED', `${m.id}: จุดเริ่มของเสาอยู่สูงกว่าจุดปลาย`, ref);
-      if (L > tol) {
+      if (m.type === 'column' && Number.isFinite(L) && L > tol && a.z > b.z + tol) push('warning', 'COLUMN_REVERSED', `${m.id}: จุดเริ่มของเสาอยู่สูงกว่าจุดปลาย`, ref);
+      if (Number.isFinite(L) && L > tol) {
         const vertical = Math.abs(b.z - a.z) / L >= 0.999999;
         if (m.type === 'column' && !vertical) push('warning', 'INCLINED_COLUMN', `${m.id}: เสาไม่ตั้งฉาก (เอียง)`, ref);
         if (m.type === 'beam' && vertical) push('warning', 'VERTICAL_BEAM', `${m.id}: คานอยู่ในแนวดิ่ง`, ref);

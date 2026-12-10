@@ -21,7 +21,15 @@ const AUTOSAVE_KEY = 'civilverse.autosave.v1';
 
 type Writable = { write: (d: string) => Promise<void>; close: () => Promise<void>; abort?: () => Promise<void> };
 type Handle = { name: string; createWritable?: () => Promise<Writable>; getFile?: () => Promise<File> };
-let currentHandle: Handle | null = null;
+/**
+ * File handle of the open document, bound to the store session it belongs to
+ * (Package 01.2, C04). A handle is used only while the same session is open, so a
+ * save of project B can never write into project A's file.
+ */
+let currentHandle: { sessionId: string; handle: Handle } | null = null;
+const handleFor = (sessionId: string): Handle | null => (currentHandle?.sessionId === sessionId ? currentHandle.handle : null);
+/** Sessions with a save in progress (one save per project at a time). */
+const savingSessions = new Set<string>();
 
 type PickerWindow = {
   showSaveFilePicker?: (o: unknown) => Promise<Handle>;
@@ -46,12 +54,16 @@ export function checkFileSize(bytes: number): string | null {
   return bytes > MAX_FILE_BYTES ? `ไฟล์ใหญ่เกินไป (${(bytes / 1048576).toFixed(1)} MB, สูงสุด ${MAX_FILE_BYTES / 1048576} MB)` : null;
 }
 
-let saving = false;
-
+/**
+ * Save the open project. Everything the save needs (session, snapshot, file handle)
+ * is captured when it starts; when it finishes, the result is applied only if the same
+ * session is still open (store.markSaved checks the session id).
+ */
 export async function saveProject(saveAs = false): Promise<void> {
   const st = useApp.getState();
-  if (saving) { st.message('warning', 'กำลังบันทึกอยู่ — รอให้เสร็จก่อน'); return; }
-  saving = true;
+  const sessionId = st.sessionId;
+  if (savingSessions.has(sessionId)) { st.message('warning', 'กำลังบันทึกอยู่ — รอให้เสร็จก่อน'); return; }
+  savingSessions.add(sessionId);
   const snapshot = st.project; // the exact object that will be written
   const stamped = stampSaved(snapshot);
   const text = serializeProject(stamped);
@@ -59,8 +71,13 @@ export async function saveProject(saveAs = false): Promise<void> {
   try {
     let name: string;
     if (w.showSaveFilePicker) {
-      if (saveAs || !currentHandle?.createWritable) currentHandle = await w.showSaveFilePicker({ suggestedName: safeName(stamped), types });
-      const wr = await currentHandle.createWritable!();
+      let handle = saveAs ? null : handleFor(sessionId);
+      if (!handle?.createWritable) {
+        handle = await w.showSaveFilePicker({ suggestedName: safeName(stamped), types });
+        // bind the new handle only if the project is still the one being saved
+        if (useApp.getState().sessionId === sessionId) currentHandle = { sessionId, handle };
+      }
+      const wr = await handle.createWritable!();
       try {
         await wr.write(text);
         await wr.close();
@@ -68,20 +85,25 @@ export async function saveProject(saveAs = false): Promise<void> {
         await wr.abort?.().catch(() => {});
         throw e;
       }
-      name = currentHandle.name;
+      name = handle.name;
     } else {
       name = safeName(stamped);
       download(text, name);
     }
-    const clean = useApp.getState().markSaved(snapshot, stamped, name);
+    const now = useApp.getState();
+    if (now.sessionId !== sessionId) {
+      now.markSaved(snapshot, stamped, name, sessionId); // reports, changes nothing
+      return;
+    }
+    const clean = now.markSaved(snapshot, stamped, name, sessionId);
     const how = w.showSaveFilePicker ? 'บันทึกโปรเจคแล้ว' : 'ดาวน์โหลดไฟล์โปรเจคแล้ว (เบราว์เซอร์นี้ไม่รองรับการเขียนไฟล์โดยตรง)';
-    st.message('success', `${how}: ${name} (version ${stamped.meta.projectVersion})`);
+    now.message('success', `${how}: ${name} (version ${stamped.meta.projectVersion})`);
     if (clean) clearAutosave();
-    else st.message('warning', 'มีการแก้ไขระหว่างบันทึก — การแก้ไขนั้นยังไม่ได้บันทึกลงไฟล์');
+    else now.message('warning', 'มีการแก้ไขระหว่างบันทึก — การแก้ไขนั้นยังไม่ได้บันทึกลงไฟล์');
   } catch (e) {
-    if ((e as Error).name !== 'AbortError') st.message('error', 'บันทึกไม่สำเร็จ: ' + (e as Error).message);
+    if ((e as Error).name !== 'AbortError') useApp.getState().message('error', 'บันทึกไม่สำเร็จ: ' + (e as Error).message);
   } finally {
-    saving = false;
+    savingSessions.delete(sessionId);
   }
 }
 
@@ -135,11 +157,12 @@ export function confirmDiscard(): boolean {
 export function loadFromText(text: string, fileName: string | null, opts: { dirty?: boolean } = {}): boolean {
   const st = useApp.getState();
   try {
-    const { project, unknownFields } = parseProjectWithReport(text);
+    const { project, unknownFields, migratedFrom } = parseProjectWithReport(text);
     st.load(project, fileName, `เปิดโปรเจค "${project.meta.name}"`);
     if (opts.dirty) useApp.setState({ dirty: true, savedContent: null });
+    if (migratedFrom !== null) st.message('info', `แปลงไฟล์จาก schema v${migratedFrom} เป็น v${project.schemaVersion} แล้ว — บันทึกครั้งถัดไปจะเป็นรูปแบบใหม่`);
     if (unknownFields.length) {
-      st.message('warning', `ไฟล์มีข้อมูลที่ schema v1 ไม่รู้จัก ${unknownFields.length} รายการ — เก็บไว้และจะบันทึกกลับตามเดิม`);
+      st.message('warning', `ไฟล์มีข้อมูลที่ schema v${project.schemaVersion} ไม่รู้จัก ${unknownFields.length} รายการ — เก็บไว้และจะบันทึกกลับตามเดิม`);
       unknownFields.slice(0, 10).forEach(f => st.message('warning', '  ' + f));
     }
     return true;
@@ -154,9 +177,17 @@ export function loadFromText(text: string, fileName: string | null, opts: { dirt
 
 export async function openProject() {
   if (!confirmDiscard()) return;
+  const before = useApp.getState();
   const f = await readPicked();
   if (!f) return;
-  if (loadFromText(f.text, f.name)) currentHandle = f.handle?.createWritable ? f.handle : null; // Save writes back to the opened file
+  // the open project changed while the file picker was open: ask again instead of
+  // discarding work that was not covered by the first confirmation (C04)
+  const now = useApp.getState();
+  if ((now.sessionId !== before.sessionId || now.project !== before.project) && !confirmDiscard()) return;
+  if (loadFromText(f.text, f.name)) {
+    const sid = useApp.getState().sessionId;
+    currentHandle = f.handle?.createWritable ? { sessionId: sid, handle: f.handle } : null; // Save writes back to the opened file
+  }
 }
 
 /** Import from text: a CIVILVERSE file (as an unsaved copy) or a legacy "3D Frame" model JSON. */
@@ -198,7 +229,7 @@ let autosaveFailing = false;
 /** Store the current project in browser storage. Returns false if it could not be stored. */
 export function writeAutosave(): boolean {
   const st = useApp.getState();
-  if (!st.dirty) return true;
+  if (!st.dirty && !st.viewDirty) return true;
   try {
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ at: new Date().toISOString(), fileName: st.fileName, text: serializeProject(st.project) }));
     if (autosaveFailing) st.message('info', 'Auto Save กลับมาทำงานแล้ว');

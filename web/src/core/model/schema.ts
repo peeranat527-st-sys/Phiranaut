@@ -6,7 +6,14 @@ import { z } from 'zod';
 import { UNIT_TABLE, type DisplayUnits } from '../units/units';
 
 export const SCHEMA_ID = 'civilverse.project';
-export const SCHEMA_VERSION = 1;
+/**
+ * v1 → Package 01 / 01.1
+ * v2 → Package 01.2 (Founder approved): Member.metadata, Material.verification,
+ *      size limits. Migration v1→v2 in serialize.ts / schema.py.
+ */
+export const SCHEMA_VERSION = 2;
+/** Maximum objects per collection (also enforced by the engine). */
+export const MAX_OBJECTS = 200_000;
 
 const id = z.string().min(1);
 const finite = z.number().refine(Number.isFinite, 'must be a finite number');
@@ -75,12 +82,25 @@ export const NodeSchema = z.object({
 });
 
 // ---------- 4. materials ----------
+/**
+ * Traceable verification record (schema v2). A material is "verified" only when
+ * sample === false AND this record exists AND `values` equals the current values.
+ */
+export const VerificationSchema = z.object({
+  standard: z.string().min(3), // document, e.g. "มยผ. 1103-xx"
+  clause: z.string().min(1), // clause / table used
+  verifiedBy: z.string().min(1), // person responsible
+  verifiedAt: z.string().min(1), // ISO 8601
+  values: z.record(z.string(), z.union([finite, z.string()])), // snapshot of the verified values
+  note: z.string(),
+});
 const MaterialBase = {
   id,
   name: z.string().min(1),
   density: positive, // kg/m³
   source: z.string(), // reference document / "SAMPLE DATA"
   sample: z.boolean(), // true = sample data for software testing only
+  verification: VerificationSchema.nullable(),
 };
 export const ConcreteSchema = z.object({
   ...MaterialBase,
@@ -130,6 +150,7 @@ const MemberBase = {
   rotation: finite, // rad about local x
   offsets: z.object({ start: finite, end: finite }), // rigid end offsets along local x, mm
   releaseId: id.nullable(), // → end releases (Package 02+)
+  metadata: z.record(z.string(), z.unknown()), // v2: traceability, e.g. metadata.legacy
 };
 export const ColumnSchema = z.object({ ...MemberBase, type: z.literal('column'), baseStoryId: id.nullable(), topStoryId: id.nullable() });
 export const BeamSchema = z.object({ ...MemberBase, type: z.literal('beam'), storyId: id.nullable() });
@@ -173,11 +194,11 @@ export const ProjectFileSchema = z.object({
   meta: ProjectMetaSchema,
   settings: SettingsSchema,
   grids: GridsSchema,
-  stories: z.array(StorySchema),
-  nodes: z.array(NodeSchema),
-  materials: z.array(MaterialSchema),
-  sections: z.array(SectionSchema),
-  members: z.array(MemberSchema),
+  stories: z.array(StorySchema).max(MAX_OBJECTS),
+  nodes: z.array(NodeSchema).max(MAX_OBJECTS),
+  materials: z.array(MaterialSchema).max(MAX_OBJECTS),
+  sections: z.array(SectionSchema).max(MAX_OBJECTS),
+  members: z.array(MemberSchema).max(MAX_OBJECTS),
   future: FutureSchema,
   view: ViewSettingsSchema,
 });
@@ -188,6 +209,7 @@ export type Grids = z.infer<typeof GridsSchema>;
 export type Story = z.infer<typeof StorySchema>;
 export type ModelNode = z.infer<typeof NodeSchema>;
 export type Material = z.infer<typeof MaterialSchema>;
+export type Verification = z.infer<typeof VerificationSchema>;
 export type ConcreteMaterial = z.infer<typeof ConcreteSchema>;
 export type RebarMaterial = z.infer<typeof RebarSchema>;
 export type SteelMaterial = z.infer<typeof SteelSchema>;

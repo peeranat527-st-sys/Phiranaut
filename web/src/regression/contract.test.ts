@@ -12,6 +12,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildDemoProject } from '../core/demo/demoModel';
+import { materialValues } from '../core/library/materials';
+import { projectQuantities } from '../core/model/quantities';
 import { parseProjectWithReport } from '../core/model/serialize';
 import type { Member, Project } from '../core/model/schema';
 import { validateProject } from '../core/validation/validate';
@@ -52,7 +54,15 @@ function schemaCases(): { name: string; text: string }[] {
     mut('nodal load with 5 components', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0] }]; }),
     mut('valid nodal load', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0, 0] }]; }),
     mut('analysisResults not null', r => { r.future.analysisResults = {}; }),
-    mut('newer schema version', r => { r.schemaVersion = 2; }),
+    mut('newer schema version', r => { r.schemaVersion = 3; }),
+    mut('schema version 0', r => { r.schemaVersion = 0; }),
+    mut('fractional schema version', r => { r.schemaVersion = 1.5; }),
+    // Package 01.2: v1 → v2 migration (members get metadata {}, materials verification null)
+    mut('v1 file is migrated', r => { r.schemaVersion = 1; for (const m of r.members) delete m.metadata; for (const m of r.materials) delete m.verification; r.members[0].legacyNote = 'kept'; }),
+    mut('v2 file without member metadata', r => { delete r.members[0].metadata; }),
+    mut('member metadata not an object', r => { r.members[0].metadata = 'x'; }),
+    mut('verification record without clause', r => { r.materials[0].verification = { standard: 'Std 1', clause: '', verifiedBy: 'A', verifiedAt: '2026-12-10T00:00:00.000Z', values: {}, note: '' }; }),
+    mut('verification values not finite', r => { r.materials[0].verification = { standard: 'Std 1', clause: '1', verifiedBy: 'A', verifiedAt: '2026-12-10T00:00:00.000Z', values: { E: null }, note: '' }; }),
     mut('wrong schema id', r => { r.schema = 'other'; }),
     mut('negative offset (schema accepts, validation reports)', r => { r.members[0].offsets.start = -10; }),
     { name: 'infinite coordinate', text: demo.replace(/"x":\s*0(?=[,}])/, '"x": 1e999') },
@@ -87,7 +97,13 @@ function validationCases(): { name: string; project: Project }[] {
     const s = p.materials.find(m => m.kind !== 'concrete');
     if (s) Object.assign(s, { sample: false, source: 'SAMPLE something', fu: 1, E: 100000 });
   });
-  add('verified material with reference', p => { Object.assign(p.materials[0], { sample: false, source: 'มยผ. 1103 (example reference)' }); });
+  // Package 01.2 (M04): a source text alone is not a verification
+  add('non-sample material with reference text only', p => { Object.assign(p.materials[0], { sample: false, source: 'มยผ. 1103 (example reference)' }); });
+  add('verified material with matching record', p => { verify(p, 0); });
+  add('verification record does not match values', p => { verify(p, 0); (p.materials[0] as { E: number }).E += 1; });
+  add('verification record names sample text', p => { verify(p, 0); p.materials[0].verification!.standard = 'SAMPLE data'; });
+  // Package 01.2 (M03): coordinates whose distance overflows
+  add('non-finite geometry', p => { const c = col(p); p.nodes.find(n => n.id === c.startNode)!.x = -1.5e308; p.nodes.find(n => n.id === c.endNode)!.x = 1.5e308; });
   add('reversed, inclined and vertical members', p => {
     const c = col(p); [c.startNode, c.endNode] = [c.endNode, c.startNode];
     const c2 = p.members.filter(m => m.type === 'column')[1]; const top = p.nodes.find(n => n.id === c2.endNode)!; top.x += 50;
@@ -112,6 +128,13 @@ function validationCases(): { name: string; project: Project }[] {
   return cases;
 }
 
+/** A complete verification record for material i (test data, not a real verification). */
+function verify(p: Project, i: number) {
+  const m = p.materials[i] as Project['materials'][number];
+  m.sample = false;
+  m.verification = { standard: 'Example Standard 2026 (test)', clause: 'Table 1', verifiedBy: 'Test Engineer', verifiedAt: '2026-12-10T00:00:00.000Z', values: materialValues(m), note: 'contract test data' };
+}
+
 function writeOrCompare(name: string, data: unknown) {
   const file = resolve(dir, name);
   const text = JSON.stringify(data, null, 2) + '\n';
@@ -124,9 +147,9 @@ describe('TS ↔ Python contract files', () => {
     const out = schemaCases().map(c => {
       try {
         const r = parseProjectWithReport(c.text);
-        return { name: c.name, text: c.text, tsAccepts: true, unknownFields: r.unknownFields };
+        return { name: c.name, text: c.text, tsAccepts: true, unknownFields: r.unknownFields, migratedFrom: r.migratedFrom };
       } catch {
-        return { name: c.name, text: c.text, tsAccepts: false, unknownFields: [] as string[] };
+        return { name: c.name, text: c.text, tsAccepts: false, unknownFields: [] as string[], migratedFrom: null };
       }
     });
     expect(out.find(c => c.name === 'demo')!.tsAccepts).toBe(true);
@@ -136,8 +159,11 @@ describe('TS ↔ Python contract files', () => {
 
   it('validation contract', () => {
     const out = validationCases().map(c => {
-      const issues = validateProject(c.project).map(i => `${i.severity}:${i.code}`).sort();
-      return { name: c.name, project: c.project, issues };
+      const all = validateProject(c.project);
+      const issues = all.map(i => `${i.severity}:${i.code}`).sort();
+      // Package 01.2 (M01): quantity status and gross volume must match the engine summary
+      const q = projectQuantities(c.project, all);
+      return { name: c.name, project: c.project, issues, quantity: { status: q.status, grossVolume_m3: q.grossVolume === null ? null : q.grossVolume / 1e9, errorCount: q.errorCount } };
     });
     // every case except the demo must produce at least one issue it was built for
     const demoIssues = new Set(out[0].issues);

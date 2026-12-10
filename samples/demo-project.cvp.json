@@ -1,6 +1,6 @@
 {
   "schema": "civilverse.project",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "meta": {
     "projectId": "demo-0000-0000-0000-000000000001",
     "name": "Demo RC Frame (3 storeys)",
@@ -737,7 +737,8 @@
       "density": 2400,
       "thermal": 0.00001,
       "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
-      "sample": true
+      "sample": true,
+      "verification": null
     },
     {
       "id": "MAT-C28",
@@ -749,7 +750,8 @@
       "density": 2400,
       "thermal": 0.00001,
       "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
-      "sample": true
+      "sample": true,
+      "verification": null
     },
     {
       "id": "MAT-R390",
@@ -761,7 +763,8 @@
       "E": 200000,
       "density": 7850,
       "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
-      "sample": true
+      "sample": true,
+      "verification": null
     },
     {
       "id": "MAT-S245",
@@ -774,7 +777,8 @@
       "poisson": 0.3,
       "density": 7850,
       "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
-      "sample": true
+      "sample": true,
+      "verification": null
     }
   ],
   "sections": [
@@ -813,6 +817,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -829,6 +834,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -845,6 +851,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -861,6 +868,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -877,6 +885,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -893,6 +902,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -909,6 +919,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -925,6 +936,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -941,6 +953,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -957,6 +970,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -973,6 +987,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -989,6 +1004,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-01",
       "topStoryId": "ST-02"
     },
@@ -1005,6 +1021,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1021,6 +1038,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1037,6 +1055,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1053,6 +1072,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1069,6 +1089,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1085,6 +1106,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1101,6 +1123,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1117,6 +1140,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1133,6 +1157,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1149,6 +1174,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1165,6 +1191,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1181,6 +1208,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-02",
       "topStoryId": "ST-03"
     },
@@ -1197,6 +1225,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1213,6 +1242,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1229,6 +1259,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1245,6 +1276,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1261,6 +1293,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1277,6 +1310,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1293,6 +1327,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1309,6 +1344,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1325,6 +1361,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1341,6 +1378,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1357,6 +1395,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1373,6 +1412,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "baseStoryId": "ST-03",
       "topStoryId": "ST-04"
     },
@@ -1389,6 +1429,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1404,6 +1445,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1419,6 +1461,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1434,6 +1477,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1449,6 +1493,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1464,6 +1509,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1479,6 +1525,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1494,6 +1541,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1509,6 +1557,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1524,6 +1573,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1539,6 +1589,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1554,6 +1605,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1569,6 +1621,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1584,6 +1637,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1599,6 +1653,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1614,6 +1669,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1629,6 +1685,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-02"
     },
     {
@@ -1644,6 +1701,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1659,6 +1717,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1674,6 +1733,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1689,6 +1749,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1704,6 +1765,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1719,6 +1781,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1734,6 +1797,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1749,6 +1813,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1764,6 +1829,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1779,6 +1845,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1794,6 +1861,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1809,6 +1877,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1824,6 +1893,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1839,6 +1909,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1854,6 +1925,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1869,6 +1941,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1884,6 +1957,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-03"
     },
     {
@@ -1899,6 +1973,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -1914,6 +1989,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -1929,6 +2005,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -1944,6 +2021,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -1959,6 +2037,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -1974,6 +2053,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -1989,6 +2069,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2004,6 +2085,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2019,6 +2101,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2034,6 +2117,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2049,6 +2133,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2064,6 +2149,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2079,6 +2165,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2094,6 +2181,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2109,6 +2197,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2124,6 +2213,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     },
     {
@@ -2139,6 +2229,7 @@
         "end": 0
       },
       "releaseId": null,
+      "metadata": {},
       "storyId": "ST-04"
     }
   ],

@@ -4,7 +4,7 @@ import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE
 import { addSection, copySection, deleteSection, describeSection, SHAPE_INFO } from '../core/library/sections';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
-import { ensureNode } from '../core/model/nodes';
+import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
 import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
 import { parseNumber, UNIT_PRESETS, unitsOf, type Dimension } from '../core/units/units';
@@ -255,13 +255,23 @@ function MoveCopyDialog({ move }: { move: boolean }) {
         const cnt = parseNumber(n);
         if (!move && (cnt === null || !Number.isInteger(cnt) || cnt < 1 || cnt > 50)) return useApp.getState().message('error', 'จำนวนชุดต้องเป็นจำนวนเต็ม 1–50');
         const times = move ? 1 : cnt!;
-        let made: string[] = [];
+        let made: string[] = [], skipped: string[] = [], kept: string[] = [], removed: string[] = [];
         const ok = apply(move ? `ย้าย ${ids.length} ชิ้น` : `คัดลอก ${ids.length} ชิ้น × ${times}`, q => {
           let cur = q;
-          for (let k = 1; k <= times; k++) { const r = copyMembers(cur, ids, [dv[0]! * k, dv[1]! * k, dv[2]! * k], move); cur = r.project; made = made.concat(r.ids); }
+          for (let k = 1; k <= times; k++) {
+            const r = copyMembers(cur, ids, [dv[0]! * k, dv[1]! * k, dv[2]! * k], move);
+            cur = r.project; made = made.concat(r.ids);
+            skipped = skipped.concat(r.report.skippedDuplicates); kept = kept.concat(r.report.keptNodes); removed = removed.concat(r.report.removedNodes);
+          }
           return cur;
         });
-        if (ok) { useApp.getState().message('success', `${move ? 'ย้าย' : 'สร้างสำเนา'} ${made.length} ชิ้น`); if (!move) useApp.getState().select(made.map(id => ({ kind: 'member', id }))); useApp.getState().openDialog(null); }
+        if (ok) {
+          const msg = useApp.getState().message;
+          // Package 01.2 (C01, C02): report every skipped copy and every original node kept or removed
+          if (skipped.length) msg('warning', `ไม่คัดลอก ${skipped.length} ชิ้น เพราะซ้ำกับชิ้นส่วนที่มีอยู่แล้ว: ${[...new Set(skipped)].join(', ')}`);
+          if (kept.length) msg('warning', `จุดต่อเดิม ${kept.join(', ')} ไม่มีชิ้นส่วนเชื่อมแล้ว แต่เก็บไว้เพราะมีจุดรองรับ/ข้อมูล`);
+          if (removed.length) msg('info', `ลบจุดต่อเดิมที่ไม่มีชิ้นส่วนและไม่มีข้อมูล: ${removed.join(', ')}`);
+          msg('success', `${move ? 'ย้าย' : 'สร้างสำเนา'} ${made.length} ชิ้น`); if (!move) useApp.getState().select(made.map(id => ({ kind: 'member', id }))); useApp.getState().openDialog(null); }
       }}>{move ? 'Move' : 'Copy'}</button></div>
     </Modal>
   );
@@ -397,6 +407,63 @@ export default function Dialogs() {
     case 'section': return <SectionDialog />;
     case 'validation': return <ValidationDialog />;
     case 'about': return <AboutDialog />;
+    case 'merge': return <MergePreviewDialog />;
     default: return null;
   }
+}
+
+/**
+ * Package 01.2 (C03): merging duplicate nodes always goes through this preview. Every
+ * node cluster, every member that would be removed and every conflict (different
+ * section, material, type, rotation, offsets, release, restraint or metadata) is shown;
+ * the user chooses what to keep for each conflict before anything is deleted.
+ */
+function MergePreviewDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const pv = previewMerge(p);
+  const [res, setRes] = useState<MergeResolution>({ members: {}, nodes: {} });
+  const memberById = new Map(p.members.map(m => [m.id, m]));
+  const nodeById = new Map(p.nodes.map(n => [n.id, n]));
+  const open = pv.memberConflicts.filter(c => !res.members[c.key]).length + pv.nodeConflicts.filter(c => !res.nodes[c.kept]).length;
+  const run = () => {
+    let rep: ReturnType<typeof mergeDuplicateNodes>['report'] | null = null;
+    const ok = apply('รวมจุดต่อซ้ำ', q => { const r = mergeDuplicateNodes(q, q.settings.mergeTolerance, res); rep = r.report; return r.project; });
+    const r = rep as ReturnType<typeof mergeDuplicateNodes>['report'] | null;
+    if (!ok || !r) return;
+    const msg = useApp.getState().message;
+    msg('success', `รวมจุดต่อ ${r.merged.reduce((a, g) => a + g.removed.length, 0)} จุด` + (r.removedMembers.length ? `, ลบชิ้นส่วน ${r.removedMembers.join(', ')}` : ''));
+    useApp.getState().openDialog(null);
+  };
+  const mdesc = (id: string) => { const m = memberById.get(id); return m ? `${m.id} · ${m.type} · ${m.sectionId} · ${m.materialId} · rot ${(m.rotation * 180 / Math.PI).toFixed(1)}° · off ${m.offsets.start}/${m.offsets.end}` : id; };
+  const ndesc = (id: string) => { const n = nodeById.get(id); return n ? `${n.id} · support ${n.restraintId ?? '—'} · ${JSON.stringify(n.metadata)}` : id; };
+  return (
+    <Modal title="Merge Duplicate Nodes — Preview" wide>
+      <p className="hint">Tolerance {pv.tolerance} mm · ยังไม่มีการเปลี่ยนแปลงข้อมูลจนกว่าจะกด “รวมจุดต่อ”</p>
+      {!pv.clusters.length ? <p>ไม่พบจุดต่อซ้ำ</p> : <>
+        <h4>จุดต่อที่จะรวม ({pv.clusters.length} กลุ่ม)</h4>
+        <ul className="plist">{pv.clusters.map(c => <li key={c.kept}>เก็บ {c.kept} ← รวม {c.removed.join(', ')}</li>)}</ul>
+        {pv.zeroLengthMembers.length > 0 && <p className="warn">ชิ้นส่วนที่จะยาวเป็นศูนย์และถูกลบ: {pv.zeroLengthMembers.join(', ')}</p>}
+        {pv.duplicateMembers.filter(d => !pv.memberConflicts.some(c => c.key === d.key)).map(d => <p key={d.key} className="hint">ชิ้นส่วนซ้ำที่ข้อมูลเหมือนกัน: เก็บ {d.memberIds[0]} ลบ {d.memberIds.slice(1).join(', ')}</p>)}
+        {pv.memberConflicts.length > 0 && <h4>ชิ้นส่วนซ้อนกันที่ข้อมูลต่างกัน — เลือกชิ้นที่จะเก็บ</h4>}
+        {pv.memberConflicts.map(c => (
+          <fieldset key={c.key} className="conflict" data-testid="member-conflict">
+            <legend>ต่างกันที่: {c.differences.join(', ')}</legend>
+            {c.memberIds.map(id => <label key={id}><input type="radio" name={'m' + c.key} checked={res.members[c.key] === id} onChange={() => setRes({ ...res, members: { ...res.members, [c.key]: id } })} /> {mdesc(id)}</label>)}
+          </fieldset>
+        ))}
+        {pv.nodeConflicts.length > 0 && <h4>จุดต่อที่จุดรองรับ/ข้อมูลต่างกัน — เลือกข้อมูลที่จะใช้</h4>}
+        {pv.nodeConflicts.map(c => (
+          <fieldset key={c.kept} className="conflict" data-testid="node-conflict">
+            <legend>ต่างกันที่: {c.differences.join(', ')}</legend>
+            {c.nodes.map(id => <label key={id}><input type="radio" name={'n' + c.kept} checked={res.nodes[c.kept] === id} onChange={() => setRes({ ...res, nodes: { ...res.nodes, [c.kept]: id } })} /> {ndesc(id)}</label>)}
+          </fieldset>
+        ))}
+      </>}
+      <div className="actions">
+        <button className="btn" onClick={() => useApp.getState().openDialog(null)}>ยกเลิก</button>
+        <button className="btn pri" disabled={!pv.clusters.length || open > 0} onClick={run}>{open > 0 ? `ยังต้องเลือกอีก ${open} รายการ` : 'รวมจุดต่อ'}</button>
+      </div>
+    </Modal>
+  );
 }

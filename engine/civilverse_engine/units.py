@@ -50,18 +50,47 @@ def _factor(dim: str, unit: str) -> float:
 
 
 def _check(value: float) -> None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise UnitError(f"Value must be a finite number (got {value!r})")
+    try:
+        ok = math.isfinite(value)
+    except OverflowError:  # int too large for a float
+        ok = False
+    if not ok:
+        raise UnitError(f"Value must be a finite number (got {value!r})")
+
+
+# smallest positive normal double; smaller non-zero magnitudes have lost precision
+MIN_NORMAL = 2.2250738585072014e-308
+
+
+def _result(value: float, result: float, dim: str, unit: str) -> float:
+    """Package 01.2 (M02): the converted value must be finite and must not underflow."""
+    if not math.isfinite(result):
+        raise UnitError(f"{dim}: {value} {unit} is out of numeric range (overflow)")
+    if value != 0 and abs(result) < MIN_NORMAL:
+        raise UnitError(f"{dim}: {value} {unit} is out of numeric range (underflow)")
+    return result
 
 
 def to_canonical(dim: str, value: float, unit: str) -> float:
     _check(value)
-    return value * _factor(dim, unit)
+    f = _factor(dim, unit)
+    try:
+        r = float(value) * f
+    except OverflowError as exc:
+        raise UnitError(f"{dim}: {value} {unit} is out of numeric range (overflow)") from exc
+    return _result(value, r, dim, unit)
 
 
 def from_canonical(dim: str, value: float, unit: str) -> float:
     _check(value)
-    return value / _factor(dim, unit)
+    f = _factor(dim, unit)
+    try:
+        r = float(value) / f
+    except OverflowError as exc:
+        raise UnitError(f"{dim}: {value} {unit} is out of numeric range (overflow)") from exc
+    return _result(value, r, dim, unit)
 
 
 def convert(dim: str, value: float, src: str, dst: str) -> float:

@@ -120,6 +120,54 @@
 - ชิ้นที่ข้อมูลผิดจะวาดเป็นเส้นประสีแดงตามแนวแกนเท่านั้น
 - **แทนที่:** fallback ขนาด 100×100 mm และ `Math.max(phys, 1)` เดิม
 
+### ADR-015 Schema v2 และ migration (Package 01.2 · Founder อนุมัติ)
+- `SCHEMA_VERSION = 2` ทั้ง `schema.ts` และ `schema.py`
+- `migrate()` ใน `serialize.ts` และ `migrate()` ใน `schema.py` เป็นลำดับขั้นเดียวกัน
+  - แต่ละขั้น**เพิ่ม**เฉพาะสิ่งที่รุ่นถัดไปต้องมี
+  - ไม่เปลี่ยนหรือลบค่าเดิม และ unknown fields ยังอยู่ครบ
+- การอ่านไฟล์ (`parseProjectWithReport`, `load_project_with_report`) ทำตามลำดับนี้:
+  1. ปฏิเสธไฟล์รุ่นที่ใหม่กว่า
+  2. migrate
+  3. ตรวจ strict
+  4. รายงาน `migratedFrom`
+- วัสดุ v1 ที่ `sample=false` ยังคงสถานะเดิม แต่ validation จะรายงาน `UNVERIFIED_MATERIAL` จนกว่าจะเพิ่มบันทึกการตรวจสอบ (migration ไม่สร้างหลักฐานแทนผู้ใช้)
+- **แทนที่:** ADR-013 ข้อ "ไม่ bump schemaVersion"
+
+### ADR-016 Member metadata และ traceability (M04, M05)
+- `Member.metadata` เป็น record อิสระ
+  - การ import จากระบบเดิมเก็บ `metadata.legacy`
+  - การ copy เก็บ `metadata.copiedFrom` และไม่คัดลอก `legacy`
+- `Material.verification` คือหลักฐานการตรวจสอบ เก็บมาตรฐาน, ข้อ, ผู้ตรวจ, เวลา และ snapshot ของค่า
+  - วัสดุจะนับว่า "ตรวจสอบแล้ว" เมื่อ snapshot ตรงกับค่าปัจจุบันทุกตัว (`verificationProblem`)
+  - โปรแกรมไม่ได้ตรวจเนื้อหามาตรฐานเอง
+
+### ADR-017 Integrity gate และ Merge Preview บังคับ (C01–C03)
+- `store.apply` ตรวจด้วย `assertMemberIntegrity` เฉพาะชิ้นที่การแก้ไขนั้นกระทบ (`geometryChangedMembers`) แล้วจึง commit
+  - ถ้าไม่ผ่าน จะไม่บันทึก และแสดงเหตุผลทุกข้อ
+  - การตรวจเฉพาะชิ้นที่ถูกกระทบทำให้โมเดลเก่าที่มี warning อยู่แล้วยังแก้ส่วนอื่นได้
+- Copy/Move รายงานผลผ่าน `CopyReport` และจุดต่อที่มีข้อมูลจะไม่ถูกลบเงียบ ๆ
+- Merge ทำได้ผ่าน `previewMerge` แล้วตามด้วย `mergeDuplicateNodes(p, tol, resolution)` เท่านั้น
+  - ถ้ามีข้อขัดแย้งที่ยังไม่ได้เลือก จะ throw และไม่แก้ข้อมูลใด
+  - UI ต้องผ่านหน้าต่าง `MergePreviewDialog` เสมอ
+- **แทนที่:** merge 01.1 ที่เก็บชิ้นแรกอัตโนมัติแล้วแค่เตือน `typeConflicts`
+
+### ADR-018 Session ของเอกสารและ viewDirty (C04, M06)
+- store มี `sessionId` ใหม่ทุกครั้งที่ load หรือสร้างโปรเจคใหม่
+- งานไฟล์ (save) จับ session ไว้ตอนเริ่ม
+  - `markSaved` จะไม่แตะโปรเจคของ session อื่น
+  - file handle ผูกกับ session
+- `viewDirty` แยกจาก `dirty` ตามที่ Founder อนุมัติ
+  - การเปลี่ยนมุมมองไม่ทำให้งานกลายเป็น "ยังไม่บันทึก"
+  - Save เก็บมุมมองลงไฟล์ด้วย
+  - undo/redo ไม่ย้อนมุมมอง
+
+### ADR-019 Instanced member rendering (m02)
+- `render/memberBatches.ts` (pure function) แบ่งชิ้นส่วนเป็น batch
+  - ชิ้นในสถานะปกติวาดด้วย InstancedMesh ต่อ geometry และเส้นขอบรวมเป็น LineSegments ชุดเดียว
+  - ชิ้นที่ถูกเลือก, hover, invalid หรือ pending วาดแยกทีละชิ้น
+- การเลือกด้วยเมาส์ใช้ `instanceId` (`userData.kind = 'member-instances'`)
+- **แทนที่:** "หนึ่ง component ต่อชิ้น" ของ Package 01 สำหรับชิ้นในสถานะปกติ (`MemberView` ยังใช้กับชิ้นที่วาดแยก)
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```

@@ -88,16 +88,30 @@ function checkValue(value: number) {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new UnitError(`Value must be a finite number (got ${value})`);
 }
 
+/** Smallest positive normal double; smaller non-zero magnitudes have lost precision (underflow). */
+export const MIN_NORMAL = 2.2250738585072014e-308;
+
+/**
+ * Checks the RESULT of a conversion (Package 01.2, M02): it must be finite
+ * (no overflow to ±Infinity) and a non-zero input must not underflow to zero or
+ * to a subnormal number.
+ */
+function checkResult(value: number, result: number, dim: string, unit: string): number {
+  if (!Number.isFinite(result)) throw new UnitError(`${dim}: ${value} ${unit} เกินช่วงตัวเลข (overflow)`);
+  if (value !== 0 && Math.abs(result) < MIN_NORMAL) throw new UnitError(`${dim}: ${value} ${unit} เล็กเกินช่วงตัวเลข (underflow)`);
+  return result;
+}
+
 /** value in `unit` → canonical */
 export function toCanonical<D extends Dimension>(dim: D, value: number, unit: UnitOf<D>): number {
   checkValue(value);
-  return value * factor(dim, unit);
+  return checkResult(value, value * factor(dim, unit), dim, unit);
 }
 
 /** canonical value → `unit` */
 export function fromCanonical<D extends Dimension>(dim: D, value: number, unit: UnitOf<D>): number {
   checkValue(value);
-  return value / factor(dim, unit);
+  return checkResult(value, value / factor(dim, unit), dim, unit);
 }
 
 export function convert<D extends Dimension>(dim: D, value: number, from: UnitOf<D>, to: UnitOf<D>): number {
@@ -126,7 +140,8 @@ export const DEFAULT_DISPLAY_UNITS: DisplayUnits = UNIT_PRESETS['SI-kN-m'].units
 
 /** Format a canonical value in the given display unit. */
 export function formatQuantity<D extends Dimension>(dim: D, canonical: number, unit: UnitOf<D>, digits = 3): string {
-  const v = fromCanonical(dim, canonical, unit);
+  let v: number;
+  try { v = fromCanonical(dim, canonical, unit); } catch (e) { if (e instanceof UnitError) return `— ${unit}`; throw e; }
   const clean = Math.abs(v) < 10 ** -(digits + 2) ? 0 : v;
   return `${clean.toFixed(digits)} ${unit}`;
 }
@@ -148,5 +163,11 @@ export function parseNumber(text: string): number | null {
 /** Parse user text in a display unit → canonical. Returns null when not a valid finite number. */
 export function parseQuantity<D extends Dimension>(dim: D, text: string, unit: UnitOf<D>): number | null {
   const v = parseNumber(text);
-  return v === null ? null : toCanonical(dim, v, unit);
+  if (v === null) return null;
+  try {
+    return toCanonical(dim, v, unit);
+  } catch (e) {
+    if (e instanceof UnitError) return null; // out of numeric range
+    throw e;
+  }
 }

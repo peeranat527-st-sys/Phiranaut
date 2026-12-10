@@ -1,5 +1,46 @@
 # CHANGELOG
 
+## [0.1.2] — 2026-12-10 — Development Package 01.2 (Engineering Integrity)
+ตอบ Independent Re-review ของ 611ef71 รายละเอียดอยู่ใน `docs/handoff/FIX_RESPONSE_PACKAGE_01_2.md`
+
+### Changed (schema v2 — Founder อนุมัติ)
+- `schemaVersion` 1 → 2 ทั้ง TS และ Python
+  - ไฟล์ v1 จะ migrate อัตโนมัติ: Member ได้ `metadata: {}` และ Material ได้ `verification: null`
+  - การ migrate ไม่เปลี่ยนค่าเดิมและไม่ลบฟิลด์ที่ schema ไม่รู้จัก
+- `samples/` สร้างใหม่ทั้งหมด และเก็บไฟล์ v1 ไว้ที่ `samples/legacy-v1-demo-project.cvp.json`
+
+### Fixed
+- **C01:** ตรวจ integrity ของชิ้นส่วนก่อน commit ทุกการแก้ geometry
+  - Move ทับชิ้นส่วนที่มีอยู่จะถูกปฏิเสธ
+  - Copy รายงานชิ้นที่ข้ามไป
+- **C02:** Move รักษา id, จุดรองรับ และ metadata ของจุดต่อ และไม่ลบจุดต่อที่มีข้อมูลโดยไม่แจ้ง
+- **C03:** Merge Preview และการเลือกวิธีแก้ข้อขัดแย้ง (section, material, type, rotation, offset, release, restraint, metadata) ต้องทำก่อนลบข้อมูล
+- **C04:** Save หรือ Open ข้ามโปรเจคไม่ปนกันอีก
+  - มี session id
+  - file handle ผูกกับ session
+  - ล็อกการบันทึกแยกตาม session
+- **M01:** ปริมาณเป็นสถานะ `blocked` เมื่อโมเดลมี error และเป็น `provisional` เมื่อไม่มี (ยังไม่ได้ตรวจสอบ)
+- **M02:** ตรวจ overflow และ underflow หลังแปลงหน่วยทั้ง TS และ Python
+- **M03:** เพิ่ม `NON_FINITE_GEOMETRY` และคุณสมบัติหน้าตัดที่เกินช่วงตัวเลขให้ถือว่า invalid
+- **M04:** บันทึกการตรวจสอบวัสดุย้อนหลังได้
+  - ใช้ error `UNVERIFIED_MATERIAL` แทน warning `UNVERIFIED_MATERIAL_SOURCE`
+  - มีฟอร์มบันทึกการตรวจสอบ
+- **M05:** โมเดลที่นำเข้าจากระบบเดิมเก็บ `metadata.legacy` (id, i/j, endpointsReversed, axisMap)
+- **M06:** เพิ่มสถานะ `viewDirty` แยกจาก `dirty`
+- **M07:** ฟิลด์ที่ schema ไม่รู้จักไม่หายเมื่อแก้ไขทุกคำสั่ง
+- **m01:**
+  - `nextIds` เป็น linear time
+  - generator ใช้ spatial index (4,080 ชิ้นจาก 1,445 ms เหลือ 130 ms)
+- **m02:** วาดชิ้นส่วนแบบ instanced (draw calls คงที่) และวัด FPS ที่ 2,000 และ 5,000 ชิ้นได้จริง
+- **m03:** Engine ตอบ 413, 400 หรือ 422 เมื่อ body ใหญ่เกิน, JSON ซ้อนลึกเกิน หรือจำนวน object เกินกำหนด
+
+### Added
+- `core/model/quantities.ts`
+- `render/memberBatches.ts`
+- `dev/perfModel.ts` (DEV เท่านั้น, `?perf=N`)
+- regression tests 01.2 (web 28, python 12) และ e2e 2 ชุด
+- contract cases ใหม่ 13 กรณี พร้อมผลปริมาณข้ามภาษา
+
 ## [0.1.1] — 2026-12-10 — Development Package 01.1 (Correctness & Stability)
 ตอบ Independent Review (REQUEST CHANGES) ตามรายละเอียดใน `docs/handoff/FIX_RESPONSE_PACKAGE_01.md`
 

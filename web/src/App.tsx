@@ -34,6 +34,12 @@ export default function App() {
     const before = (e: BeforeUnloadEvent) => { if (useApp.getState().dirty) { writeAutosave(); e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', before);
     const t = setInterval(() => { if (useApp.getState().dirty) { writeAutosave(); } }, AUTOSAVE_MS);
+    const perf = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('perf')) : 0;
+    if (perf > 0) {
+      // DEV only: performance test model (Package 01.2, m02); autosave is not offered
+      void import('./dev/perfModel').then(m => useApp.getState().load(m.buildPerfModel(perf), null, `DEV perf model ${perf}`));
+      return () => { window.removeEventListener('beforeunload', before); clearInterval(t); };
+    }
     const saved = readAutosave();
     if (saved && window.confirm(`พบงานที่บันทึกอัตโนมัติเมื่อ ${new Date(saved.at).toLocaleString()} ต้องการกู้คืนหรือไม่?`)) {
       // keep the autosave if it cannot be restored, so it is not lost

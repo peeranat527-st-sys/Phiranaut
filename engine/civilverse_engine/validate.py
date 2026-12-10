@@ -8,6 +8,7 @@ No structural analysis is performed in Package 01.
 from __future__ import annotations
 
 import math
+from datetime import datetime
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
@@ -54,11 +55,33 @@ def section_status(s: Section) -> SectionStatus:
     errors = [f"{k} must be > 0" for k in keys if not (isinstance(s.dims.get(k), (int, float)) and math.isfinite(s.dims[k]) and s.dims[k] > 0)]
     if errors:
         return SectionStatus("invalid", errors=errors)
-    if s.shape == "rect":
-        return SectionStatus("ok", area=s.dims["b"] * s.dims["h"])
-    if s.shape == "circle":
-        return SectionStatus("ok", area=math.pi * s.dims["d"] ** 2 / 4)
-    return SectionStatus("pending")
+    if s.shape not in ("rect", "circle"):
+        return SectionStatus("pending")
+    # Package 01.2 (M03): same properties as computeSectionProps(); every one must be finite and > 0
+    try:
+        props = _rect_props(s.dims["b"], s.dims["h"]) if s.shape == "rect" else _circle_props(s.dims["d"])
+    except OverflowError:
+        props = None
+    bad = [k for k, v in (props or {"A": math.inf}).items() if not (math.isfinite(v) and v > 0)]
+    if bad:
+        return SectionStatus("invalid", errors=[f"section property {', '.join(bad)} out of numeric range"])
+    return SectionStatus("ok", area=props["A"])
+
+
+def _rect_torsion_j(b: float, h: float) -> float:
+    a, c = max(b, h), min(b, h)
+    r = c / a
+    return a * c**3 * (1 / 3 - 0.21 * r * (1 - r**4 / 12))
+
+
+def _rect_props(b: float, h: float) -> dict[str, float]:
+    Iy, Iz = (b * h**3) / 12, (h * b**3) / 12
+    return {"A": b * h, "cy": b / 2, "cz": h / 2, "Iy": Iy, "Iz": Iz, "Sy": Iy / (h / 2), "Sz": Iz / (b / 2), "J": _rect_torsion_j(b, h)}
+
+
+def _circle_props(D: float) -> dict[str, float]:
+    I = (math.pi * D**4) / 64
+    return {"A": (math.pi * D**2) / 4, "cy": D / 2, "cz": D / 2, "Iy": I, "Iz": I, "Sy": I / (D / 2), "Sz": I / (D / 2), "J": (math.pi * D**4) / 32}
 
 
 def section_area(s: Section) -> Optional[float]:
@@ -69,6 +92,49 @@ def section_area(s: Section) -> Optional[float]:
 def has_standard_reference(source: str) -> bool:
     s = (source or "").strip()
     return len(s) >= 3 and s != SAMPLE_SOURCE and not s.lower().startswith("sample")
+
+
+# Package 01.2 (M04): values stored in a verification record (VERIFIED_KEYS in materials.ts)
+VERIFIED_KEYS: dict[str, tuple[str, ...]] = {
+    "concrete": ("fc", "E", "poisson", "density", "thermal"),
+    "rebar": ("grade", "fy", "fu", "E", "density"),
+    "steel": ("grade", "fy", "fu", "E", "poisson", "density"),
+}
+
+
+def _parse_iso(s: str) -> bool:
+    try:
+        datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return True
+    except ValueError:
+        return False
+
+
+def _same(a: object, b: object) -> bool:
+    # JS === : numbers compare by value (1 === 1.0), strings by content, number never equals string
+    if isinstance(a, str) or isinstance(b, str):
+        return isinstance(a, str) and isinstance(b, str) and a == b
+    return a == b
+
+
+def verification_problem(m: Material) -> Optional[str]:
+    """Mirror of verificationProblem() in web/src/core/library/materials.ts (None = verified)."""
+    v = m.verification
+    if v is None:
+        return "no verification record"
+    if not has_standard_reference(v.standard):
+        return "no standard document"
+    if not v.clause.strip():
+        return "no clause"
+    if not v.verifiedBy.strip():
+        return "no verifier"
+    if not _parse_iso(v.verifiedAt):
+        return "invalid verification date"
+    cur = {k: getattr(m, k) for k in VERIFIED_KEYS[m.kind]}
+    for k in {*cur, *v.values}:
+        if k not in cur or k not in v.values or not _same(cur[k], v.values[k]):
+            return f"current {k} does not match the verified value"
+    return None
 
 
 def material_problems(m: Material) -> list[str]:
@@ -149,7 +215,7 @@ def validate(p: ProjectFile) -> list[Issue]:
     cell = max(tol, 1e-6)
     buckets: dict[tuple[int, int, int], list] = {}
     for n in p.nodes:
-        ci, cj, ck = math.floor(n.x / cell), math.floor(n.y / cell), math.floor(n.z / cell)
+        ci, cj, ck = _cell(n.x / cell), _cell(n.y / cell), _cell(n.z / cell)
         for a in (-1, 0, 1):
             for b in (-1, 0, 1):
                 for c in (-1, 0, 1):
@@ -165,8 +231,10 @@ def validate(p: ProjectFile) -> list[Issue]:
             push("error", "INVALID_MATERIAL", f"material {m.id}: {msg}", ref)
         if m.sample:
             push("info", "SAMPLE_MATERIAL", f"material {m.id} is sample data, not verified against a standard", ref)
-        elif not has_standard_reference(m.source):
-            push("warning", "UNVERIFIED_MATERIAL_SOURCE", f"material {m.id} is not marked sample but has no standard reference", ref)
+        else:
+            why = verification_problem(m)
+            if why:
+                push("error", "UNVERIFIED_MATERIAL", f"material {m.id} is not marked sample but has no valid verification record: {why}", ref)
 
     # ---- sections ----
     mats = {m.id for m in p.materials}
@@ -221,14 +289,16 @@ def validate(p: ProjectFile) -> list[Issue]:
             mismatch = a.storyId is not None and a.storyId == b.storyId and m.storyId != a.storyId
         if mismatch:
             push("warning", "MEMBER_STORY_MISMATCH", f"{m.id}: member story references differ from its nodes", ref)
-        L = math.dist((a.x, a.y, a.z), (b.x, b.y, b.z))
-        if L <= tol:
+        L = _length(a, b)
+        if not math.isfinite(L) or not math.isfinite(m.rotation):
+            push("error", "NON_FINITE_GEOMETRY", f"{m.id}: length or local axes out of numeric range", ref)
+        elif L <= tol:
             push("error", "ZERO_LENGTH_MEMBER", f"{m.id}: zero length", ref)
         elif off_ok and m.offsets.start + m.offsets.end >= L:
             push("error", "INVALID_OFFSET", f"{m.id}: end offsets longer than member", ref)
-        if m.type == "column" and L > tol and a.z > b.z + tol:
+        if m.type == "column" and math.isfinite(L) and L > tol and a.z > b.z + tol:
             push("warning", "COLUMN_REVERSED", f"{m.id}: column start is above its end", ref)
-        if L > tol:
+        if math.isfinite(L) and L > tol:
             vertical = abs(b.z - a.z) / L >= 0.999999
             if m.type == "column" and not vertical:
                 push("warning", "INCLINED_COLUMN", f"{m.id}: inclined column", ref)
@@ -280,8 +350,30 @@ def validate(p: ProjectFile) -> list[Issue]:
     return sorted(out, key=lambda i: rank[i.severity])
 
 
-def summary(p: ProjectFile) -> dict:
-    """Counts + gross concrete volume (m³) of members with valid, supported sections. Never raises."""
+def _cell(v: float):
+    # Math.floor in TS keeps ±Infinity; math.floor would raise
+    return math.floor(v) if math.isfinite(v) else v
+
+
+def _length(a, b) -> float:
+    """Same as Math.hypot in TS: inf (not an exception) when the distance overflows."""
+    try:
+        return math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
+    except OverflowError:
+        return math.inf
+
+
+def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
+    """Counts + model quantity. Never raises.
+
+    Package 01.2 (M01), same rule as projectQuantities() in web/src/core/model/quantities.ts:
+      quantityStatus 'blocked'     — the model has validation errors: grossVolume_m3 is None;
+      quantityStatus 'provisional' — no errors: gross volume of members with valid, supported
+                                     sections, computed from the model as drawn, NOT verified.
+    """
+    if issues is None:
+        issues = validate(p)
+    errors = sum(1 for i in issues if i.severity == "error")
     nodes = {n.id: n for n in p.nodes}
     secs = {s.id: s for s in p.sections}
     vol = 0.0
@@ -292,17 +384,22 @@ def summary(p: ProjectFile) -> dict:
         if a is None or b is None or area is None:
             skipped += 1
             continue
-        L = math.dist((a.x, a.y, a.z), (b.x, b.y, b.z)) - m.offsets.start - m.offsets.end
-        if not (L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0):
+        L = _length(a, b) - m.offsets.start - m.offsets.end
+        v = area * L if math.isfinite(L) else math.inf
+        if not (math.isfinite(v) and L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0):
             skipped += 1
             continue
-        vol += area * L
+        vol += v
+    blocked = errors > 0 or not math.isfinite(vol)
     return {
         "nodes": len(p.nodes),
         "columns": sum(1 for m in p.members if m.type == "column"),
         "beams": sum(1 for m in p.members if m.type == "beam"),
-        "grossVolume_m3": vol / 1e9,
+        "quantityStatus": "blocked" if blocked else "provisional",
+        "errorCount": errors,
+        "grossVolume_m3": None if blocked else vol / 1e9,
         "membersExcludedFromVolume": skipped,
+        "note": "model has validation errors: quantities withheld" if blocked else "model quantity, not verified (not a BOQ)",
     }
 
 

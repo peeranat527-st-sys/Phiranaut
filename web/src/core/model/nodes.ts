@@ -1,4 +1,5 @@
 /** Node database operations. */
+import { memberLocalAxes } from '../coords/transform';
 import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import { storyAt } from './story';
@@ -23,7 +24,7 @@ export function findNodeAt(p: Project, x: number, y: number, z: number, tol = p.
 }
 
 /** Grid lines passing within tolerance of (x, y). */
-function gridRefAt(p: Project, x: number, y: number) {
+export function gridRefAt(p: Project, x: number, y: number) {
   const t = p.settings.mergeTolerance;
   return {
     x: p.grids.x.find(g => Math.abs(g.coord - x) < t)?.id ?? null,
@@ -51,6 +52,11 @@ export function ensureNode(p: Project, input: NodeInput): { project: Project; id
     metadata: {},
   };
   return { project: { ...p, nodes: [...p.nodes, node] }, id, created: true };
+}
+
+/** A node carries engineering data that must not be deleted silently. */
+export function nodeHasData(n: ModelNode): boolean {
+  return n.restraintId !== null || Object.keys(n.metadata).length > 0;
 }
 
 export function addNode(p: Project, input: NodeInput): Project {
@@ -85,7 +91,7 @@ export function updateNode(p: Project, nodeId: string, patch: Partial<Pick<Model
   if (other) throw new Error(`ตำแหน่งใหม่ซ้อนกับจุดต่อ ${other.id} — ใช้คำสั่งรวมจุดต่อแทน`);
   const moved = next.x !== n.x || next.y !== n.y || next.z !== n.z;
   if (moved) {
-    next.grid = gridRefAt(p, next.x, next.y);
+    next.grid = { ...next.grid, ...gridRefAt(p, next.x, next.y) }; // keep unknown fields of the grid ref (M07)
     if (patch.storyId === undefined) next.storyId = storyAt(p, next.z)?.id ?? null;
   }
   const after = { ...p, nodes: p.nodes.map(q => (q.id === nodeId ? next : q)) };
@@ -108,20 +114,43 @@ export interface MergeReport {
   typeConflicts: { kept: string; removed: string }[];
 }
 
-/**
- * Merge nodes closer than `tol`. The node with the lowest id in each cluster is kept
- * (its position is not changed). A node joins the nearest kept node within `tol`,
- * so no two remaining nodes are within `tol` of each other.
- *
- * - members are re-pointed; members that become zero-length are removed;
- * - two members between the same pair of nodes are duplicates regardless of type
- *   (same rule as validation DUPLICATE_MEMBER); the one listed first is kept and
- *   type conflicts are reported;
- * - restraint and metadata of removed nodes are carried over to the kept node
- *   (the kept node's own values win);
- * - re-pointed members are reconciled (orientation, story refs, axes).
- */
-export function mergeDuplicateNodes(p: Project, tol = p.settings.mergeTolerance): { project: Project; report: MergeReport } {
+/** Members that end up between the same two nodes and differ in engineering data. */
+export interface MemberConflict {
+  key: string; // resolution key: sorted node ids after merging, "N-001|N-013"
+  memberIds: string[];
+  differences: string[]; // 'type' | 'sectionId' | 'materialId' | 'rotation' | 'offsets' | 'releaseId' | 'metadata'
+}
+/** A cluster of nodes whose restraint / metadata disagree. */
+export interface NodeConflict {
+  kept: string;
+  nodes: string[];
+  differences: string[]; // 'restraintId' | 'metadata'
+}
+export interface MergePreview {
+  tolerance: number;
+  clusters: { kept: string; removed: string[] }[];
+  zeroLengthMembers: string[]; // removed: both ends in one cluster
+  duplicateMembers: { key: string; memberIds: string[] }[]; // all groups of >1 member on one node pair
+  memberConflicts: MemberConflict[];
+  nodeConflicts: NodeConflict[];
+}
+/** Choices for conflicts: member to keep per pair key, node whose data wins per cluster. */
+export interface MergeResolution {
+  members: Record<string, string>;
+  nodes: Record<string, string>;
+}
+
+export class MergeConflictError extends Error {
+  constructor(readonly preview: MergePreview, unresolved: string[]) {
+    super(`มีข้อมูลขัดแย้งที่ยังไม่ได้เลือกวิธีแก้ ${unresolved.length} รายการ (conflict): ${unresolved.slice(0, 5).join(', ')} — ใช้ Merge Preview`);
+    this.name = 'MergeConflictError';
+  }
+}
+
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Cluster nodes: each node joins the nearest already-kept node within tol (lowest id kept). */
+function clusterNodes(p: Project, tol: number): Map<string, string> {
   const nodes = [...p.nodes].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   const parent = new Map<string, string>();
   const cell = Math.max(tol, 1e-9), key = (i: number, j: number, k: number) => `${i},${j},${k}`;
@@ -138,42 +167,134 @@ export function mergeDuplicateNodes(p: Project, tol = p.settings.mergeTolerance)
     if (rep) parent.set(n.id, rep.id);
     else { const k = key(ci, cj, ck); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k)!.push(n); }
   }
-  if (!parent.size) return { project: p, report: { merged: [], removedMembers: [], typeConflicts: [] } };
+  return parent;
+}
+
+/** Fields in which two members on the same node pair differ (direction-aware for offsets/rotation). */
+function memberDifferences(ref: Member, m: Member, to: (id: string) => string, pos: Map<string, ModelNode>): string[] {
+  const d: string[] = [];
+  if (ref.type !== m.type) d.push('type');
+  if (ref.sectionId !== m.sectionId) d.push('sectionId');
+  if (ref.materialId !== m.materialId) d.push('materialId');
+  if (ref.releaseId !== m.releaseId) d.push('releaseId');
+  const same = to(ref.startNode) === to(m.startNode);
+  const [s, e] = same ? [m.offsets.start, m.offsets.end] : [m.offsets.end, m.offsets.start];
+  if (s !== ref.offsets.start || e !== ref.offsets.end) d.push('offsets');
+  const axis = (q: Member) => {
+    const a = pos.get(to(q.startNode)), b = pos.get(to(q.endNode));
+    return a && b ? memberLocalAxes([a.x, a.y, a.z], [b.x, b.y, b.z], q.rotation).z : null;
+  };
+  const z1 = axis(ref), z2 = axis(m);
+  if (z1 && z2 && Math.abs(z1[0] * z2[0] + z1[1] * z2[1] + z1[2] * z2[2]) < 1 - 1e-9) d.push('rotation');
+  if (!sameJson(ref.metadata, m.metadata)) d.push('metadata');
+  return d;
+}
+
+/**
+ * What merging duplicate nodes would do, without changing anything (Package 01.2, C03).
+ * Lists node clusters, members that would be removed (zero length / duplicates) and every
+ * conflict in material, section, type, rotation, offsets, release, restraint or metadata.
+ */
+export function previewMerge(p: Project, tol = p.settings.mergeTolerance): MergePreview {
+  const parent = clusterNodes(p, tol);
   const groups = new Map<string, string[]>();
   for (const [r, k] of parent) { if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(r); }
   const to = (id: string) => parent.get(id) ?? id;
+  const byId = new Map(p.nodes.map(n => [n.id, n]));
+  const zeroLengthMembers: string[] = [];
+  const pairs = new Map<string, Member[]>();
+  for (const m of p.members) {
+    const a = to(m.startNode), b = to(m.endNode);
+    if (a === b) { if (parent.has(m.startNode) || parent.has(m.endNode)) zeroLengthMembers.push(m.id); continue; }
+    const k = [a, b].sort().join('|');
+    const l = pairs.get(k);
+    if (l) l.push(m); else pairs.set(k, [m]);
+  }
+  const duplicateMembers: MergePreview['duplicateMembers'] = [];
+  const memberConflicts: MemberConflict[] = [];
+  for (const [key, ms] of pairs) {
+    if (ms.length < 2) continue;
+    duplicateMembers.push({ key, memberIds: ms.map(m => m.id) });
+    const diff = new Set<string>();
+    for (const m of ms.slice(1)) for (const d of memberDifferences(ms[0], m, to, byId)) diff.add(d);
+    if (diff.size) memberConflicts.push({ key, memberIds: ms.map(m => m.id), differences: [...diff] });
+  }
+  const nodeConflicts: NodeConflict[] = [];
+  for (const [kept, removed] of groups) {
+    const all = [kept, ...removed].map(id => byId.get(id)!);
+    const diff: string[] = [];
+    if (new Set(all.map(n => n.restraintId).filter(Boolean)).size > 1) diff.push('restraintId');
+    const keys = new Set(all.flatMap(n => Object.keys(n.metadata)));
+    for (const k of keys) {
+      const vals = all.filter(n => k in n.metadata).map(n => JSON.stringify(n.metadata[k]));
+      if (new Set(vals).size > 1) { diff.push('metadata'); break; }
+    }
+    if (diff.length) nodeConflicts.push({ kept, nodes: [kept, ...removed], differences: diff });
+  }
+  return { tolerance: tol, clusters: [...groups].map(([kept, removed]) => ({ kept, removed })), zeroLengthMembers, duplicateMembers, memberConflicts, nodeConflicts };
+}
+
+/**
+ * Merge nodes closer than `tol`. The node with the lowest id in each cluster is kept
+ * (its position is not changed). A node joins the nearest kept node within `tol`,
+ * so no two remaining nodes are within `tol` of each other.
+ *
+ * - members are re-pointed; members that become zero-length are removed;
+ * - members between the same pair of nodes are duplicates regardless of type
+ *   (same rule as validation DUPLICATE_MEMBER). Identical duplicates are removed
+ *   (the first listed is kept). Duplicates that DIFFER are conflicts: the caller must
+ *   say which member to keep (`resolution.members[key]`), otherwise nothing is changed
+ *   and MergeConflictError is thrown (Package 01.2, C03);
+ * - restraint and metadata of removed nodes are carried over to the kept node; when they
+ *   disagree the caller must say which node's data wins (`resolution.nodes[kept]`);
+ * - re-pointed members are reconciled (orientation, story refs, axes).
+ */
+export function mergeDuplicateNodes(p: Project, tol = p.settings.mergeTolerance, resolution: MergeResolution = { members: {}, nodes: {} }): { project: Project; report: MergeReport; preview: MergePreview } {
+  const preview = previewMerge(p, tol);
+  if (!preview.clusters.length) return { project: p, report: { merged: [], removedMembers: [], typeConflicts: [] }, preview };
+  const unresolved = [
+    ...preview.memberConflicts.filter(c => !c.memberIds.includes(resolution.members[c.key])).map(c => `ชิ้นส่วน ${c.memberIds.join('/')} (${c.differences.join(', ')})`),
+    ...preview.nodeConflicts.filter(c => !c.nodes.includes(resolution.nodes[c.kept])).map(c => `จุดต่อ ${c.nodes.join('/')} (${c.differences.join(', ')})`),
+  ];
+  if (unresolved.length) throw new MergeConflictError(preview, unresolved);
+
+  const parent = clusterNodes(p, tol);
+  const to = (id: string) => parent.get(id) ?? id;
+  const keepFor = new Map<string, string>(); // pair key → member id to keep
+  for (const g of preview.duplicateMembers) keepFor.set(g.key, resolution.members[g.key] ?? g.memberIds[0]);
+  const zero = new Set(preview.zeroLengthMembers);
   const removedMembers: string[] = [];
   const typeConflicts: MergeReport['typeConflicts'] = [];
-  const seen = new Map<string, Member>();
+  const byMember = new Map(p.members.map(m => [m.id, m]));
   const members: Member[] = [];
   for (const m of p.members) {
     const a = to(m.startNode), b = to(m.endNode);
-    const sig = [a, b].sort().join('|');
-    const prev = seen.get(sig);
-    if (a === b || prev) {
+    if (a === b) { if (zero.has(m.id)) removedMembers.push(m.id); else members.push(m); continue; }
+    const k = [a, b].sort().join('|');
+    const keep = keepFor.get(k);
+    if (keep && keep !== m.id) {
       removedMembers.push(m.id);
-      if (prev && prev.type !== m.type) typeConflicts.push({ kept: prev.id, removed: m.id });
+      if (byMember.get(keep)!.type !== m.type) typeConflicts.push({ kept: keep, removed: m.id });
       continue;
     }
-    const next = a === m.startNode && b === m.endNode ? m : { ...m, startNode: a, endNode: b };
-    seen.set(sig, next);
-    members.push(next);
+    members.push(a === m.startNode && b === m.endNode ? m : { ...m, startNode: a, endNode: b });
   }
   const byId = new Map(p.nodes.map(n => [n.id, n]));
   const keptNodes = p.nodes.filter(n => !parent.has(n.id)).map(n => {
-    const removed = groups.get(n.id);
-    if (!removed) return n;
-    let restraintId = n.restraintId, metadata = n.metadata;
-    for (const rid of removed) {
-      const r = byId.get(rid)!;
-      if (!restraintId && r.restraintId) restraintId = r.restraintId;
-      if (Object.keys(r.metadata).length) metadata = { ...r.metadata, ...metadata };
-    }
-    return restraintId === n.restraintId && metadata === n.metadata ? n : { ...n, restraintId, metadata };
+    const cluster = preview.clusters.find(c => c.kept === n.id);
+    if (!cluster) return n;
+    const winner = byId.get(resolution.nodes[n.id] ?? n.id) ?? n;
+    // winner first, then the kept node, then removed nodes in id order
+    const order = [winner, n, ...cluster.removed.map(id => byId.get(id)!)].filter((q, i, arr) => arr.indexOf(q) === i);
+    const restraintId = order.find(q => q.restraintId)?.restraintId ?? null;
+    let metadata: Record<string, unknown> = {};
+    for (const q of [...order].reverse()) metadata = { ...metadata, ...q.metadata };
+    return restraintId === n.restraintId && sameJson(metadata, n.metadata) ? n : { ...n, restraintId, metadata };
   });
   const merged = { ...p, nodes: keptNodes, members };
   return {
-    project: reconcileMembers(p, merged, groups.keys()),
-    report: { merged: [...groups].map(([kept, removed]) => ({ kept, removed })), removedMembers, typeConflicts },
+    project: reconcileMembers(p, merged, preview.clusters.map(c => c.kept)),
+    report: { merged: preview.clusters, removedMembers, typeConflicts },
+    preview,
   };
 }

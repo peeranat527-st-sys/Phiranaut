@@ -7,14 +7,18 @@
  * unchanged member/node/section objects keep identity after an edit (immutable
  * updates), so only edited members re-render. Box/cylinder geometries are shared
  * and scaled per member. Nodes use a single InstancedMesh.
+ *
+ * Package 01.2 (m02): members in the normal state are drawn in instanced batches
+ * (InstancedMembers, see memberBatches.ts) — a fixed number of draw calls for any model size.
  */
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { engDirToRender, engToRender, memberLocalAxes, RENDER_SCALE } from '../core/coords/transform';
 import { snapToGrid } from '../core/model/grid';
 import { memberRenderSpec } from './memberSpec';
+import { buildMemberBatches } from './memberBatches';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode, findNodeAt } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
@@ -91,6 +95,84 @@ const MemberView = memo(function MemberView({ m, a, b, sec, mode, selected, hove
     </group>
   );
 });
+
+// ---------------------------------------------------------------- members (instanced, Package 01.2 m02)
+type DrawSpec = Extract<ReturnType<typeof memberRenderSpec>, { kind: 'solid' | 'outline' }>;
+const PICK_T = 0.12; // render units, thickness of the invisible pick box of analytical lines
+
+function specMatrix(s: DrawSpec, analytical: boolean, out: THREE.Matrix4) {
+  const X = new THREE.Vector3(...engDirToRender(s.axes.x)), Y = new THREE.Vector3(...engDirToRender(s.axes.y)), Z = new THREE.Vector3(...engDirToRender(s.axes.z));
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+  if (analytical) {
+    const mid: [number, number, number] = [(s.start[0] + s.end[0]) / 2, (s.start[1] + s.end[1]) / 2, (s.start[2] + s.end[2]) / 2];
+    return out.compose(new THREE.Vector3(...engToRender(mid)), q, new THREE.Vector3(s.L / RENDER_SCALE, PICK_T, PICK_T));
+  }
+  return out.compose(new THREE.Vector3(...engToRender(s.mid)), q, new THREE.Vector3(s.phys / RENDER_SCALE, s.width / RENDER_SCALE, s.depth / RENDER_SCALE));
+}
+
+/**
+ * All members in the normal state, drawn with a fixed number of draw calls:
+ * solid → one InstancedMesh per geometry (box, cylinder) + one merged edge LineSegments;
+ * wireframe / analytical → one merged LineSegments (+ invisible instanced boxes for picking).
+ * Picking uses instanceId → member id (userData.kind 'member-instances').
+ */
+function InstancedMembers({ ids, specs, types, mode }: { ids: string[]; specs: Map<string, DrawSpec>; types: Map<string, Member['type']>; mode: 'solid' | 'wireframe' | 'analytical' }) {
+  const { box, cyl, lines } = useMemo(() => {
+    const box: string[] = [], cyl: string[] = [];
+    for (const id of ids) (specs.get(id)!.round && mode !== 'analytical' ? cyl : box).push(id);
+    const pos: number[] = [], col: number[] = [];
+    const m = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
+    for (const id of ids) {
+      const s = specs.get(id)!;
+      c.set(mode === 'solid' ? '#1c2227' : types.get(id) === 'column' ? C.column : C.beam);
+      if (mode === 'analytical') {
+        for (const p of [s.start, s.end]) { pos.push(...engToRender(p)); col.push(c.r, c.g, c.b); }
+        continue;
+      }
+      specMatrix(s, false, m);
+      const src = (s.round ? EDGES_CYL : EDGES_BOX).getAttribute('position');
+      for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i).applyMatrix4(m); pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); }
+    }
+    const lines = new THREE.BufferGeometry();
+    lines.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    lines.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return { box, cyl, lines };
+  }, [ids, specs, types, mode]);
+  useEffect(() => () => lines.dispose(), [lines]);
+  return (
+    <>
+      {box.length > 0 && <MemberInstances ids={box} specs={specs} types={types} geometry={BOX} analytical={mode === 'analytical'} visible={mode === 'solid'} />}
+      {cyl.length > 0 && <MemberInstances ids={cyl} specs={specs} types={types} geometry={mode === 'solid' ? CYL : BOX} analytical={false} visible={mode === 'solid'} />}
+      <lineSegments geometry={lines}>
+        <lineBasicMaterial vertexColors transparent={mode === 'solid'} opacity={mode === 'solid' ? 0.35 : 1} />
+      </lineSegments>
+    </>
+  );
+}
+
+function MemberInstances({ ids, specs, types, geometry, analytical, visible }: { ids: string[]; specs: Map<string, DrawSpec>; types: Map<string, Member['type']>; geometry: THREE.BufferGeometry; analytical: boolean; visible: boolean }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const im = ref.current;
+    if (!im) return;
+    const m = new THREE.Matrix4(), c = new THREE.Color();
+    ids.forEach((id, i) => {
+      im.setMatrixAt(i, specMatrix(specs.get(id)!, analytical, m));
+      im.setColorAt(i, c.set(types.get(id) === 'column' ? C.column : C.beam));
+    });
+    im.count = ids.length;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere();
+  }, [ids, specs, types, analytical]);
+  // capacity grows in steps so small edits do not rebuild the GPU buffers
+  const cap = Math.max(16, 2 ** Math.ceil(Math.log2(ids.length)));
+  return (
+    <instancedMesh ref={ref} key={cap} args={[geometry, undefined, cap]} visible={visible} userData={{ kind: 'member-instances', ids }}>
+      <meshStandardMaterial roughness={0.8} metalness={0} transparent opacity={0.92} />
+    </instancedMesh>
+  );
+}
 
 function AnalyticalLine({ line, color, userData, dashed }: { line: Float32Array; color: string; userData: object; dashed?: boolean }) {
   const geo = useMemo(() => {
@@ -350,6 +432,27 @@ function Scene() {
     return true;
   }), [p.members, v.show.columns, v.show.beams, v.storyFilter, active, nodes, hidden]);
   const selMembers = useMemo(() => new Set(selection.filter(r => r.kind === 'member').map(r => r.id)), [selection]);
+  // Package 01.2 (m02): members in the normal state go to instanced batches; selected, hovered,
+  // pending-section (outline) and invalid members are drawn one by one on top
+  const drawSpecs = useMemo(() => {
+    const out = new Map<string, DrawSpec>();
+    for (const m of visibleMembers) {
+      const s = memberRenderSpec(m, nodes.get(m.startNode), nodes.get(m.endNode), secs.get(m.sectionId));
+      if (s.kind === 'solid') out.set(m.id, s);
+    }
+    return out;
+  }, [visibleMembers, nodes, secs]);
+  const memberTypes = useMemo(() => new Map(visibleMembers.map(m => [m.id, m.type])), [visibleMembers]);
+  const hoverId = hover?.kind === 'member' ? hover.id : null;
+  const batches = useMemo(() => buildMemberBatches(visibleMembers.map(m => ({
+    id: m.id, round: drawSpecs.get(m.id)?.round ?? false,
+    state: !drawSpecs.has(m.id) ? 'special' : selMembers.has(m.id) ? 'selected' : hoverId === m.id ? 'hovered' : 'normal',
+  }))), [visibleMembers, drawSpecs, selMembers, hoverId]);
+  const instancedIds = useMemo(() => batches.filter(b => b.instanced).flatMap(b => b.ids), [batches]);
+  const singleMembers = useMemo(() => {
+    const ids = new Set(batches.filter(b => !b.instanced).flatMap(b => b.ids));
+    return visibleMembers.filter(m => ids.has(m.id));
+  }, [batches, visibleMembers]);
   const visNodes = useMemo(() => {
     if (!v.show.nodes && tool === 'select') return [];
     return v.storyFilter === 'active' && active ? p.nodes.filter(n => Math.abs(n.z - active.elevation) < 1) : p.nodes;
@@ -374,7 +477,8 @@ function Scene() {
       {p.grids.visible && v.show.grid && <GridView p={p} z={zWork} showLabels />}
       {v.show.stories && <StoriesView p={p} activeId={active?.id ?? null} />}
       {v.show.globalAxes && <GlobalAxes size={Math.max(1, extent * 0.08)} />}
-      {visibleMembers.map(m => (
+      {instancedIds.length > 0 && <InstancedMembers ids={instancedIds} specs={drawSpecs} types={memberTypes} mode={v.displayMode} />}
+      {singleMembers.map(m => (
         <MemberView key={m.id} m={m} a={nodes.get(m.startNode)} b={nodes.get(m.endNode)} sec={secs.get(m.sectionId)} mode={v.displayMode}
           selected={selMembers.has(m.id)} hovered={hover?.kind === 'member' && hover.id === m.id} showLocal={v.show.localAxes} />
       ))}
@@ -422,6 +526,7 @@ function refFromHits(hits: THREE.Intersection[]): SelRef | null {
   for (const h of hits) {
     const ud = h.object.userData as { kind?: string; id?: string; ids?: string[] };
     if (ud.kind === 'node-instances' && h.instanceId !== undefined && ud.ids) return { kind: 'node', id: ud.ids[h.instanceId] };
+    if (ud.kind === 'member-instances' && h.instanceId !== undefined && ud.ids?.[h.instanceId]) return { kind: 'member', id: ud.ids[h.instanceId] };
     if (ud.kind === 'member' && ud.id) return { kind: 'member', id: ud.id };
   }
   return null;
@@ -443,9 +548,23 @@ export default function Viewport() {
         : <OrthographicCamera makeDefault near={-5000} far={5000} position={[20, 15, 20]} zoom={30} />}
       <OrbitControls makeDefault enableDamping={false} />
       <PickLayer tool={tool} />
+      {import.meta.env.DEV && <PerfProbe />}
       <Scene />
     </Canvas>
   );
+}
+
+/** DEV only: exposes renderer counters for performance measurement (window.__cvPerf). */
+function PerfProbe() {
+  const { gl } = useThree();
+  useFrame(() => {
+    const w = window as unknown as { __cvPerf?: { frames: number; calls: number; triangles: number } };
+    const s = (w.__cvPerf ??= { frames: 0, calls: 0, triangles: 0 });
+    s.frames++;
+    s.calls = gl.info.render.calls;
+    s.triangles = gl.info.render.triangles;
+  });
+  return null;
 }
 
 /** Click / hover handling for model objects (separate from the work plane). */

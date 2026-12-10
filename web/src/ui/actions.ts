@@ -5,7 +5,7 @@
  */
 import { buildDemoProject } from '../core/demo/demoModel';
 import { deleteMembers } from '../core/model/members';
-import { deleteNodes, mergeDuplicateNodes } from '../core/model/nodes';
+import { deleteNodes } from '../core/model/nodes';
 import { clearAutosave, confirmDiscard, exportProject, forgetFileHandle, importProject, openProject, saveProject } from '../io/fileio';
 import { useApp } from '../store/store';
 
@@ -57,15 +57,8 @@ export const ACTIONS: Record<string, Action> = {
   delete: { id: 'delete', label: 'Delete', icon: '✕', shortcut: 'Del', run: deleteSelection },
   merge: {
     id: 'merge', label: 'Merge Duplicate Nodes', icon: '⊕',
-    run: () => {
-      const st = S();
-      let rep: ReturnType<typeof mergeDuplicateNodes>['report'] | null = null;
-      st.apply('รวมจุดต่อซ้ำ', p => { const r = mergeDuplicateNodes(p); rep = r.report; return r.project; });
-      const r = rep as ReturnType<typeof mergeDuplicateNodes>['report'] | null;
-      if (!r || !r.merged.length) return st.message('info', `ไม่พบจุดต่อซ้ำ (tolerance ${st.project.settings.mergeTolerance} mm)`);
-      st.message('success', `รวมจุดต่อ ${r.merged.reduce((a, g) => a + g.removed.length, 0)} จุด` + (r.removedMembers.length ? `, ลบชิ้นส่วนที่ยาวศูนย์/ซ้ำ ${r.removedMembers.join(', ')}` : ''));
-      for (const c of r.typeConflicts) st.message('warning', `${c.removed} ซ้อนกับ ${c.kept} (คนละประเภท) — เก็บ ${c.kept} ไว้ ตรวจสอบว่าถูกต้อง`);
-    },
+    // Package 01.2 (C03): always through the merge preview (conflicts are chosen there)
+    run: () => S().openDialog('merge'),
   },
 
   grid: { id: 'grid', label: 'Grid', icon: '#', run: () => S().openDialog('grid') },

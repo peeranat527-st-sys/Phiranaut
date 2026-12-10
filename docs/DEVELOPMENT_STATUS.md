@@ -2,7 +2,33 @@
 
 อัปเดต: 2026-12-10
 
-## Package 01.1 — Correctness & Stability (รอ Independent Re-review)
+## Package 01.2 — Engineering Integrity & Final Core Acceptance (รอ Independent Re-review)
+- Branch: `feature/package-01-2-engineering-integrity` แตกจาก `611ef71`
+- แก้ครบ 14 ข้อ (C01–C04, M01–M07, m01–m03) และมี regression test ทุกข้อ ดู [handoff/FIX_RESPONSE_PACKAGE_01_2.md](handoff/FIX_RESPONSE_PACKAGE_01_2.md)
+- Founder อนุมัติ schema v2:
+  - เพิ่ม `Member.metadata` และ `Material.verification`
+  - ไฟล์ v1 จะถูก migrate อัตโนมัติ
+- ผลทดสอบ: tsc ✅, Vitest 115/115, Playwright 8/8, Pytest 88/88, build ✅
+- **ความสามารถใหม่ (C01–C04):**
+  - ตรวจ integrity ของชิ้นส่วนก่อน commit ทุกการแก้ geometry
+  - Move รักษาจุดต่อและข้อมูลของจุดต่อ
+  - Merge ต้องผ่านหน้าต่าง Preview และให้เลือกวิธีแก้ข้อขัดแย้งเอง
+  - แยก session ของแต่ละโปรเจคเวลา Save/Open
+- **ความสามารถใหม่ (M01–M07):**
+  - ปริมาณถูก block เมื่อโมเดลมี error
+  - การแปลงหน่วยและผลคำนวณเรขาคณิตเป็นค่า finite ทุกกรณี
+  - บันทึกการตรวจสอบวัสดุย้อนหลังได้ (มาตรฐาน, ข้อ, ผู้ตรวจ, เวลา, ค่า)
+  - เก็บ traceability ของโมเดลที่นำเข้าจากระบบเดิม
+  - แยกสถานะ "มุมมองยังไม่บันทึก" ออกจากสถานะงาน
+  - ฟิลด์ที่ schema ไม่รู้จักไม่หายเมื่อแก้ไข
+- **ประสิทธิภาพ (m01–m03):**
+  - สร้าง id แบบ linear time
+  - วาดชิ้นส่วนแบบ instanced: 4,896 ชิ้นใช้ 23 draw calls ได้ 144 FPS (วัดจริง)
+  - จำกัดขนาด request ของ engine
+- ยังไม่มี Structural Solver และยังไม่เริ่ม Package 02
+- ยังไม่ได้ merge เข้า `main`
+
+## Package 01.1 — Correctness & Stability (ส่งต่อเป็น 01.2 แล้ว)
 - Branch: `feature/package-01-1-correctness-stability` แตกจาก `db578b0`
 - แก้ครบ 17 ข้อตาม Review Decision (R01–R17) โดยมี regression test ทุกข้อ ดูรายละเอียดใน [handoff/FIX_RESPONSE_PACKAGE_01.md](handoff/FIX_RESPONSE_PACKAGE_01.md)
 - ผลทดสอบ: tsc ✅, Vitest 87/87, Playwright 6/6, Pytest 65/65, build ✅

@@ -53,7 +53,19 @@ export function rectTorsionJ(b: number, h: number): number {
   return a * c ** 3 * (1 / 3 - 0.21 * r * (1 - r ** 4 / 12));
 }
 
+/**
+ * Section properties. Package 01.2 (M03): every returned property is checked to be
+ * finite and positive; dimensions so large that a property overflows are reported
+ * as invalid instead of returning Infinity.
+ */
 export function computeSectionProps(s: Pick<Section, 'shape' | 'dims'>): SectionPropsResult {
+  const r = computeRaw(s);
+  if (r.status !== 'ok') return r;
+  const bad = (Object.entries(r.props) as [string, unknown][]).filter(([k, v]) => k !== 'jMethod' && !(typeof v === 'number' && Number.isFinite(v) && v > 0)).map(([k]) => k);
+  return bad.length ? { status: 'invalid', errors: [`ค่าคุณสมบัติ ${bad.join(', ')} เกินช่วงตัวเลข — ขนาดหน้าตัดไม่สมเหตุสมผล`] } : r;
+}
+
+function computeRaw(s: Pick<Section, 'shape' | 'dims'>): SectionPropsResult {
   const d = s.dims;
   const info = SHAPE_INFO[s.shape];
   if (!info) return { status: 'invalid', errors: [`ไม่รู้จักรูปหน้าตัด ${s.shape}`] };

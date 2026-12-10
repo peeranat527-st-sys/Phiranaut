@@ -22,7 +22,8 @@ export function fmt<D extends Dimension>(dim: D, canonical: number, unit: UnitOf
 /** number string in display unit (for input fields). Non-finite (e.g. "multiple values") → empty. */
 export function toInput<D extends Dimension>(dim: D, canonical: number, unit: UnitOf<D> = du(dim)): string {
   if (!Number.isFinite(canonical)) return '';
-  const v = fromCanonical(dim, canonical, unit);
+  let v: number;
+  try { v = fromCanonical(dim, canonical, unit); } catch { return ''; }
   return String(Math.round(v * 1e6) / 1e6);
 }
 

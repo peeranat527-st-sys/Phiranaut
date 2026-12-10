@@ -1,8 +1,9 @@
 /** Column and beam modelling. Connections exist ONLY through shared node ids. */
 import { memberLocalAxes, VERTICAL_COS, type LocalAxes, type Vec3 } from '../coords/transform';
 import { computeSectionProps } from '../library/sections';
-import { ensureNode, ensureNodeAtGrid } from './nodes';
-import { indexById, nextIds } from './project';
+import { assertMemberIntegrity, reconcileMembers } from './integrity';
+import { ensureNode, ensureNodeAtGrid, gridRefAt, nodeHasData } from './nodes';
+import { idAllocator, indexById, nextIds, NodeIndex } from './project';
 import { sortedStories, storyAt } from './story';
 import type { Beam, Column, Member, ModelNode, Project } from './schema';
 
@@ -20,23 +21,31 @@ function nodeOf(p: Project, id: string): ModelNode {
 
 export const pos = (n: ModelNode): Vec3 => [n.x, n.y, n.z];
 
+/** finite → value, otherwise NaN ("not available"); never ±Infinity (Package 01.2, M03) */
+const fin = (v: number) => (Number.isFinite(v) ? v : NaN);
+
 export function memberLength(p: Project, m: Pick<Member, 'startNode' | 'endNode'>, nodes = indexById(p.nodes)): number {
   const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
   if (!a || !b) return NaN;
-  return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  return fin(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
 }
 
-/** Clear length between rigid end offsets. */
+/** Clear length between rigid end offsets (NaN when not available). */
 export function memberClearLength(p: Project, m: Member, nodes = indexById(p.nodes)): number {
-  return memberLength(p, m, nodes) - m.offsets.start - m.offsets.end;
+  return fin(memberLength(p, m, nodes) - m.offsets.start - m.offsets.end);
 }
 
-/** Gross concrete/steel volume of the physical member (clear length × area), mm³. NaN when section props are pending. */
+/**
+ * Gross concrete/steel volume of the physical member (clear length × area), mm³.
+ * NaN when section props are pending/invalid, the clear length is not positive or the
+ * result is out of numeric range.
+ */
 export function memberVolume(p: Project, m: Member, nodes = indexById(p.nodes)): number {
   const s = p.sections.find(q => q.id === m.sectionId);
   if (!s) return NaN;
   const r = computeSectionProps(s);
-  return r.status === 'ok' ? r.props.A * memberClearLength(p, m, nodes) : NaN;
+  const Lc = memberClearLength(p, m, nodes);
+  return r.status === 'ok' && Lc > 0 ? fin(r.props.A * Lc) : NaN;
 }
 
 export function memberAxes(p: Project, m: Member, nodes = indexById(p.nodes)): LocalAxes | null {
@@ -70,7 +79,7 @@ export function createColumnBetween(p: Project, n1: string, n2: string, d: Membe
   const [id] = nextIds('C', p.members.map(m => m.id), 1);
   const col: Column = {
     id, type: 'column', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
-    rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null,
+    rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
     baseStoryId: a.storyId ?? storyAt(p, a.z)?.id ?? null, topStoryId: b.storyId ?? storyAt(p, b.z)?.id ?? null,
   };
   return { project: { ...p, members: [...p.members, col] }, id };
@@ -85,7 +94,7 @@ export function createBeamBetween(p: Project, n1: string, n2: string, d: MemberD
   const [id] = nextIds('B', p.members.map(m => m.id), 1);
   const beam: Beam = {
     id, type: 'beam', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
-    rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null,
+    rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
     storyId: a.storyId && a.storyId === b.storyId ? a.storyId : storyAt(p, (a.z + b.z) / 2)?.id ?? null,
   };
   return { project: { ...p, members: [...p.members, beam] }, id };
@@ -120,26 +129,74 @@ export function createBeamAtGrid(p: Project, a: { gx: string; gy: string }, b: {
   return createBeamBetween(r2.project, r1.id, r2.id, d);
 }
 
+/**
+ * Batch builder used by the generators: same rules as ensureNodeAtGrid +
+ * createColumnBetween / createBeamBetween (snap to existing node within tolerance,
+ * skip an existing member between the same nodes), but with a spatial index, a pair
+ * set and an id allocator so a whole model is built in O(n) (Package 01.2, m01).
+ */
+function batch(p: Project) {
+  const nodes = [...p.nodes], members = [...p.members];
+  const index = new NodeIndex(p.settings.mergeTolerance, nodes);
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const pairs = new Set(members.map(m => [m.startNode, m.endNode].sort().join('|')));
+  const nid = idAllocator('N', nodes.map(n => n.id));
+  const cid = idAllocator('C', members.map(m => m.id)), bid = idAllocator('B', members.map(m => m.id));
+  const nodeAtGrid = (gx: { id: string; coord: number }, gy: { id: string; coord: number }, st: { id: string; elevation: number }): ModelNode => {
+    const hit = index.find(gx.coord, gy.coord, st.elevation);
+    if (hit) return byId.get(hit)!;
+    const n: ModelNode = { id: nid(), x: gx.coord, y: gy.coord, z: st.elevation, storyId: st.id, grid: { x: gx.id, y: gy.id }, restraintId: null, metadata: {} };
+    nodes.push(n); byId.set(n.id, n); index.add(n);
+    return n;
+  };
+  const addPair = (a: ModelNode, b: ModelNode, what: string): boolean => {
+    if (a.id === b.id || Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= p.settings.mergeTolerance) throw new Error(`จุดเริ่มและจุดปลายของ${what}ต้องไม่อยู่ตำแหน่งเดียวกัน`);
+    const k = [a.id, b.id].sort().join('|');
+    if (pairs.has(k)) return false; // already exists → skipped (same as before)
+    pairs.add(k);
+    return true;
+  };
+  return { nodes, members, nodeAtGrid, addPair, cid, bid, done: (): Project => ({ ...p, nodes, members }) };
+}
+
 /** Columns at every grid intersection between consecutive stories (skips existing). */
 export function generateColumns(p: Project, d: MemberDefaults): Project {
+  checkRefs(p, d);
   const st = sortedStories(p);
-  let q = p;
+  const B = batch(p);
   for (let k = 0; k + 1 < st.length; k++) for (const gx of p.grids.x) for (const gy of p.grids.y) {
-    try { q = createColumnAtGrid(q, gx.id, gy.id, st[k].id, st[k + 1].id, d).project; } catch (e) { if (!String((e as Error).message).includes('อยู่แล้ว')) throw e; }
+    if (st[k + 1].elevation <= st[k].elevation) throw new Error('ชั้นบนต้องสูงกว่าชั้นล่าง');
+    let a = B.nodeAtGrid(gx, gy, st[k]), b = B.nodeAtGrid(gx, gy, st[k + 1]);
+    if (a.z > b.z) [a, b] = [b, a];
+    if (!B.addPair(a, b, 'เสา')) continue;
+    B.members.push({
+      id: B.cid(), type: 'column', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
+      rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
+      baseStoryId: a.storyId ?? storyAt(p, a.z)?.id ?? null, topStoryId: b.storyId ?? storyAt(p, b.z)?.id ?? null,
+    });
   }
-  return q;
+  return B.done();
 }
 
 /** Beams along every grid line between adjacent intersections on a story. */
 export function generateBeams(p: Project, storyId: string, d: MemberDefaults): Project {
+  checkRefs(p, d);
+  const story = p.stories.find(s => s.id === storyId);
+  if (!story) throw new Error('ไม่พบระดับชั้น');
   const xs = [...p.grids.x].sort((a, b) => a.coord - b.coord), ys = [...p.grids.y].sort((a, b) => a.coord - b.coord);
-  let q = p;
-  const tryAdd = (a: { gx: string; gy: string }, b: { gx: string; gy: string }) => {
-    try { q = createBeamAtGrid(q, a, b, storyId, d).project; } catch (e) { if (!String((e as Error).message).includes('อยู่แล้ว')) throw e; }
+  const B = batch(p);
+  const add = (g1: [typeof xs[0], typeof ys[0]], g2: [typeof xs[0], typeof ys[0]]) => {
+    const a = B.nodeAtGrid(g1[0], g1[1], story), b = B.nodeAtGrid(g2[0], g2[1], story);
+    if (!B.addPair(a, b, 'คาน')) return;
+    B.members.push({
+      id: B.bid(), type: 'beam', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
+      rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
+      storyId: a.storyId && a.storyId === b.storyId ? a.storyId : storyAt(p, (a.z + b.z) / 2)?.id ?? null,
+    });
   };
-  for (const gy of ys) for (let i = 0; i + 1 < xs.length; i++) tryAdd({ gx: xs[i].id, gy: gy.id }, { gx: xs[i + 1].id, gy: gy.id });
-  for (const gx of xs) for (let j = 0; j + 1 < ys.length; j++) tryAdd({ gx: gx.id, gy: ys[j].id }, { gx: gx.id, gy: ys[j + 1].id });
-  return q;
+  for (const gy of ys) for (let i = 0; i + 1 < xs.length; i++) add([xs[i], gy], [xs[i + 1], gy]);
+  for (const gx of xs) for (let j = 0; j + 1 < ys.length; j++) add([gx, ys[j]], [gx, ys[j + 1]]);
+  return B.done();
 }
 
 export type MemberPatch = Partial<Pick<Member, 'sectionId' | 'materialId' | 'rotation' | 'offsets'>>;
@@ -154,7 +211,7 @@ export function updateMembers(p: Project, ids: readonly string[], patch: MemberP
     ...p,
     members: p.members.map(m => {
       if (!S.has(m.id)) return m;
-      const next = { ...m, ...patch } as Member;
+      const next = { ...m, ...patch, ...(patch.offsets ? { offsets: { ...m.offsets, ...patch.offsets } } : {}) } as Member;
       if (patch.offsets) {
         const { start, end } = next.offsets;
         if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v))) throw new Error('ระยะ offset ต้องเป็นตัวเลข');
@@ -175,46 +232,136 @@ export function deleteMembers(p: Project, ids: readonly string[], deleteOrphanNo
   return { ...p, members, nodes: p.nodes.filter(n => used.has(n.id) || !touched.has(n.id)) };
 }
 
+export interface CopyReport {
+  /** copy only: source members not copied because a member already exists between the target nodes */
+  skippedDuplicates: string[];
+  /** move only: nodes translated with the members (id, restraint and metadata kept) */
+  movedNodes: string[];
+  /** nodes created at target positions */
+  createdNodes: string[];
+  /** move only: original nodes no longer used but kept because they carry restraint/metadata */
+  keptNodes: string[];
+  /** move only: original nodes without engineering data that became unused and were removed */
+  removedNodes: string[];
+}
+
+const storyRefs = (m: Member, a: ModelNode, b: ModelNode): Member =>
+  m.type === 'column'
+    ? { ...m, baseStoryId: a.storyId, topStoryId: b.storyId }
+    : { ...m, storyId: a.storyId && a.storyId === b.storyId ? a.storyId : null };
+
 /**
- * Copy (or move) members by a displacement vector (mm). New end nodes are
- * created or snapped to existing nodes at the target position.
- * Move = copy + delete originals (original nodes are kept if still used).
+ * Copy (or move) members by a displacement vector (mm). Package 01.2 (C01, C02):
+ *
+ * Move
+ *  - a node used ONLY by moved members is translated (same id, restraint, metadata);
+ *  - if its target lies on another (non-moving) node, the member snaps to that node and
+ *    the original node is removed only when it carries no engineering data — otherwise
+ *    it is kept and reported (`keptNodes`);
+ *  - a node shared with members that stay gets a node at the target (snapped or new);
+ *  - a move that would create a duplicate member is refused.
+ * Copy
+ *  - target nodes are snapped or created; copies that would duplicate an existing
+ *    member are skipped and reported (`skippedDuplicates`).
+ * Every result is reconciled (story refs, column orientation, local axes) and passed
+ * through assertMemberIntegrity before it is returned.
  */
-export function copyMembers(p: Project, ids: readonly string[], dv: Vec3, move = false): { project: Project; ids: string[] } {
+export function copyMembers(p: Project, ids: readonly string[], dv: Vec3, move = false): { project: Project; ids: string[]; report: CopyReport } {
   if (!dv.every(Number.isFinite)) throw new Error('ระยะเลื่อนต้องเป็นตัวเลข');
   if (Math.hypot(dv[0], dv[1], dv[2]) <= p.settings.mergeTolerance) throw new Error('ระยะเลื่อนต้องมากกว่าระยะรวมจุดต่อ');
-  let q = p;
-  const out: string[] = [];
-  const src = p.members.filter(m => ids.includes(m.id));
-  for (const m of src) {
-    const a = nodeOf(p, m.startNode), b = nodeOf(p, m.endNode);
-    const r1 = ensureNode(q, { x: a.x + dv[0], y: a.y + dv[1], z: a.z + dv[2] });
-    const r2 = ensureNode(r1.project, { x: b.x + dv[0], y: b.y + dv[1], z: b.z + dv[2] });
-    q = r2.project;
-    const exists = q.members.some(o => !(move && ids.includes(o.id)) && ((o.startNode === r1.id && o.endNode === r2.id) || (o.startNode === r2.id && o.endNode === r1.id)));
-    if (exists) continue;
-    const na = nodeOf(q, r1.id), nb = nodeOf(q, r2.id);
-    if (move) {
-      // keep the member id; re-point to the displaced nodes
-      const moved: Member = m.type === 'column'
-        ? { ...m, startNode: r1.id, endNode: r2.id, baseStoryId: na.storyId, topStoryId: nb.storyId }
-        : { ...m, startNode: r1.id, endNode: r2.id, storyId: na.storyId && na.storyId === nb.storyId ? na.storyId : null };
-      q = { ...q, members: q.members.map(o => (o.id === m.id ? moved : o)) };
-      out.push(m.id);
-      continue;
-    }
-    const [nid] = nextIds(m.type === 'column' ? 'C' : 'B', q.members.map(o => o.id), 1);
-    const copy: Member = m.type === 'column'
-      ? { ...m, id: nid, startNode: r1.id, endNode: r2.id, baseStoryId: na.storyId, topStoryId: nb.storyId }
-      : { ...m, id: nid, startNode: r1.id, endNode: r2.id, storyId: na.storyId && na.storyId === nb.storyId ? na.storyId : null };
-    q = { ...q, members: [...q.members, copy] };
-    out.push(nid);
+  const want = new Set(ids);
+  const src = p.members.filter(m => want.has(m.id));
+  if (!src.length) throw new Error('ไม่ได้เลือกชิ้นส่วน');
+  const report: CopyReport = { skippedDuplicates: [], movedNodes: [], createdNodes: [], keptNodes: [], removedNodes: [] };
+  const byId = indexById(p.nodes);
+  const tol = p.settings.mergeTolerance;
+  const target = (n: ModelNode) => ({ x: n.x + dv[0], y: n.y + dv[1], z: n.z + dv[2] });
+  for (const n of byId.values()) {
+    const t = target(n);
+    if (![t.x, t.y, t.z].every(Number.isFinite)) throw new Error('ตำแหน่งปลายทางเกินช่วงตัวเลข');
   }
+  const pairKey = (a: string, b: string) => [a, b].sort().join('|');
+
   if (move) {
-    // drop original nodes that no member uses any more
-    const used = new Set(q.members.flatMap(m => [m.startNode, m.endNode]));
-    const old = new Set(src.flatMap(m => [m.startNode, m.endNode]));
-    q = { ...q, nodes: q.nodes.filter(n => used.has(n.id) || !old.has(n.id)) };
+    const endpoints = new Set(src.flatMap(m => [m.startNode, m.endNode]));
+    const exclusive = new Set([...endpoints].filter(id => p.members.every(m => want.has(m.id) || (m.startNode !== id && m.endNode !== id))));
+    // nodes that stay where they are (candidates for snapping)
+    const staying = new NodeIndex(tol, p.nodes.filter(n => !exclusive.has(n.id)));
+    const map = new Map<string, string>(); // old endpoint → new endpoint
+    let nodes = p.nodes.map(n => n);
+    const nid = idAllocator('N', p.nodes.map(n => n.id));
+    const orphanCandidates: string[] = [];
+    for (const id of endpoints) {
+      const n = byId.get(id)!, t = target(n);
+      const hit = staying.find(t.x, t.y, t.z);
+      if (hit) { map.set(id, hit); if (exclusive.has(id)) orphanCandidates.push(id); continue; }
+      if (exclusive.has(id)) {
+        const moved: ModelNode = { ...n, ...t, grid: { ...n.grid, ...gridRefAt(p, t.x, t.y) }, storyId: storyAt(p, t.z)?.id ?? null };
+        nodes = nodes.map(q => (q.id === id ? moved : q));
+        map.set(id, id);
+        report.movedNodes.push(id);
+      } else {
+        const created: ModelNode = { id: nid(), ...t, grid: gridRefAt(p, t.x, t.y), storyId: storyAt(p, t.z)?.id ?? null, restraintId: null, metadata: {} };
+        nodes = [...nodes, created];
+        staying.add(created);
+        map.set(id, created.id);
+        report.createdNodes.push(created.id);
+      }
+    }
+    const nodeIdx = indexById(nodes);
+    const stay = p.members.filter(m => !want.has(m.id));
+    const taken = new Set(stay.map(m => pairKey(m.startNode, m.endNode)));
+    const members = p.members.map(m => {
+      if (!want.has(m.id)) return m;
+      const a = map.get(m.startNode)!, b = map.get(m.endNode)!;
+      const k = pairKey(a, b);
+      if (taken.has(k)) throw new Error(`${m.id}: ตำแหน่งใหม่ซ้ำกับชิ้นส่วนที่มีอยู่แล้ว (duplicate) — ไม่ย้าย`);
+      taken.add(k);
+      return storyRefs({ ...m, startNode: a, endNode: b }, nodeIdx.get(a)!, nodeIdx.get(b)!);
+    });
+    // original nodes that are no longer used
+    const used = new Set(members.flatMap(m => [m.startNode, m.endNode]));
+    const drop = new Set<string>();
+    for (const id of orphanCandidates) {
+      if (used.has(id)) continue;
+      const n = byId.get(id)!;
+      if (nodeHasData(n)) report.keptNodes.push(id); else { drop.add(id); report.removedNodes.push(id); }
+    }
+    let q: Project = { ...p, nodes: drop.size ? nodes.filter(n => !drop.has(n.id)) : nodes, members };
+    q = reconcileMembers(p, q, new Set([...map.values(), ...endpoints]));
+    assertMemberIntegrity(q, src.map(m => m.id));
+    return { project: q, ids: src.map(m => m.id), report };
   }
-  return { project: q, ids: out };
+
+  // ---- copy
+  const index = new NodeIndex(tol, p.nodes);
+  const nodes = [...p.nodes], members = [...p.members];
+  const nid = idAllocator('N', p.nodes.map(n => n.id));
+  const cid = idAllocator('C', p.members.map(m => m.id)), bid = idAllocator('B', p.members.map(m => m.id));
+  const pairs = new Set(p.members.map(m => pairKey(m.startNode, m.endNode)));
+  const nodeIdx = new Map(nodes.map(n => [n.id, n]));
+  const at = (n: ModelNode): ModelNode => {
+    const t = target(n);
+    const hit = index.find(t.x, t.y, t.z);
+    if (hit) return nodeIdx.get(hit)!;
+    const created: ModelNode = { id: nid(), ...t, grid: gridRefAt(p, t.x, t.y), storyId: storyAt(p, t.z)?.id ?? null, restraintId: null, metadata: {} };
+    nodes.push(created); nodeIdx.set(created.id, created); index.add(created);
+    report.createdNodes.push(created.id);
+    return created;
+  };
+  const out: string[] = [];
+  for (const m of src) {
+    const a = at(byId.get(m.startNode)!), b = at(byId.get(m.endNode)!);
+    const k = pairKey(a.id, b.id);
+    if (pairs.has(k)) { report.skippedDuplicates.push(m.id); continue; }
+    pairs.add(k);
+    const { legacy: _legacy, ...meta } = m.metadata as Record<string, unknown>;
+    const copy = storyRefs({ ...m, id: m.type === 'column' ? cid() : bid(), startNode: a.id, endNode: b.id, metadata: { ...meta, copiedFrom: m.id } }, a, b);
+    members.push(copy);
+    out.push(copy.id);
+  }
+  let q: Project = { ...p, nodes, members };
+  q = reconcileMembers(q, q, report.createdNodes);
+  if (out.length) assertMemberIntegrity(q, out);
+  return { project: q, ids: out, report };
 }
