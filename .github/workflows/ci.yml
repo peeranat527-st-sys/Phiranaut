@@ -49,10 +49,12 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end tests (playwright)
+        id: e2e
         run: npm run e2e
 
+      # only when Playwright itself failed (not when an earlier step stopped the job)
       - name: Upload Playwright results on failure
-        if: failure()
+        if: failure() && steps.e2e.conclusion == 'failure'
         uses: actions/upload-artifact@v5
         with:
           name: playwright-results

@@ -6,8 +6,32 @@
 
 | Job | สภาพแวดล้อม | ขั้นตอน |
 |---|---|---|
-| `web` | ubuntu-latest, Node 26 | `npm ci` → `npx tsc -b` → `npx vitest run` → `npx vite build` → `npx playwright install --with-deps chromium` → `npm run e2e` (ถ้าไม่ผ่านจะแนบ `web/test-results/` เป็น artifact เก็บไว้ 7 วัน) |
+| `web` | ubuntu-latest, Node 26 | `npm ci` → `npx tsc -b` → `npx vitest run` → `npx vite build` → `npx playwright install --with-deps chromium` → `npm run e2e` (step `id: e2e`) ถ้าขั้น e2e ล้มเหลวจะแนบ `web/test-results/` เป็น artifact เก็บไว้ 7 วัน |
 | `engine` | ubuntu-latest, Python 3.15 | `pip install -e ".[test]"` → `python -m pytest -q` |
+
+### ผลบน GitHub Actions
+
+**Run [48595636067](https://github.com/peeranat527-st-sys/Phiranaut/actions/runs/48595636067)**
+- event `push`, commit `f01bc83`
+- รันวันที่ 2026-12-10 เวลา 16:40–16:41 UTC
+- ผลรวม: ✅ success
+
+| Job / ขั้น | ผลของขั้น (Claude ตรวจผ่าน GitHub API) | ผลในล็อก (Codex ตรวจจาก log) |
+|---|---|---|
+| web › Install dependencies (`npm ci`) | ✅ success | ผ่าน |
+| web › Typecheck (`tsc -b`) | ✅ success | ผ่าน |
+| web › Unit + regression tests (`vitest run`) | ✅ success | 138 / 138 |
+| web › Production build (`vite build`) | ✅ success | ผ่าน |
+| web › Install Playwright browser | ✅ success | — |
+| web › End-to-end tests (`npm run e2e`) | ✅ success | 10 / 10 |
+| web › Upload Playwright results on failure | ⏭ skipped (เพราะไม่มีขั้นใดล้มเหลว) | — |
+| engine › Install engine with test extras | ✅ success | — |
+| engine › Tests (`pytest -q`) | ✅ success | 113 / 113 |
+
+- Claude อ่าน log ของ Actions ได้ไม่ครบ เพราะ API คืน 403 เมื่อไม่ได้ล็อกอิน จำนวนเทสต์ในคอลัมน์ขวาจึงมาจากการตรวจ log ของ Codex
+- Run นี้ใช้ ci.yml รุ่นแรก การแก้เงื่อนไขอัปโหลด artifact (`id: e2e`) จะถูกตรวจใน run ของ commit ถัดไป
+
+### ผลรันในเครื่อง
 
 **ผลรันในเครื่องบน branch นี้ (commit ฐาน `834cdec`, 2026-12-10)** ใช้คำสั่งเดียวกับ workflow:
 
@@ -20,7 +44,7 @@
 | `cd engine; python -m pytest -q` | ✅ 113 / 113 |
 
 - รัน e2e ในเครื่องที่พอร์ต 5199 เพราะพอร์ต 5173 มี dev server ของงานอื่นเปิดอยู่ บน CI ใช้ `playwright.config.ts` ตามเดิม
-- ยังไม่ได้รัน `npm ci` จริงในเครื่อง ใช้ `node_modules` ที่มีอยู่แล้ว ผลของ `npm ci` และผลบน GitHub Actions ดูได้ที่แท็บ Actions ของ PR
+- ในเครื่องไม่ได้รัน `npm ci` แต่ใช้ `node_modules` ที่มีอยู่แล้ว ส่วน `npm ci` ผ่านบน GitHub Actions ตามตารางด้านบน
 - workflow ไม่ได้แก้ไฟล์ใน `web/src`, `engine/civilverse_engine` หรือ `samples/`
 
 ---
