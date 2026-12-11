@@ -23,6 +23,7 @@ import { projectQuantities } from '../core/model/quantities';
 import { SECTION_SHAPES, type Beam, type Project, type Section } from '../core/model/schema';
 import { parseProjectWithReport, serializeProject } from '../core/model/serialize';
 import { buildDemoProject } from '../core/demo/demoModel';
+import { mergeDuplicateNodes, previewMerge } from '../core/model/nodes';
 import { validateProject } from '../core/validation/validate';
 import { memberRenderSpec } from '../render/memberSpec';
 
@@ -169,5 +170,28 @@ describe('schema v7', () => {
     expect(r.project.schemaVersion).toBe(7);
     const p = oneBeam({ name: 'C', shape: 'lippedChannel', dims: { h: 100, b: 50, c: 20, t: 3.2 } });
     expect(parseProjectWithReport(serializeProject(p)).project.sections[0]).toEqual(p.sections[0]);
+  });
+});
+
+describe('Codex review of PR #11: lipped channel orientation counts when merging duplicate nodes', () => {
+  // two beams on coincident node pairs, cardinal 10, rotation 0 and π: the lips face opposite ways
+  function twin(shape: 'lippedChannel' | 'rect', r2: number): Project {
+    let p = createProject({ name: 'pr11' });
+    p = { ...p, materials: sampleMaterials(), settings: { ...p.settings, mergeTolerance: 1 } };
+    const sec = shape === 'rect' ? { shape, dims: { b: 50, h: 100 } } : { shape, dims: { h: 100, b: 50, c: 20, t: 2.3 } };
+    p = addSection(p, { id: 'SEC-C', name: 'C', materialId: p.materials.find(m => m.kind === 'steel')!.id, ...sec } as Section);
+    const n = (id: string, x: number, y: number) => ({ id, x, y, z: 0, storyId: null, grid: { x: null, y: null }, restraintId: null, metadata: {} });
+    const b = (id: string, s: string, e: string, rotation: number) => ({ id, type: 'beam', startNode: s, endNode: e, sectionId: 'SEC-C', materialId: p.sections[0].materialId, rotation, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {}, storyId: null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 10 }) as Beam;
+    return { ...p, nodes: [n('N-1', 0, 0), n('N-2', 4000, 0), n('N-3', 0, 0.5), n('N-4', 4000, 0.5)], members: [b('B-1', 'N-1', 'N-2', 0), b('B-2', 'N-3', 'N-4', r2)] };
+  }
+  it('rotation 0 vs π on a lipped channel → rotation conflict, merge needs a choice', () => {
+    const pv = previewMerge(twin('lippedChannel', Math.PI));
+    expect(pv.memberConflicts).toHaveLength(1);
+    expect(pv.memberConflicts[0].differences).toContain('rotation');
+    expect(() => mergeDuplicateNodes(twin('lippedChannel', Math.PI))).toThrow();
+  });
+  it('same rotation is not a conflict; a doubly symmetric box at 0 vs π is not either', () => {
+    expect(previewMerge(twin('lippedChannel', 0)).memberConflicts).toEqual([]);
+    expect(previewMerge(twin('rect', Math.PI)).memberConflicts).toEqual([]);
   });
 });
