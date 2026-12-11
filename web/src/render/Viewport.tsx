@@ -20,6 +20,7 @@ import { snapToGrid } from '../core/model/grid';
 import { memberRenderSpec } from './memberSpec';
 import { buildMemberBatches } from './memberBatches';
 import { gridBubbleSize, ScreenLabel, WorldLabel } from './labels';
+import { FoundationsView } from './FoundationsView';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode, findNodeAt } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
@@ -464,11 +465,15 @@ function Scene() {
     for (const n of p.nodes) b.expandByPoint(new THREE.Vector3(...engToRender([n.x, n.y, n.z])));
     for (const g of p.grids.x) b.expandByPoint(new THREE.Vector3(...engToRender([g.coord, 0, zWork])));
     for (const g of p.grids.y) b.expandByPoint(new THREE.Vector3(...engToRender([0, g.coord, zWork])));
+    for (const q of p.piles) b.expandByPoint(new THREE.Vector3(...engToRender([q.design.x, q.design.y, q.headZ - q.length])));
     if (b.isEmpty()) b.set(new THREE.Vector3(-5, 0, -5), new THREE.Vector3(5, 3, 5));
     return b;
-  }, [p.nodes, p.grids, zWork]);
+  }, [p.nodes, p.grids, p.piles, zWork]);
   const extent = bounds.getSize(new THREE.Vector3()).length();
   const selNodes = useMemo(() => new Set(selection.filter(r => r.kind === 'node').map(r => r.id)), [selection]);
+  // Package 01.6: foundations belong to the lowest story (shown with 'all' or when that story is active)
+  const selFoundation = useMemo(() => new Set(selection.filter(r => r.kind === 'footing' || r.kind === 'pile').map(r => `${r.kind}:${r.id}`)), [selection]);
+  const showFoundations = v.show.columns && (v.storyFilter !== 'active' || !active || sortedStories(p)[0]?.id === active.id);
 
   return (
     <>
@@ -483,6 +488,10 @@ function Scene() {
         <MemberView key={m.id} m={m} a={nodes.get(m.startNode)} b={nodes.get(m.endNode)} sec={secs.get(m.sectionId)} mode={v.displayMode}
           selected={selMembers.has(m.id)} hovered={hover?.kind === 'member' && hover.id === m.id} showLocal={v.show.localAxes} />
       ))}
+      {showFoundations && (p.footings.length > 0 || p.piles.length > 0) && (
+        <FoundationsView footings={p.footings} piles={p.piles} wireframe={v.displayMode !== 'solid'}
+          selected={selFoundation} hovered={hover && (hover.kind === 'footing' || hover.kind === 'pile') ? `${hover.kind}:${hover.id}` : null} />
+      )}
       {visNodes.length > 0 && <NodesView nodes={visNodes} selected={selNodes} hovered={hover?.kind === 'node' ? hover.id : null} pending={pending} radius={Math.max(0.05, extent * 0.004)} />}
       {v.show.labels && visibleMembers.length > MAX_LABELS && (
         <ScreenLabel position={engToRender([0, 0, zWork])} anchor="left" style="member" text={`ป้ายชื่อซ่อนอยู่: ชิ้นส่วนที่แสดง ${visibleMembers.length} ชิ้น เกิน ${MAX_LABELS} — ใช้ตัวกรองชั้นเพื่อดูป้ายชื่อ`} />
@@ -529,6 +538,7 @@ function refFromHits(hits: THREE.Intersection[]): SelRef | null {
     if (ud.kind === 'node-instances' && h.instanceId !== undefined && ud.ids) return { kind: 'node', id: ud.ids[h.instanceId] };
     if (ud.kind === 'member-instances' && h.instanceId !== undefined && ud.ids?.[h.instanceId]) return { kind: 'member', id: ud.ids[h.instanceId] };
     if (ud.kind === 'member' && ud.id) return { kind: 'member', id: ud.id };
+    if ((ud.kind === 'footing' || ud.kind === 'pile') && ud.id) return { kind: ud.kind, id: ud.id };
   }
   return null;
 }

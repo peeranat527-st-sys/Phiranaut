@@ -70,7 +70,7 @@ function schemaCases(): { name: string; text: string }[] {
     mut('nodal load with 5 components', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0] }]; }),
     mut('valid nodal load', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0, 0] }]; }),
     mut('analysisResults not null', r => { r.future.analysisResults = {}; }),
-    mut('newer schema version', r => { r.schemaVersion = 5; }),
+    mut('newer schema version', r => { r.schemaVersion = 6; }),
     mut('schema version 0', r => { r.schemaVersion = 0; }),
     mut('fractional schema version', r => { r.schemaVersion = 1.5; }),
     // Package 01.2: v1 → v2 migration (members get metadata {}, materials verification null)
@@ -81,6 +81,13 @@ function schemaCases(): { name: string; text: string }[] {
     mut('verification values not finite', r => { r.materials[0].verification = { standard: 'Std 1', clause: '1', verifiedBy: 'A', verifiedAt: '2026-12-10T00:00:00.000Z', values: { E: null }, note: '' }; }),
     mut('wrong schema id', r => { r.schema = 'other'; }),
     mut('negative offset (schema accepts, validation reports)', r => { r.members[0].offsets.start = -10; }),
+    // Package 01.6 schema
+    mut('v4 file without foundations', r => { r.schemaVersion = 4; delete r.footings; delete r.piles; }),
+    mut('unknown pile type', r => { r.piles[0].type = 'micro'; }),
+    mut('pile size zero', r => { r.piles[0].size = 0; }),
+    mut('footing size negative', r => { r.footings[0].size.H = -1; }),
+    mut('unknown footing kind', r => { r.footings[0].kind = 'raft'; }),
+    mut('as-built without note', r => { r.piles[0].asBuilt = { x: 0, y: 0, surveyedAt: '' }; }),
     // 01.5 review M06: one reserved-key policy — "__proto__" removed and reported, "constructor" kept
     { name: 'reserved and prototype-named keys', text: demo.replace('{', '{"constructor":"retained","prototype":{"a":1},"__proto__":{"polluted":true},').replace('"metadata": {}', '"metadata": {"__proto__": {"x": 1}, "constructor": 2}') },
     { name: 'infinite coordinate', text: demo.replace(/"x":\s*0(?=[,}])/, '"x": 1e999') },
@@ -155,6 +162,35 @@ function validationCases(): { name: string; project: Project }[] {
   add('physical length out of range', p => lone(p, [90000, 0, 0], [94000, 0, 0], { levelOffsets: { start: -1.7e308, end: 1.7e308 } }));
   // re-review C01: finite length, physical end coordinates overflow
   add('physical end coordinates out of range', p => lone(p, [90000, 0, 1e308], [94000, 0, 1e308], { levelOffsets: { start: 1e308, end: 1e308 } }));
+  // Package 01.6: foundations (base = demo with 12 pile caps / 48 piles, two piles surveyed)
+  const pile = (p: Project, i: number) => p.piles[i] as Record<string, any>;
+  add('pile head above cap', p => { pile(p, 0).headZ = 100; });
+  add('pile head below cap', p => { pile(p, 0).headZ = -700; });
+  add('pile outside cap', p => { pile(p, 0).design.x += 2000; });
+  add('pile close to cap edge', p => { pile(p, 4).design.x -= 100; });
+  add('piles overlap', p => { pile(p, 5).design = { ...pile(p, 4).design }; });
+  add('piles closer than sample spacing', p => { pile(p, 5).design.x = pile(p, 4).design.x + 400; });
+  add('pile footing missing', p => { pile(p, 6).footingId = 'F-404'; });
+  add('pile in spread footing', p => { (p.footings[2] as Record<string, any>).kind = 'spread'; });
+  add('pile cap without piles', p => { p.piles = p.piles.filter(q => q.footingId !== p.footings[3].id); });
+  add('footing top not at column base', p => { p.footings[4].topZ = -200; });
+  add('footing column node missing', p => { p.footings[5].columnNodeId = 'N-404'; });
+  add('footing material missing', p => { p.footings[6].materialId = 'MAT-404'; });
+  add('as-built deviation and eccentricity', p => {
+    for (const q of p.piles.filter(x => x.footingId === p.footings[7].id)) q.asBuilt = { x: q.design.x + 120, y: q.design.y, surveyedAt: '', note: '' };
+  });
+  add('as-built outside cap', p => { const q = p.piles.find(x => x.footingId === p.footings[8].id)!; q.asBuilt = { x: q.design.x - 900, y: q.design.y, surveyedAt: '', note: '' }; });
+  add('rotated cap with bored piles', p => {
+    const f = p.footings[9]; f.rotation = Math.PI / 6;
+    for (const q of p.piles.filter(x => x.footingId === f.id)) {
+      const lx = q.design.x - f.center.x, ly = q.design.y - f.center.y, c = Math.cos(f.rotation), s = Math.sin(f.rotation);
+      q.design = { x: f.center.x + lx * c - ly * s, y: f.center.y + lx * s + ly * c }; q.type = 'bored';
+    }
+    // as-built 250 mm along the cap's LOCAL y from the last pile → outside the rotated cap
+    const q = p.piles.filter(x => x.footingId === f.id).at(-1)!;
+    q.asBuilt = { x: q.design.x - 250 * Math.sin(f.rotation), y: q.design.y + 250 * Math.cos(f.rotation), surveyedAt: '', note: '' };
+  });
+  add('duplicate pile id', p => { p.piles.push({ ...p.piles[0] }); });
   // 01.5 review M02
   add('cardinal 11 on channel is pending', p => {
     p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id });
@@ -199,7 +235,7 @@ describe('TS ↔ Python contract files', () => {
       const issues = all.map(i => `${i.severity}:${i.code}`).sort();
       // Package 01.2 (M01): quantity status and gross volume must match the engine summary
       const q = projectQuantities(c.project, all);
-      return { name: c.name, project: c.project, issues, quantity: { status: q.status, grossVolume_m3: q.grossVolume === null ? null : q.grossVolume / 1e9, errorCount: q.errorCount } };
+      return { name: c.name, project: c.project, issues, quantity: { status: q.status, grossVolume_m3: q.grossVolume === null ? null : q.grossVolume / 1e9, errorCount: q.errorCount, footingVolume_m3: q.footingVolume === null ? null : q.footingVolume / 1e9, pileVolume_m3: q.pileVolume === null ? null : q.pileVolume / 1e9 } };
     });
     // every case except the demo must produce at least one issue it was built for
     const demoIssues = new Set(out[0].issues);

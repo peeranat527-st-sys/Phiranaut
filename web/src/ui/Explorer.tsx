@@ -68,6 +68,13 @@ export default function Explorer() {
         <Branch label="Beams" count={beams.length}>
           {beams.slice(0, LIMIT).map(m => <Item key={m.id} r={{ kind: 'member', id: m.id }}>{m.id}</Item>)}
         </Branch>
+        {/* Package 01.6 */}
+        <Branch label="Foundations" count={p.footings.length}>
+          {p.footings.slice(0, LIMIT).map(f => <Item key={f.id} r={{ kind: 'footing', id: f.id }}>{f.id} <small>({p.piles.filter(q => q.footingId === f.id).length} เข็ม)</small></Item>)}
+        </Branch>
+        <Branch label="Piles" count={p.piles.length}>
+          {p.piles.slice(0, LIMIT).map(q => <Item key={q.id} r={{ kind: 'pile', id: q.id }}>{q.id}{q.asBuilt ? ' ⌖' : ''}</Item>)}
+        </Branch>
         <li><button className="leaf" onClick={() => openDialog('validation')}>✔ Validation <span className="sev error">{c.error}</span> <span className="sev warning">{c.warning}</span> <span className="sev info">{c.info}</span></button></li>
         <Branch label="Future modules">
           {['Load Cases', 'Load Combinations', 'Boundary Conditions', 'Analysis Results', 'Design Results', 'Quantities', 'Drawings'].map(t => <li key={t} className="more">{t} — Coming Soon</li>)}

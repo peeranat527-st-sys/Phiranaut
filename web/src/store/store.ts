@@ -12,7 +12,7 @@ import { validateProject, type ValidationIssue } from '../core/validation/valida
 import { pushHistory, redo, undo, type HistoryState } from './history';
 
 export type Tool = 'select' | 'node' | 'column' | 'beam';
-export type SelKind = 'node' | 'member' | 'grid' | 'story' | 'material' | 'section' | 'project';
+export type SelKind = 'node' | 'member' | 'grid' | 'story' | 'material' | 'section' | 'project' | 'footing' | 'pile';
 export interface SelRef { kind: SelKind; id: string }
 export type LogLevel = 'info' | 'success' | 'warning' | 'error';
 export interface LogEntry { t: number; level: LogLevel; text: string }
@@ -90,6 +90,7 @@ function consistent(s: AppState, p: Project): Partial<AppState> {
   const alive = new Set([
     ...p.nodes.map(n => 'node:' + n.id), ...p.members.map(m => 'member:' + m.id), ...p.materials.map(m => 'material:' + m.id),
     ...p.sections.map(q => 'section:' + q.id), ...p.stories.map(q => 'story:' + q.id), ...[...p.grids.x, ...p.grids.y].map(g => 'grid:' + g.id), 'project:meta',
+    ...p.footings.map(f => 'footing:' + f.id), ...p.piles.map(q => 'pile:' + q.id),
   ]);
   const ok = (r: SelRef | null) => !!r && alive.has(`${r.kind}:${r.id}`);
   const active = p.view.activeStoryId;

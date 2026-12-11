@@ -1,6 +1,6 @@
 {
   "schema": "civilverse.project",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "meta": {
     "projectId": "demo-0000-0000-0000-000000000001",
     "name": "Demo RC Frame (3 storeys)",
@@ -2588,6 +2588,968 @@
         "end": 0
       },
       "cardinalPoint": 8
+    }
+  ],
+  "footings": [
+    {
+      "id": "F-001",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 0,
+        "y": 0
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-001",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-002",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 0,
+        "y": 5000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-003",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-003",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 0,
+        "y": 10000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-005",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-004",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 4000,
+        "y": 0
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-007",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-005",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 4000,
+        "y": 5000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-009",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-006",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 4000,
+        "y": 10000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-011",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-007",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 8000,
+        "y": 0
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-013",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-008",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 8000,
+        "y": 5000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-015",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-009",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 8000,
+        "y": 10000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-017",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-010",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 12000,
+        "y": 0
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-019",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-011",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 12000,
+        "y": 5000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-021",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "F-012",
+      "kind": "pileCap",
+      "name": "",
+      "center": {
+        "x": 12000,
+        "y": 10000
+      },
+      "topZ": 0,
+      "size": {
+        "B": 1100,
+        "L": 1100,
+        "H": 600
+      },
+      "rotation": 0,
+      "columnNodeId": "N-023",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    }
+  ],
+  "piles": [
+    {
+      "id": "P-001",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": -330,
+        "y": -330
+      },
+      "asBuilt": {
+        "x": -270,
+        "y": -370,
+        "surveyedAt": "2026-12-11",
+        "note": "ตัวอย่าง (DEMO)"
+      },
+      "footingId": "F-001",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-002",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 330,
+        "y": -330
+      },
+      "asBuilt": {
+        "x": 450,
+        "y": -330,
+        "surveyedAt": "2026-12-11",
+        "note": "ตัวอย่าง (DEMO)"
+      },
+      "footingId": "F-001",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-003",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": -330,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-001",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-004",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 330,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-001",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-005",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": -330,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-002",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-006",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 330,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-002",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-007",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": -330,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-002",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-008",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 330,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-002",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-009",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": -330,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-003",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-010",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 330,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-003",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-011",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": -330,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-003",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-012",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 330,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-003",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-013",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 3670,
+        "y": -330
+      },
+      "asBuilt": null,
+      "footingId": "F-004",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-014",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 4330,
+        "y": -330
+      },
+      "asBuilt": null,
+      "footingId": "F-004",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-015",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 3670,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-004",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-016",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 4330,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-004",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-017",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 3670,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-005",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-018",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 4330,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-005",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-019",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 3670,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-005",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-020",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 4330,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-005",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-021",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 3670,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-006",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-022",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 4330,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-006",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-023",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 3670,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-006",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-024",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 4330,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-006",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-025",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 7670,
+        "y": -330
+      },
+      "asBuilt": null,
+      "footingId": "F-007",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-026",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 8330,
+        "y": -330
+      },
+      "asBuilt": null,
+      "footingId": "F-007",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-027",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 7670,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-007",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-028",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 8330,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-007",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-029",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 7670,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-008",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-030",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 8330,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-008",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-031",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 7670,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-008",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-032",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 8330,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-008",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-033",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 7670,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-009",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-034",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 8330,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-009",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-035",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 7670,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-009",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-036",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 8330,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-009",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-037",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 11670,
+        "y": -330
+      },
+      "asBuilt": null,
+      "footingId": "F-010",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-038",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 12330,
+        "y": -330
+      },
+      "asBuilt": null,
+      "footingId": "F-010",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-039",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 11670,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-010",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-040",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 12330,
+        "y": 330
+      },
+      "asBuilt": null,
+      "footingId": "F-010",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-041",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 11670,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-011",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-042",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 12330,
+        "y": 4670
+      },
+      "asBuilt": null,
+      "footingId": "F-011",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-043",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 11670,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-011",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-044",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 12330,
+        "y": 5330
+      },
+      "asBuilt": null,
+      "footingId": "F-011",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-045",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 11670,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-012",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-046",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 12330,
+        "y": 9670
+      },
+      "asBuilt": null,
+      "footingId": "F-012",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-047",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 11670,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-012",
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "P-048",
+      "type": "drivenSquare",
+      "size": 220,
+      "length": 12000,
+      "headZ": -525,
+      "design": {
+        "x": 12330,
+        "y": 10330
+      },
+      "asBuilt": null,
+      "footingId": "F-012",
+      "materialId": "MAT-C24",
+      "metadata": {}
     }
   ],
   "future": {

@@ -2,6 +2,7 @@
  * DEMONSTRATION MODEL — NOT FOR CONSTRUCTION.
  * Section sizes are sample values for software testing, not a structural design.
  */
+import { columnBaseNodes, createFootings, setPilesAsBuilt } from '../model/foundations';
 import { sampleMaterials } from '../library/materials';
 import { addSection } from '../library/sections';
 import { setGrid } from '../model/grid';
@@ -43,5 +44,17 @@ export function buildDemoProject(now = new Date()): Project {
     future: { ...p.future, boundaryConditions: [{ id: 'BC-FIX', name: 'Fixed (definition only)', dof: [true, true, true, true, true, true] }] },
     view: { ...p.view, activeStoryId: sortedStories(p)[1].id },
   };
+  // Package 01.6: 4-pile caps under every column (driven square piles 220 mm, 12 m — SAMPLE sizes)
+  p = createFootings(p, columnBaseNodes(p), {
+    kind: 'pileCap', H: 600, materialId: 'MAT-C24',
+    piles: { type: 'drivenSquare', size: 220, length: 12000, count: 4 },
+  }).project;
+  // demonstration of surveyed (as-built) positions: two piles of the first cap off their design position
+  const f1 = p.footings[0].id;
+  const [q1, q2] = p.piles.filter(q => q.footingId === f1);
+  p = setPilesAsBuilt(p, [
+    { pileId: q1.id, mode: 'offset', x: 60, y: -40, surveyedAt: '2026-12-11', note: 'ตัวอย่าง (DEMO)' },
+    { pileId: q2.id, mode: 'offset', x: 120, y: 0, surveyedAt: '2026-12-11', note: 'ตัวอย่าง (DEMO)' },
+  ]);
   return p;
 }

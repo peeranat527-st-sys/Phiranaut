@@ -5,9 +5,10 @@ import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/libr
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
 import { projectQuantities } from '../core/model/quantities';
+import { columnBaseNodes, createFootings, FOOTING_KIND_LABEL, footingVolume, foundationQuantities, FOUNDATION_RULES, parseAsBuiltList, pileDeviation, PILE_TYPE_LABEL, pileVolume, setPilesAsBuilt } from '../core/model/foundations';
 import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USAGE_LABEL, type ScheduleRow } from '../core/model/modeling';
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
-import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
+import { SECTION_SHAPES, type FootingKind, type Material, type PileType, type SectionShape } from '../core/model/schema';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
 import { applyUnitPreset, defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
 import { download, forgetFileHandle } from '../io/fileio';
@@ -394,6 +395,7 @@ function ScheduleDialog() {
             <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume, r.status)}</td></tr>
         ))}
       </tbody></table></div>
+      {(p.footings.length > 0 || p.piles.length > 0) && <FoundationSchedule blocked={q.status === 'blocked'} />}
       {q.status === 'blocked' && <p className="note" data-testid="schedule-blocked">⚠ โมเดลมี Validation Error {q.errorCount} รายการ — ยอดรวมถูกระงับจนกว่าจะแก้ (ชิ้นที่ Invalid ไม่แสดงปริมาตร)</p>}
       <p className="note">Length = ความยาว analytical (จุดต่อถึงจุดต่อ) · ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิของชิ้นส่วนจริง (รวม level offset หัก end offset) เป็นปริมาณจากโมเดลแบบ provisional ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
     </Modal>
@@ -496,7 +498,7 @@ function ValidationDialog() {
         {shown.length === 0 && <p className="note">ไม่พบปัญหา</p>}
         {shown.map(i => (
           <button key={i.key} className={'vitem ' + i.severity} onClick={() => {
-            const refs = i.refs.filter(r => r.kind === 'node' || r.kind === 'member' || r.kind === 'material' || r.kind === 'section' || r.kind === 'story' || r.kind === 'grid') as never[];
+            const refs = i.refs.filter(r => r.kind === 'node' || r.kind === 'member' || r.kind === 'material' || r.kind === 'section' || r.kind === 'story' || r.kind === 'grid' || r.kind === 'footing' || r.kind === 'pile') as never[];
             if (refs.length) { select(refs); useApp.getState().openDialog(null); useApp.getState().message('info', `เลือก ${refs.length} รายการจาก ${i.code}`); }
           }}>
             <b>{i.severity.toUpperCase()}</b> <code>{i.code}</code> {i.message}
@@ -535,6 +537,8 @@ export default function Dialogs() {
     case 'merge': return <MergePreviewDialog />;
     case 'copyStories': return <CopyToStoriesDialog />;
     case 'schedule': return <ScheduleDialog />;
+    case 'foundation': return <FoundationDialog />;
+    case 'asBuilt': return <AsBuiltDialog />;
     default: return null;
   }
 }
@@ -592,5 +596,134 @@ function MergePreviewDialog() {
         <button className="btn pri" disabled={!pv.clusters.length || open > 0} onClick={run}>{open > 0 ? `ยังต้องเลือกอีก ${open} รายการ` : 'รวมจุดต่อ'}</button>
       </div>
     </Modal>
+  );
+}
+// ------------------------------------------------------------------ foundations (Package 01.6)
+/** Create pile caps or spread footings under column bases (selected nodes/columns, or all). */
+function FoundationDialog() {
+  const p = useApp(s => s.project);
+  const sel = useApp(s => s.selection);
+  const apply = useApp(s => s.apply);
+  const bases = columnBaseNodes(p);
+  const selNodes = [...new Set([
+    ...sel.filter(r => r.kind === 'node').map(r => r.id),
+    ...sel.filter(r => r.kind === 'member').map(r => p.members.find(m => m.id === r.id)).filter(m => m?.type === 'column').map(m => m!.startNode),
+  ])].filter(id => bases.includes(id));
+  const [scope, setScope] = useState<'selected' | 'all'>(selNodes.length ? 'selected' : 'all');
+  const [kind, setKind] = useState<FootingKind>('pileCap');
+  // defaults in the user's display units (values are SAMPLE sizes)
+  const [f, setF] = useState(() => ({ B: '', L: '', H: toInput('sectionLength', 600), pileType: 'drivenSquare' as PileType, size: toInput('sectionLength', 220), length: toInput('structureLength', 12000), count: '4', spacing: '' }));
+  const L = du('structureLength'), SL = du('sectionLength');
+  const concrete = p.materials.filter(m => m.kind === 'concrete');
+  const [mat, setMat] = useState(concrete[0]?.id ?? '');
+  const targets = scope === 'all' ? bases : selNodes;
+  const already = targets.filter(id => p.footings.some(x => x.columnNodeId === id)).length;
+  const num = (dim: 'structureLength' | 'sectionLength', v: string) => (v.trim() === '' ? undefined : fromInput(dim, v, du(dim)) ?? NaN);
+  const run = () => {
+    const piles = kind === 'pileCap' ? { type: f.pileType, size: num('sectionLength', f.size)!, length: num('structureLength', f.length)!, count: Number(f.count), spacing: num('sectionLength', f.spacing) } : undefined;
+    let made: string[] = [], skipped: string[] = [];
+    const ok = apply(`สร้างฐานราก ${targets.length} ตำแหน่ง`, q => {
+      const r = createFootings(q, targets, { kind, B: num('sectionLength', f.B), L: num('sectionLength', f.L), H: num('sectionLength', f.H)!, materialId: mat, piles });
+      made = r.footingIds; skipped = r.skipped; return r.project;
+    });
+    if (!ok) return;
+    const msg = useApp.getState().message;
+    if (skipped.length) msg('warning', `ข้าม ${skipped.length} ตำแหน่งที่มีฐานรากอยู่แล้ว`);
+    msg('success', `สร้างฐานราก ${made.length} ตัว`);
+    if (made.length) useApp.getState().select(made.map(id => ({ kind: 'footing' as const, id })));
+    useApp.getState().openDialog(null);
+  };
+  const T = (k: keyof typeof f, label: string, unit: string, ph = '') => <label>{label} <input className="pedit" data-testid={'fd-' + k} value={f[k]} placeholder={ph} onChange={e => setF({ ...f, [k]: e.target.value })} style={{ width: 80 }} /> {unit}</label>;
+  return (
+    <Modal title="Foundation — ฐานราก">
+      <div className="row">
+        <label><input type="radio" checked={scope === 'selected'} disabled={!selNodes.length} onChange={() => setScope('selected')} /> โคนเสาที่เลือก ({selNodes.length})</label>
+        <label><input type="radio" checked={scope === 'all'} onChange={() => setScope('all')} /> โคนเสาทั้งหมด ({bases.length})</label>
+      </div>
+      {already > 0 && <p className="note warn">{already} ตำแหน่งมีฐานรากอยู่แล้ว จะถูกข้าม</p>}
+      <div className="row">
+        <label><input type="radio" checked={kind === 'pileCap'} onChange={() => setKind('pileCap')} /> {FOOTING_KIND_LABEL.pileCap}</label>
+        <label><input type="radio" checked={kind === 'spread'} onChange={() => setKind('spread')} /> {FOOTING_KIND_LABEL.spread}</label>
+      </div>
+      <h4>ฐานราก</h4>
+      <div className="row">{T('B', 'B', SL, kind === 'pileCap' ? 'อัตโนมัติ' : '')}{T('L', 'L', SL, kind === 'pileCap' ? 'อัตโนมัติ' : '')}{T('H', 'H (หนา)', SL)}
+        <label>วัสดุ <select className="pedit" value={mat} onChange={e => setMat(e.target.value)}>{concrete.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label></div>
+      {kind === 'pileCap' && <>
+        <h4>เสาเข็ม</h4>
+        <div className="row">
+          <label>ชนิด <select className="pedit" data-testid="fd-pileType" value={f.pileType} onChange={e => setF({ ...f, pileType: e.target.value as PileType })}>{(Object.keys(PILE_TYPE_LABEL) as PileType[]).map(k => <option key={k} value={k}>{PILE_TYPE_LABEL[k]}</option>)}</select></label>
+          {T('size', f.pileType === 'bored' ? 'Ø' : 'ขนาด', SL)}{T('length', 'ยาว', L)}
+          <label>จำนวน <select className="pedit" data-testid="fd-count" value={f.count} onChange={e => setF({ ...f, count: e.target.value })}>{[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} ต้น</option>)}</select></label>
+          {T('spacing', 'ระยะห่าง', SL, `${FOUNDATION_RULES.minSpacingFactor}×ขนาด`)}
+        </div>
+        <p className="note">B × L ว่างไว้ = คำนวณจากรูปแบบกลุ่มเข็ม + ระยะขอบ {FOUNDATION_RULES.capEdgeFactor}×ขนาดเข็ม · หัวเข็มฝังในฐานราก {FOUNDATION_RULES.headEmbedment} มม. · ค่าระยะห่าง/ระยะขอบเป็น<b>ค่าตัวอย่าง</b> ยังไม่ได้ตรวจกับมาตรฐาน</p>
+      </>}
+      <p className="note">ฐานรากวางที่โคนเสา หลังฐานรากเสมอระดับโคนเสา · คานคอดิน: ใช้คำสั่ง Beam บนชั้นฐาน · ยังไม่มีการคำนวณกำลังรับน้ำหนักเข็ม (Package 02)</p>
+      <div className="actions"><button className="btn pri" data-testid="fd-create" disabled={!targets.length || !mat} onClick={run}>สร้างฐานราก</button></div>
+    </Modal>
+  );
+}
+
+/**
+ * Surveyed (as-built) pile positions: paste a list `pile id, dx, dy` (deviation from the design
+ * position) or `pile id, x, y` (surveyed coordinates). The piles move to where they really are.
+ */
+function AsBuiltDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const [mode, setMode] = useState<'offset' | 'xy'>('offset');
+  const [text, setText] = useState('');
+  const [date, setDate] = useState('');
+  const U = du('sectionLength');
+  const parsed = parseAsBuiltList(text, mode, v => fromInput('sectionLength', String(v), U) ?? NaN);
+  const unknown = parsed.inputs.filter(i => !p.piles.some(q => q.id === i.pileId)).map(i => i.pileId);
+  const run = () => {
+    const ok = apply(`บันทึกตำแหน่งเข็มจริง ${parsed.inputs.length} ต้น`, q => setPilesAsBuilt(q, parsed.inputs.map(i => ({ ...i, surveyedAt: date }))));
+    if (!ok) return;
+    useApp.getState().message('success', `บันทึกตำแหน่งจริงของเสาเข็ม ${parsed.inputs.length} ต้นแล้ว — เข็มย้ายไปตำแหน่งจริงในโมเดล`);
+    useApp.getState().select(parsed.inputs.map(i => ({ kind: 'pile' as const, id: i.pileId })));
+    useApp.getState().openDialog(null);
+  };
+  return (
+    <Modal title="Pile As-built — ตำแหน่งเสาเข็มจริง">
+      <div className="row">
+        <label><input type="radio" checked={mode === 'offset'} onChange={() => setMode('offset')} /> ค่าเยื้องจากตำแหน่งตามแบบ (dx, dy)</label>
+        <label><input type="radio" checked={mode === 'xy'} onChange={() => setMode('xy')} /> พิกัดที่สำรวจได้ (x, y)</label>
+      </div>
+      <p className="note">วางรายการจากผลสำรวจ บรรทัดละ 1 ต้น: <code>รหัสเข็ม, {mode === 'offset' ? 'dx, dy' : 'x, y'}</code> หน่วย {U} (คั่นด้วย , หรือ tab หรือเว้นวรรค) · บรรทัดที่ขึ้นต้นด้วย # ถูกข้าม</p>
+      <textarea className="pedit" data-testid="asbuilt-text" rows={8} style={{ width: '100%', fontFamily: 'monospace' }} value={text} placeholder={mode === 'offset' ? 'P-001, 60, -40\nP-002, 120, 0' : 'P-001, 4060, 4960'} onChange={e => setText(e.target.value)} />
+      <div className="row"><label>วันที่สำรวจ <input className="pedit" value={date} placeholder="2026-12-11" onChange={e => setDate(e.target.value)} /></label></div>
+      {parsed.errors.map(e => <p key={e} className="note warn">{e}</p>)}
+      {unknown.length > 0 && <p className="note warn">ไม่พบเสาเข็ม: {unknown.join(', ')}</p>}
+      <p className="note">อ่านได้ {parsed.inputs.length} ต้น · ตำแหน่งจริงใช้กับภาพ, ระยะห่าง/ระยะขอบ และค่าเยื้องศูนย์ของกลุ่มเข็ม · ตำแหน่งตามแบบยังเก็บไว้</p>
+      <div className="actions"><button className="btn pri" data-testid="asbuilt-apply" disabled={!parsed.inputs.length || !!parsed.errors.length || !!unknown.length} onClick={run}>บันทึก</button></div>
+    </Modal>
+  );
+}
+
+/** Package 01.6: footings and piles in the schedule (volumes provisional, withheld when blocked). */
+function FoundationSchedule({ blocked }: { blocked: boolean }) {
+  const p = useApp(s => s.project);
+  const select = useApp(s => s.select);
+  const fq = foundationQuantities(p);
+  const V = du('volume'), L = du('structureLength');
+  const vol = (v: number) => (blocked ? 'Blocked' : fmt('volume', v));
+  const csv = () => {
+    const rows: (string | number)[][] = [
+      ...p.footings.map(f => [f.id, f.kind, toInput('sectionLength', f.size.B), toInput('sectionLength', f.size.L), toInput('sectionLength', f.size.H), '', '', '', '', blocked ? '' : toInput('volume', footingVolume(f))]),
+      ...p.piles.map(x => { const d = pileDeviation(x); return [x.id, x.type, '', '', '', toInput('sectionLength', x.size), toInput('structureLength', x.length), x.footingId ?? '', d ? toInput('sectionLength', d.d) : '', blocked ? '' : toInput('volume', pileVolume(x))]; }),
+    ];
+    const text = toCsv(['ID', 'Kind', `B (${du('sectionLength')})`, `L (${du('sectionLength')})`, `H (${du('sectionLength')})`, `Pile size (${du('sectionLength')})`, `Pile length (${L})`, 'Footing', `As-built deviation (${du('sectionLength')})`, `Volume (${V})`], rows)
+      + '\r\n' + toCsv(['# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ.' + (blocked ? ' Model has validation errors: volumes withheld.' : '')], []);
+    download('\ufeff' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-foundation-schedule.csv', 'text/csv');
+  };
+  return (
+    <>
+      <h4>ฐานรากและเสาเข็ม <button className="btn" onClick={csv}>Export CSV</button></h4>
+      <table className="tbl" data-testid="schedule-foundations"><thead><tr><th>รายการ</th><th>จำนวน</th><th>ความยาวรวม ({L})</th><th>ปริมาตรรวม ({V})</th></tr></thead><tbody>
+        <tr><td><button className="linkish" onClick={() => { select(p.footings.map(f => ({ kind: 'footing' as const, id: f.id }))); useApp.getState().openDialog(null); }}>ฐานราก</button></td><td className="num">{p.footings.length}</td><td></td><td className="num">{vol(fq.footingVolume)}</td></tr>
+        <tr><td><button className="linkish" onClick={() => { select(p.piles.map(x => ({ kind: 'pile' as const, id: x.id }))); useApp.getState().openDialog(null); }}>เสาเข็ม</button></td><td className="num">{p.piles.length}</td><td className="num">{fmt('structureLength', fq.pileLength)}</td><td className="num">{vol(fq.pileVolume)}</td></tr>
+      </tbody></table>
+    </>
   );
 }

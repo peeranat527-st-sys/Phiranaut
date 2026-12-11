@@ -10,7 +10,8 @@ import { cardinalPointPending } from '../core/model/physical';
 import { BEAM_USAGE_OVERRIDES, CARDINAL_POINTS, type Beam } from '../core/model/schema';
 import { connectedMembers, updateNode } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
-import type { Material, Member, Project } from '../core/model/schema';
+import { clearPilesAsBuilt, FOOTING_KIND_LABEL, footingEccentricity, footingVolume, FOUNDATION_RULES, PILE_TYPE_LABEL, pileDeviation, pileVolume, setPilesAsBuilt, updateFooting, updatePiles, type FootingPatch, type PilePatch } from '../core/model/foundations';
+import type { Material, Member, Pile, Project } from '../core/model/schema';
 import { storyHeight, storyImpact, updateStory } from '../core/model/story';
 import { parseNumber, type QuantityKind } from '../core/units/units';
 import { useApp } from '../store/store';
@@ -50,6 +51,8 @@ export default function Properties() {
       : r.kind === 'story' ? <StoryProps p={p} id={r.id} />
       : r.kind === 'material' ? <MaterialProps p={p} id={r.id} />
       : r.kind === 'section' ? <SectionProps p={p} id={r.id} />
+      : r.kind === 'footing' ? <FootingProps p={p} id={r.id} />
+      : r.kind === 'pile' ? <PileProps p={p} id={r.id} />
       : <ProjectProps p={p} />;
   } else if (sel.length > 1) {
     const mids = sel.filter(r => r.kind === 'member').map(r => r.id);
@@ -177,6 +180,75 @@ function SimilarButtons() {
     <>
       <div className="psub">Select All Instances (ชนิด + หน้าตัดเดียวกัน)</div>
       <Row k=""><button className="btn" onClick={() => selectSimilarFromSelection('project')}>ทั้งโครงการ</button> <button className="btn" onClick={() => selectSimilarFromSelection('story')}>ชั้นเดียวกัน</button></Row>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ foundations (Package 01.6)
+function FootingProps({ p, id }: { p: Project; id: string }) {
+  const apply = useApp(s => s.apply);
+  const select = useApp(s => s.select);
+  const f = p.footings.find(q => q.id === id);
+  if (!f) return null;
+  const upd = (what: string, patch: FootingPatch) => apply(`${what} ${f.id}`, q => updateFooting(q, f.id, patch));
+  const piles = p.piles.filter(q => q.footingId === f.id);
+  const e = footingEccentricity(p, f.id);
+  const ecc = (x: { ex: number; ey: number; e: number } | null) => (x ? `ex ${fmt('sectionLength', x.ex)} · ey ${fmt('sectionLength', x.ey)} · e ${fmt('sectionLength', x.e)}` : '—');
+  return (
+    <>
+      <h3>{f.kind === 'pileCap' ? 'PILE CAP' : 'SPREAD FOOTING'} {f.id}</h3>
+      <Row k="Kind">{FOOTING_KIND_LABEL[f.kind]}</Row>
+      <Row k="Column base">{f.columnNodeId ?? '—'}</Row>
+      <Row k="Center x"><QEdit dim="structureLength" value={f.center.x} onCommit={v => upd('ย้ายฐานราก', { center: { ...f.center, x: v } })} /></Row>
+      <Row k="Center y"><QEdit dim="structureLength" value={f.center.y} onCommit={v => upd('ย้ายฐานราก', { center: { ...f.center, y: v } })} /></Row>
+      <Row k="Top level"><QEdit dim="structureLength" value={f.topZ} onCommit={v => upd('ระดับฐานราก', { topZ: v })} /></Row>
+      <Row k="B"><QEdit dim="sectionLength" value={f.size.B} onCommit={v => upd('ขนาดฐานราก', { size: { B: v } })} /></Row>
+      <Row k="L"><QEdit dim="sectionLength" value={f.size.L} onCommit={v => upd('ขนาดฐานราก', { size: { L: v } })} /></Row>
+      <Row k="H"><QEdit dim="sectionLength" value={f.size.H} onCommit={v => upd('ความหนาฐานราก', { size: { H: v } })} /></Row>
+      <Row k="Rotation"><QEdit dim="angle" value={f.rotation} onCommit={v => upd('หมุนฐานราก', { rotation: v })} /></Row>
+      <Row k="Material"><MaterialSelect p={p} value={f.materialId} onChange={v => upd('วัสดุฐานราก', { materialId: v })} /></Row>
+      <Row k="Volume">{fmt('volume', footingVolume(f))} <small>(provisional)</small></Row>
+      {f.kind === 'pileCap' && <>
+        <Row k="Piles">{piles.length} ต้น{e ? ` · สำรวจแล้ว ${e.surveyed}` : ''} {piles.length > 0 && <button className="linkish" onClick={() => select(piles.map(q => ({ kind: 'pile' as const, id: q.id })))}>เลือกเข็ม</button>}</Row>
+        <div className="psub">เยื้องศูนย์กลุ่มเข็มจาก{e?.reference.from === 'column' ? 'เสา' : 'ศูนย์ฐานราก'} (เรขาคณิต)</div>
+        <Row k="ตามแบบ"><span data-testid="ecc-design">{ecc(e?.design ?? null)}</span></Row>
+        <Row k="ตามจริง"><span data-testid="ecc-asbuilt">{e?.asBuilt ? ecc(e.asBuilt) : 'ยังไม่มีผลสำรวจ'}</span></Row>
+        <p className="note">ค่าเยื้องศูนย์คิดจากศูนย์ถ่วงของกลุ่มเข็ม (เข็มเท่ากันทุกต้น) เทียบกับเสา ใช้สำหรับวิเคราะห์เข็มเยื้องศูนย์ใน Package 02 · ยังไม่ใช่ผลคำนวณแรงในเข็ม</p>
+      </>}
+    </>
+  );
+}
+
+function PileProps({ p, id }: { p: Project; id: string }) {
+  const apply = useApp(s => s.apply);
+  const q = p.piles.find(x => x.id === id);
+  if (!q) return null;
+  const upd = (what: string, patch: PilePatch) => apply(`${what} ${q.id}`, s => updatePiles(s, [q.id], patch));
+  const asb = (mode: 'xy' | 'offset', x: number, y: number) => apply(`ตำแหน่งจริง ${q.id}`, s => setPilesAsBuilt(s, [{ pileId: q.id, mode, x, y }]));
+  const dev = pileDeviation(q);
+  const over = !!dev && dev.d > FOUNDATION_RULES.asBuiltTolerance;
+  return (
+    <>
+      <h3>PILE {q.id}</h3>
+      <Row k="Type"><select className="pedit" value={q.type} onChange={e => upd('ชนิดเข็ม', { type: e.target.value as Pile['type'] })}>{(Object.keys(PILE_TYPE_LABEL) as Pile['type'][]).map(k => <option key={k} value={k}>{PILE_TYPE_LABEL[k]}</option>)}</select></Row>
+      <Row k={q.type === 'bored' ? 'Diameter' : 'Size'}><QEdit dim="sectionLength" value={q.size} onCommit={v => upd('ขนาดเข็ม', { size: v })} /></Row>
+      <Row k="Length"><QEdit dim="structureLength" value={q.length} onCommit={v => upd('ความยาวเข็ม', { length: v })} /></Row>
+      <Row k="Head (cut-off)"><QEdit dim="structureLength" value={q.headZ} onCommit={v => upd('ระดับหัวเข็ม', { headZ: v })} /></Row>
+      <Row k="Tip">{fmt('structureLength', q.headZ - q.length)}</Row>
+      <Row k="Footing">{q.footingId ?? '—'}</Row>
+      <Row k="Material"><MaterialSelect p={p} value={q.materialId} onChange={v => upd('วัสดุเข็ม', { materialId: v })} /></Row>
+      <Row k="Volume">{fmt('volume', pileVolume(q))} <small>(provisional)</small></Row>
+      <div className="psub">ตำแหน่งตามแบบ (design)</div>
+      <Row k="x"><QEdit dim="structureLength" value={q.design.x} onCommit={v => upd('ตำแหน่งตามแบบ', { design: { ...q.design, x: v } })} /></Row>
+      <Row k="y"><QEdit dim="structureLength" value={q.design.y} onCommit={v => upd('ตำแหน่งตามแบบ', { design: { ...q.design, y: v } })} /></Row>
+      <div className="psub">ตำแหน่งจริงหลังติดตั้ง (as-built){q.asBuilt?.surveyedAt ? ` · สำรวจ ${q.asBuilt.surveyedAt}` : ''}</div>
+      <Row k="ค่าเยื้อง dx"><QEdit dim="sectionLength" value={dev?.dx ?? 0} onCommit={v => asb('offset', v, dev?.dy ?? 0)} /></Row>
+      <Row k="ค่าเยื้อง dy"><QEdit dim="sectionLength" value={dev?.dy ?? 0} onCommit={v => asb('offset', dev?.dx ?? 0, v)} /></Row>
+      <Row k="x จริง"><QEdit dim="structureLength" value={q.asBuilt?.x ?? NaN} onCommit={v => asb('xy', v, q.asBuilt?.y ?? q.design.y)} /></Row>
+      <Row k="y จริง"><QEdit dim="structureLength" value={q.asBuilt?.y ?? NaN} onCommit={v => asb('xy', q.asBuilt?.x ?? q.design.x, v)} /></Row>
+      <Row k="เยื้องรวม"><span data-testid="pile-deviation" className={over ? 'warn' : ''}>{dev ? `${fmt('sectionLength', dev.d)}${over ? ` เกิน ${FOUNDATION_RULES.asBuiltTolerance} มม. (ค่าตัวอย่าง)` : ''}` : 'ยังไม่มีผลสำรวจ (ใช้ตำแหน่งตามแบบ)'}</span></Row>
+      {q.asBuilt && <Row k=""><button className="btn" onClick={() => apply(`ล้างตำแหน่งจริง ${q.id}`, s => clearPilesAsBuilt(s, [q.id]))}>กลับไปใช้ตำแหน่งตามแบบ</button></Row>}
+      {q.asBuilt?.note && <Row k="Note">{q.asBuilt.note}</Row>}
     </>
   );
 }

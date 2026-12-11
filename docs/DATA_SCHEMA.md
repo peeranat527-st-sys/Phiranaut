@@ -1,4 +1,4 @@
-# DATA_SCHEMA — Project file `.cvp.json` (schema v4)
+# DATA_SCHEMA — Project file `.cvp.json` (schema v5)
 
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
@@ -12,7 +12,7 @@
 | key | type | หมายเหตุ |
 |---|---|---|
 | `schema` | `"civilverse.project"` | ตัวระบุรูปแบบไฟล์ |
-| `schemaVersion` | `4` | ไฟล์ v1–v3 migrate อัตโนมัติ ไฟล์รุ่นใหม่กว่าจะถูกปฏิเสธ |
+| `schemaVersion` | `5` | ไฟล์ v1–v4 migrate อัตโนมัติ ไฟล์รุ่นใหม่กว่าจะถูกปฏิเสธ |
 | `meta` | ProjectMeta | 1. Project Metadata |
 | `settings` | Settings | หน่วยแสดงผล, ระบบพิกัด, merge tolerance |
 | `grids` | Grids | 2. Grid |
@@ -21,6 +21,8 @@
 | `materials` | Material[] | 4. Material Data |
 | `sections` | Section[] | 5. Section Data |
 | `members` | Member[] | 6–8. Structural / Analytical / Physical (ข้อมูลชุดเดียว) |
+| `footings` | Footing[] | ฐานราก (v5, Package 01.6) |
+| `piles` | Pile[] | เสาเข็ม (v5, Package 01.6) |
 | `future` | Future | schema สำรองสำหรับโมดูลอนาคต |
 | `view` | ViewSettings | 9. View Settings |
 
@@ -132,6 +134,29 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
     - ความหมาย: แกน local n ของ CIVILVERSE = sign × แกนเดิม
   - `metadata.copiedFrom` มาจากคำสั่ง Copy
 
+## Footing (schema v5 · Package 01.6)
+```json
+{ "id": "F-001", "kind": "pileCap", "name": "", "center": { "x": 0, "y": 0 }, "topZ": 0,
+  "size": { "B": 1100, "L": 1100, "H": 600 }, "rotation": 0, "columnNodeId": "N-001",
+  "materialId": "MAT-C24", "metadata": {} }
+```
+- `kind`: `pileCap` (ฐานรากบนเข็ม) | `spread` (ฐานแผ่ — ห้ามมีเข็ม)
+- กล่อง B (แกน local x) × L (แกน local y) × H ศูนย์กลางที่ `center`, หลังฐานที่ `topZ`, หมุนรอบแกน Z ด้วย `rotation` (rad)
+- `columnNodeId`: จุดต่อโคนเสาที่ฐานรากรับ (null ได้)
+
+## Pile (schema v5 · Package 01.6)
+```json
+{ "id": "P-001", "type": "drivenSquare", "size": 220, "length": 12000, "headZ": -525,
+  "design": { "x": -330, "y": -330 },
+  "asBuilt": { "x": -270, "y": -370, "surveyedAt": "2026-12-11", "note": "" },
+  "footingId": "F-001", "materialId": "MAT-C24", "metadata": {} }
+```
+- `type`: `drivenSquare` (เข็มตอกสี่เหลี่ยม, `size` = ด้าน) | `bored` (เข็มเจาะ, `size` = เส้นผ่านศูนย์กลาง)
+- เข็มแนวดิ่ง หัวเข็ม (ระดับตัด) ที่ `headZ` ปลายที่ `headZ − length`
+- `design` = ตำแหน่งตามแบบ, `asBuilt` = ตำแหน่งจริงจากการสำรวจ (null = ยังไม่สำรวจ) ตำแหน่งที่โมเดลใช้คือ as-built ถ้ามี
+- migration v4 → v5: เพิ่ม `footings: []`, `piles: []` เท่านั้น
+- validation ที่เพิ่ม: `PILE_HEAD_LEVEL`, `PILE_OUTSIDE_FOOTING`, `PILE_OVERLAP`, `PILE_FOOTING_MISSING`, `PILE_IN_SPREAD_FOOTING` (error) · `PILE_EDGE_DISTANCE`, `PILE_SPACING`, `PILE_AS_BUILT_DEVIATION`, `PILE_AS_BUILT_OUTSIDE_FOOTING`, `FOOTING_ECCENTRICITY`, `PILECAP_WITHOUT_PILES`, `FOOTING_TOP_MISMATCH` (warning) — เกณฑ์ระยะและค่ายอมให้เป็นค่าตัวอย่าง (ADR-025)
+
 ## Future (Package 02+)
 `loadCases`, `loadCombinations`, `nodalLoads` (`F[6]`), `memberLoads`, `boundaryConditions` (`dof[6]`), `endReleases` (`start[6]`, `end[6]`), `analysisResults: null`, `designResults: null`, `reinforcement`, `quantities: null`, `drawingRefs`
 
@@ -186,10 +211,10 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - เพิ่ม `metadata: {}` และ `verification: null` เฉพาะที่ยังไม่มี
   - ไม่แก้ค่าอื่นและไม่ลบ unknown fields
   - แจ้งผู้ใช้ว่าไฟล์ถูกแปลง และไฟล์จะถูกบันทึกเป็น v2 ในครั้งถัดไป
-- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (4) จะถูกปฏิเสธ
+- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (5) จะถูกปฏิเสธ
 - **ตัวอย่าง:**
   - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
-  - ไฟล์ v4 (ปัจจุบัน): `samples/demo-project.cvp.json`
+  - ไฟล์ v5 (ปัจจุบัน): `samples/demo-project.cvp.json`
 - **กติกาที่ validation เปลี่ยนใน v2:**
   - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
   - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข
