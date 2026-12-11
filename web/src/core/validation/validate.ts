@@ -5,10 +5,11 @@ import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/un
 import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
 import { FOUNDATION_RULES, footingEccentricity, footingEdgeDistance, GEOM_EPS_MM, pileDeviation, pilePlan, pilesOverlap, toFootingLocal } from '../model/foundations';
+import { bearingEdges, openingInside, polygonProblem, polygonsOverlap, POLYGON_PROBLEM_LABEL, slabDepth, SLAB_RULES, slabsOverlap, supportedEdges } from '../model/slabs';
 import type { Pile, Project } from '../model/schema';
 
 export type Severity = 'error' | 'warning' | 'info';
-export type RefKind = 'node' | 'member' | 'material' | 'section' | 'story' | 'grid' | 'project' | 'footing' | 'pile';
+export type RefKind = 'node' | 'member' | 'material' | 'section' | 'story' | 'grid' | 'project' | 'footing' | 'pile' | 'slab';
 
 export interface ValidationIssue {
   key: string; // stable key for React lists
@@ -39,6 +40,7 @@ export function validateProject(p: Project): ValidationIssue[] {
   dupCheck('grid', 'กริด', [...p.grids.x, ...p.grids.y].map(g => g.id));
   dupCheck('footing', 'ฐานราก', p.footings.map(f => f.id));
   dupCheck('pile', 'เสาเข็ม', p.piles.map(q => q.id));
+  dupCheck('slab', 'พื้น', p.slabs.map(s => s.id));
 
   // ---- units / settings ----
   // schema v3: one check per quantity kind (mirror of DisplayUnits.problems() in schema.py)
@@ -190,6 +192,8 @@ export function validateProject(p: Project): ValidationIssue[] {
 
   // ---- foundations (schema v5, Package 01.6) — same rules in engine/validate.py ----
   validateFoundations(p, push);
+  // ---- slabs (schema v6, Package 01.7) — same rules in engine/validate.py ----
+  validateSlabs(p, push);
 
   const rank: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
   return out.sort((x, y) => rank[x.severity] - rank[y.severity]);
@@ -259,5 +263,65 @@ function validateFoundations(p: Project, push: (s: Severity, code: string, msg: 
       if (pilesOverlap(footings.get(ps[i].footingId!), ps[i], ps[j])) push('error', 'PILE_OVERLAP', `เสาเข็ม ${ps[i].id} และ ${ps[j].id} ซ้อนกัน (ห่าง ${d.toFixed(0)} มม.)`, refs);
       else if (d < R.minSpacingFactor * Math.max(ps[i].size, ps[j].size) - EPS) push('warning', 'PILE_SPACING', `เสาเข็ม ${ps[i].id} และ ${ps[j].id} ห่างกัน ${d.toFixed(0)} มม. น้อยกว่า ${R.minSpacingFactor}×ขนาดเข็ม${sampleNote}`, refs);
     }
+  }
+}
+
+/**
+ * Slab checks (Package 01.7). Geometry, references and support only; thickness limits are SAMPLE
+ * values (SLAB_RULES). Mirror: _validate_slabs() in engine/civilverse_engine/validate.py.
+ */
+function validateSlabs(p: Project, push: (s: Severity, code: string, msg: string, refs?: ValidationIssue['refs']) => void) {
+  const tol = p.settings.mergeTolerance;
+  const mats = new Set(p.materials.map(m => m.id));
+  const stories = indexById(p.stories);
+  const lowest = [...p.stories].sort((a, b) => a.elevation - b.elevation)[0]?.id;
+  const sample = ' (เกณฑ์ตัวอย่าง ยังไม่ได้ตรวจกับมาตรฐาน)';
+  // opening ids are unique across the project
+  const seen = new Set<string>();
+  for (const s of p.slabs) for (const o of s.openings) {
+    if (seen.has(o.id)) push('error', 'DUPLICATE_ID', `ช่องเปิด รหัส ${o.id} ซ้ำ (พื้น ${s.id})`, [{ kind: 'slab', id: s.id }]);
+    seen.add(o.id);
+  }
+  const valid: typeof p.slabs = [];
+  for (const s of p.slabs) {
+    const ref = [{ kind: 'slab' as const, id: s.id }];
+    if (!mats.has(s.materialId)) push('error', 'INVALID_MATERIAL_REF', `พื้น ${s.id}: ไม่พบวัสดุ ${s.materialId}`, ref);
+    const st = stories.get(s.storyId);
+    if (!st) push('error', 'SLAB_STORY_MISSING', `พื้น ${s.id}: ไม่พบชั้น ${s.storyId}`, ref);
+    else if (!Number.isFinite(st.elevation + s.levelOffset - slabDepth(s))) push('error', 'NON_FINITE_GEOMETRY', `พื้น ${s.id}: ระดับพื้นเกินช่วงตัวเลข`, ref);
+    const pr = polygonProblem(s.boundary, tol);
+    if (pr) { push('error', 'SLAB_INVALID_BOUNDARY', `พื้น ${s.id}: รูปพื้น${POLYGON_PROBLEM_LABEL[pr]}`, ref); continue; }
+    let openingsOk = true;
+    for (const o of s.openings) {
+      const po = polygonProblem(o.boundary, tol);
+      if (po) { push('error', 'OPENING_INVALID_BOUNDARY', `พื้น ${s.id}: ช่องเปิด ${o.id} ${POLYGON_PROBLEM_LABEL[po]}`, ref); openingsOk = false; continue; }
+      if (!openingInside(o.boundary, s.boundary)) { push('error', 'OPENING_OUTSIDE_SLAB', `พื้น ${s.id}: ช่องเปิด ${o.id} ไม่อยู่ภายในพื้นทั้งหมด (แตะหรือเลยขอบพื้น)`, ref); openingsOk = false; }
+    }
+    const good = s.openings.filter(o => polygonProblem(o.boundary, tol) === null);
+    for (let i = 0; i < good.length; i++) for (let j = i + 1; j < good.length; j++) {
+      if (polygonsOverlap(good[i].boundary, good[j].boundary)) { push('error', 'OPENING_OVERLAP', `พื้น ${s.id}: ช่องเปิด ${good[i].id} และ ${good[j].id} ซ้อนกัน`, ref); openingsOk = false; }
+    }
+    if (s.kind !== 'precast' && s.topping > 0) push('warning', 'SLAB_TOPPING_IGNORED', `พื้น ${s.id}: topping ${s.topping} มม. ใช้กับพื้นสำเร็จรูปเท่านั้น (ไม่นับ)`, ref);
+    if (s.thickness < SLAB_RULES.minThickness[s.kind]) push('warning', 'SLAB_THIN', `พื้น ${s.id}: หนา ${s.thickness} มม. น้อยกว่า ${SLAB_RULES.minThickness[s.kind]} มม.${sample}`, ref);
+    if (s.kind === 'precast' && s.topping < SLAB_RULES.minTopping) push('warning', 'SLAB_THIN', `พื้น ${s.id}: topping ${s.topping} มม. น้อยกว่า ${SLAB_RULES.minTopping} มม.${sample}`, ref);
+    if (st && s.kind === 'onGround' && s.storyId !== lowest) push('warning', 'SLAB_ON_GROUND_ABOVE_BASE', `พื้น ${s.id}: พื้นวางบนดินอยู่บนชั้น ${st.name} ซึ่งไม่ใช่ชั้นล่างสุด`, ref);
+    if (st && s.kind === 'castInPlace') {
+      const n = supportedEdges(p, s.storyId, s.boundary).filter(x => !x).length;
+      if (n) push('warning', 'SLAB_EDGE_UNSUPPORTED', `พื้น ${s.id}: ขอบ ${n} ด้านไม่มีคานรองรับ (พื้นยื่น/ต้องตรวจ)`, ref);
+    }
+    if (st && s.kind === 'precast') {
+      const sup = supportedEdges(p, s.storyId, s.boundary), bear = bearingEdges(s);
+      const n = bear.filter((b, i) => b && sup[i]).length;
+      if (n < 2) push('warning', 'SLAB_PRECAST_BEARING', `พื้น ${s.id}: แผ่นพื้นสำเร็จรูปมีขอบวางบนคาน ${n} ด้าน (ต้องมีอย่างน้อย 2 ด้านที่ตั้งฉากกับทิศทางพาด)`, ref);
+    }
+    if (st && openingsOk) valid.push(s);
+  }
+  // slabs of the same story that share plan area and depth would be counted twice
+  for (let i = 0; i < valid.length; i++) for (let j = i + 1; j < valid.length; j++) {
+    const a = valid[i], b = valid[j];
+    if (a.storyId !== b.storyId) continue;
+    const e = stories.get(a.storyId)!.elevation, ta = e + a.levelOffset, tb = e + b.levelOffset;
+    if (!(Math.min(ta, tb) - Math.max(ta - slabDepth(a), tb - slabDepth(b)) > GEOM_EPS_MM)) continue;
+    if (slabsOverlap(a, b)) push('error', 'SLAB_OVERLAP', `พื้น ${a.id} และ ${b.id} ซ้อนกัน (นับปริมาณซ้ำ)`, [{ kind: 'slab', id: a.id }, { kind: 'slab', id: b.id }]);
   }
 }

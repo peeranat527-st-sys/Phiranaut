@@ -18,7 +18,7 @@ describe('project creation', () => {
     const p = createProject({ name: 'Test', engineer: 'Eng' }, new Date('2026-01-01T00:00:00Z'));
     expect(p.meta.name).toBe('Test');
     expect(p.meta.createdAt).toBe('2026-01-01T00:00:00.000Z');
-    expect(p.schemaVersion).toBe(5); // Package 01.6: schema v5 (footings, piles)
+    expect(p.schemaVersion).toBe(6); // Package 01.7: schema v6 (slabs)
     expect(p.settings.coordinateSystem).toBe('global-rh-z-up');
     expect(p.nodes).toEqual([]);
   });

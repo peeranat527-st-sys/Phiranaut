@@ -18,7 +18,7 @@ def raw():
 
 
 def test_v5(raw):
-    assert SCHEMA_VERSION == 5 and raw["schemaVersion"] == 5
+    assert SCHEMA_VERSION == 6 and raw["schemaVersion"] == 6
 
 
 def test_v4_migrates_with_empty_foundations(raw):

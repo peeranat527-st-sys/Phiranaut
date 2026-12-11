@@ -14,6 +14,7 @@
 import { indexById } from './project';
 import { foundationQuantities } from './foundations';
 import { memberVolume } from './members';
+import { slabQuantities } from './slabs';
 import type { Project } from './schema';
 import { validateProject, type ValidationIssue } from '../validation/validate';
 
@@ -24,6 +25,9 @@ export interface ProjectQuantities {
   /** mm³; null when blocked — Package 01.6 foundations (footings B×L×H, piles area × length) */
   footingVolume: number | null;
   pileVolume: number | null;
+  /** mm³ / mm²; null when blocked — Package 01.7 slabs: cast concrete (precast: topping only) and precast plank area */
+  slabVolume: number | null;
+  precastArea: number | null;
   /** members not included (pending/invalid section, non-positive clear length …) */
   excludedMembers: string[];
   errorCount: number;
@@ -40,8 +44,9 @@ export function projectQuantities(p: Project, issues: readonly ValidationIssue[]
     if (Number.isFinite(v)) vol += v; else excluded.push(m.id);
   }
   const fq = foundationQuantities(p);
-  if (errorCount || !Number.isFinite(vol) || !Number.isFinite(fq.footingVolume + fq.pileVolume)) {
-    return { status: 'blocked', grossVolume: null, footingVolume: null, pileVolume: null, excludedMembers: excluded, errorCount, note: `โมเดลมีข้อผิดพลาด ${errorCount} รายการ — ยังแสดงปริมาณไม่ได้ ต้องแก้ Validation Error ก่อน` };
+  const sq = slabQuantities(p);
+  if (errorCount || !Number.isFinite(vol) || !Number.isFinite(fq.footingVolume + fq.pileVolume) || !Number.isFinite(sq.castVolume + sq.precastArea)) {
+    return { status: 'blocked', grossVolume: null, footingVolume: null, pileVolume: null, slabVolume: null, precastArea: null, excludedMembers: excluded, errorCount, note: `โมเดลมีข้อผิดพลาด ${errorCount} รายการ — ยังแสดงปริมาณไม่ได้ ต้องแก้ Validation Error ก่อน` };
   }
-  return { status: 'provisional', grossVolume: vol, footingVolume: fq.footingVolume, pileVolume: fq.pileVolume, excludedMembers: excluded, errorCount: 0, note: 'ปริมาณจากโมเดล (ยังไม่ได้ตรวจสอบ ไม่ใช่ BOQ)' + (excluded.length ? ` ไม่รวม ${excluded.length} ชิ้นที่หน้าตัดยัง Pending/ไม่ถูกต้อง` : '') };
+  return { status: 'provisional', grossVolume: vol, footingVolume: fq.footingVolume, pileVolume: fq.pileVolume, slabVolume: sq.castVolume, precastArea: sq.precastArea, excludedMembers: excluded, errorCount: 0, note: 'ปริมาณจากโมเดล (ยังไม่ได้ตรวจสอบ ไม่ใช่ BOQ)' + (excluded.length ? ` ไม่รวม ${excluded.length} ชิ้นที่หน้าตัดยัง Pending/ไม่ถูกต้อง` : '') };
 }

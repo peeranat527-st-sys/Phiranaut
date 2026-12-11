@@ -11,7 +11,9 @@ import { BEAM_USAGE_OVERRIDES, CARDINAL_POINTS, type Beam } from '../core/model/
 import { connectedMembers, updateNode } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
 import { clearPilesAsBuilt, FOOTING_KIND_LABEL, footingEccentricity, footingVolume, FOUNDATION_RULES, PILE_TYPE_LABEL, pileDeviation, pileVolume, setPilesAsBuilt, updateFooting, updatePiles, type FootingPatch, type PilePatch } from '../core/model/foundations';
-import type { Material, Member, Pile, Project } from '../core/model/schema';
+import { OPENING_KIND_LABEL, removeOpening, signedArea, slabConcreteVolume, slabDepth, SLAB_KIND_LABEL, slabNetArea, slabTopZ, updateSlab, type SlabPatch } from '../core/model/slabs';
+import { SLAB_KINDS, type Material, type Member, type Pile, type Project, type SlabKind } from '../core/model/schema';
+import { UNIT_TABLE } from '../core/units/units';
 import { storyHeight, storyImpact, updateStory } from '../core/model/story';
 import { parseNumber, type QuantityKind } from '../core/units/units';
 import { useApp } from '../store/store';
@@ -53,6 +55,7 @@ export default function Properties() {
       : r.kind === 'section' ? <SectionProps p={p} id={r.id} />
       : r.kind === 'footing' ? <FootingProps p={p} id={r.id} />
       : r.kind === 'pile' ? <PileProps p={p} id={r.id} />
+      : r.kind === 'slab' ? <SlabProps p={p} id={r.id} />
       : <ProjectProps p={p} />;
   } else if (sel.length > 1) {
     const mids = sel.filter(r => r.kind === 'member').map(r => r.id);
@@ -219,6 +222,42 @@ function FootingProps({ p, id }: { p: Project; id: string }) {
   );
 }
 
+function SlabProps({ p, id }: { p: Project; id: string }) {
+  const apply = useApp(s => s.apply);
+  const s = p.slabs.find(q => q.id === id);
+  if (!s) return null;
+  const upd = (what: string, patch: SlabPatch) => apply(`${what} ${s.id}`, q => updateSlab(q, s.id, patch));
+  const st = p.stories.find(q => q.id === s.storyId);
+  const m2 = (v: number) => `${(v / UNIT_TABLE.area['m²']).toFixed(2)} m²`;
+  return (
+    <>
+      <h3>SLAB {s.id}</h3>
+      <Row k="Name"><Edit value={s.name} onCommit={v => upd('ชื่อพื้น', { name: v })} /></Row>
+      <Row k="Kind"><select className="pedit" data-testid="slab-kind" value={s.kind} onChange={e => upd('ชนิดพื้น', { kind: e.target.value as SlabKind })}>{SLAB_KINDS.map(k => <option key={k} value={k}>{SLAB_KIND_LABEL[k]}</option>)}</select></Row>
+      <Row k="Story">{st?.name ?? `ไม่พบชั้น ${s.storyId}`}</Row>
+      <Row k="Level offset"><QEdit dim="sectionLength" value={s.levelOffset} onCommit={v => upd('ระดับพื้น', { levelOffset: v })} /></Row>
+      <Row k="Top of slab">{st ? fmt('structureLength', slabTopZ(p, s)) : '—'}</Row>
+      <Row k={s.kind === 'precast' ? 'Plank thickness' : 'Thickness'}><QEdit dim="sectionLength" value={s.thickness} onCommit={v => upd('ความหนาพื้น', { thickness: v })} /></Row>
+      {s.kind === 'precast' && <>
+        <Row k="Topping"><QEdit dim="sectionLength" value={s.topping} onCommit={v => upd('ความหนา topping', { topping: v })} /></Row>
+        <Row k="Span direction"><QEdit dim="angle" value={s.spanAngle} onCommit={v => upd('ทิศทางพาด', { spanAngle: v })} /></Row>
+        <Row k="Total depth">{fmt('sectionLength', slabDepth(s))}</Row>
+      </>}
+      <Row k="Material"><MaterialSelect p={p} value={s.materialId} onChange={v => upd('วัสดุพื้น', { materialId: v })} /></Row>
+      <Row k="Boundary">{s.boundary.length} จุด</Row>
+      <Row k="Net area"><span data-testid="slab-area">{m2(slabNetArea(s))}</span></Row>
+      <Row k={s.kind === 'precast' ? 'Topping concrete' : 'Concrete'}><span data-testid="slab-volume">{fmt('volume', slabConcreteVolume(s))}</span> <small>(provisional)</small></Row>
+      <div className="psub">ช่องเปิด ({s.openings.length})</div>
+      {s.openings.map(o => (
+        <Row key={o.id} k={o.id}>{OPENING_KIND_LABEL[o.kind]}{o.name ? ` · ${o.name}` : ''} · {m2(Math.abs(signedArea(o.boundary)))}
+          {' '}<button className="linkish" onClick={() => apply(`ลบช่องเปิด ${o.id}`, q => removeOpening(q, s.id, o.id))}>ลบ</button></Row>
+      ))}
+      <Row k=""><button className="btn" data-testid="slab-add-opening" onClick={() => useApp.getState().openDialog('opening')}>เพิ่มช่องเปิด…</button></Row>
+      <p className="note">ปริมาณคิดจากขอบที่วาด ยังไม่หักส่วนที่ซ้อนกับคาน/เสา · ยังไม่ใช่ BOQ · ยังไม่มีการคำนวณน้ำหนัก/เหล็กเสริม</p>
+    </>
+  );
+}
+
 function PileProps({ p, id }: { p: Project; id: string }) {
   const apply = useApp(s => s.apply);
   const q = p.piles.find(x => x.id === id);
@@ -330,7 +369,7 @@ function StoryProps({ p, id }: { p: Project; id: string }) {
       <Row k="Story height">{h === null ? '— (ชั้นบนสุด)' : fmt('structureLength', h)}</Row>
       <Row k="Description"><Edit value={s.description} onCommit={v => apply('คำอธิบายชั้น', q => updateStory(q, id, { description: v }))} /></Row>
       <Row k="Visible"><input type="checkbox" checked={s.visible} onChange={e => apply('แสดง/ซ่อนชั้น', q => updateStory(q, id, { visible: e.target.checked }))} /></Row>
-      <Row k="Objects">{imp.nodeIds.length} จุดต่อ, {imp.memberIds.length} ชิ้นส่วน</Row>
+      <Row k="Objects">{imp.nodeIds.length} จุดต่อ, {imp.memberIds.length} ชิ้นส่วน, {imp.slabIds.length} พื้น (พื้นเลื่อนตามระดับชั้นเสมอ)</Row>
       <Row k=""><button className="btn" disabled={p.view.activeStoryId === id} onClick={() => setView({ activeStoryId: id })}>Activate Story</button></Row>
     </>
   );

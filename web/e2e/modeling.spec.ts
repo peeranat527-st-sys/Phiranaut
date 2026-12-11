@@ -255,3 +255,45 @@ test('foundations: create pile caps, paste as-built offsets, see the eccentricit
   await page.evaluate(`(() => { ${g}.select([{ kind: 'footing', id: '${fid}' }]); })()`);
   await expect(page.getByTestId('ecc-asbuilt')).not.toContainText('ยังไม่มีผลสำรวจ');
 });
+
+test('slabs: pick framed bays, paste a polygon, add a stair opening, click a slab in 3D (01.7)', async ({ page }) => {
+  const g = 'window.__civilverse.getState()';
+  const f3 = (await state(page, 's.project.stories.find(x => x.name === "Floor 3").id')) as string;
+  await page.evaluate(`(() => { const s = ${g}; s.apply('clear', p => ({ ...p, slabs: p.slabs.filter(x => x.storyId !== '${f3}') })); })()`);
+  await page.locator('.ribbon button[title="Slab"]').click();
+  await page.getByTestId('slab-story').selectOption(f3);
+  await page.getByTestId('slab-kind-castInPlace').check();
+  await page.getByTestId('slab-pick-supported').click();
+  await page.getByTestId('slab-bay-A-B/1-2').click(); // toggle one bay off …
+  await page.getByTestId('slab-bay-A-B/1-2').click(); // … and on again
+  await page.getByTestId('slab-create').click();
+  expect(await state(page, `s.project.slabs.filter(x => x.storyId === '${f3}').length`)).toBe(6);
+  // polygon mode, in the structure-length display unit: a cantilever slab without beams → warning only
+  const u = (await state(page, 's.project.settings.units.structureLength.unit')) as string;
+  const k = u === 'm' ? 0.001 : u === 'cm' ? 0.1 : 1;
+  await page.locator('.ribbon button[title="Slab"]').click();
+  await page.getByTestId('slab-story').selectOption(f3);
+  await page.getByTestId('slab-mode-polygon').check();
+  await page.getByTestId('slab-poly-text').fill([[20000, 0], [26000, 0], [26000, 3000], [23000, 3000], [23000, 6000], [20000, 6000]].map(([x, y]) => `${x * k}, ${y * k}`).join('\n'));
+  await page.getByTestId('slab-create').click();
+  const L = (await state(page, `s.project.slabs.at(-1)`)) as { id: string; boundary: { x: number; y: number }[] };
+  expect(L.boundary).toHaveLength(6);
+  expect(await state(page, `s.issues.filter(i => i.code === 'SLAB_EDGE_UNSUPPORTED' && i.refs[0].id === '${L.id}').length`)).toBe(1);
+  // stair opening in bay A-B/1-2 of floor 3 (default 1200 × 2400 at the slab centre)
+  const sid = (await state(page, `s.project.slabs.find(x => x.storyId === '${f3}' && x.name === 'A-B/1-2').id`)) as string;
+  await page.evaluate(`(() => { ${g}.select([{ kind: 'slab', id: '${sid}' }]); })()`);
+  await expect(page.locator('.properties h3')).toHaveText(`SLAB ${sid}`);
+  await page.getByTestId('slab-add-opening').click();
+  await page.getByTestId('op-create').click();
+  await expect(page.getByTestId('slab-area')).toHaveText('17.12 m²');
+  expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);
+  // top view, floor 3 only: click the middle of bay B-C/2-3 (no beam below) → the slab is picked
+  await page.evaluate(`(() => { ${g}.select([]); ${g}.setView({ storyFilter: 'active', activeStoryId: '${f3}' }); ${g}.requestCamera('top'); })()`);
+  await settle(page, 8);
+  const [sx, sy] = await toScreen(page, [6000, 7500, 6000]);
+  await page.mouse.click(sx, sy);
+  const picked = (await state(page, 's.selection[0] ?? null')) as { kind: string; id: string } | null;
+  expect(picked?.kind).toBe('slab');
+  expect(await state(page, `s.project.slabs.find(x => x.id === '${picked!.id}').name`)).toBe('B-C/2-3');
+  await page.screenshot({ path: '../docs/screenshots/package01-7-slabs.png' });
+});

@@ -4,6 +4,7 @@
  * disabled — they never pretend to work.
  */
 import { deleteFootings } from '../core/model/foundations';
+import { deleteSlabs } from '../core/model/slabs';
 import { buildDemoProject } from '../core/demo/demoModel';
 import { deleteMembers } from '../core/model/members';
 import { selectSimilar, type SimilarScope } from '../core/model/modeling';
@@ -30,6 +31,12 @@ export function deleteSelection() {
   // Package 01.6: footings (with their piles) and single piles
   const fids = st.selection.filter(r => r.kind === 'footing').map(r => r.id);
   const pids = st.selection.filter(r => r.kind === 'pile').map(r => r.id);
+  // Package 01.7: slabs (with their openings)
+  const sids = st.selection.filter(r => r.kind === 'slab').map(r => r.id);
+  if (sids.length && !fids.length && !pids.length && !mids.length && !nids.length) {
+    if (st.apply(`ลบพื้น ${sids.length} แผ่น`, q => deleteSlabs(q, sids))) { st.message('success', `ลบพื้น ${sids.length} แผ่น (รวมช่องเปิด)`); st.select([]); }
+    return;
+  }
   if ((fids.length || pids.length) && !mids.length && !nids.length) {
     if (st.apply(`ลบฐานราก ${fids.length} / เสาเข็ม ${pids.length}`, q => { const r = deleteFootings(q, fids); return { ...r, piles: r.piles.filter(x => !pids.includes(x.id)) }; })) {
       st.message('success', `ลบฐานราก ${fids.length} ตัว (รวมเสาเข็มของฐานราก) และเสาเข็ม ${pids.length} ต้น`);
@@ -94,7 +101,8 @@ export const ACTIONS: Record<string, Action> = {
   column: { id: 'column', label: 'Column', icon: '▮', run: () => S().setTool('column'), isActive: () => S().tool === 'column' },
   beam: { id: 'beam', label: 'Beam', icon: '▬', run: () => S().setTool('beam'), isActive: () => S().tool === 'beam' },
   memberDialog: { id: 'memberDialog', label: 'Column / Beam by Coordinates', icon: '⌗', run: () => S().openDialog('member') },
-  slab: { id: 'slab', label: 'Slab', icon: '▭', comingSoon: true },
+  // Package 01.7
+  slab: { id: 'slab', label: 'Slab', icon: '▭', run: () => S().openDialog('slab') },
   wall: { id: 'wall', label: 'Wall', icon: '▯', comingSoon: true },
   // Package 01.6
   foundation: { id: 'foundation', label: 'Foundation', icon: '▃', run: () => S().openDialog('foundation') },

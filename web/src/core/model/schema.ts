@@ -17,8 +17,10 @@ export const SCHEMA_ID = 'civilverse.project';
  *      keeps the old geometry (cardinalPoint 10 = centroid, level offsets 0, no override).
  * v5 → Package 01.6: `footings` (pile caps, spread footings) and `piles` (driven square, bored)
  *      with design AND as-built pile positions. Migration v4→v5 adds two empty lists.
+ * v6 → Package 01.7: `slabs` (on ground, cast-in-place, precast) with `openings`, and
+ *      view.show.slabs. Migration v5→v6 adds an empty list and show.slabs = true.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 /** Maximum objects per collection (also enforced by the engine). */
 export const MAX_OBJECTS = 200_000;
 
@@ -213,6 +215,39 @@ export const PileSchema = z.object({
   metadata: z.record(z.string(), z.unknown()),
 });
 
+// ---------- 6c. slabs (schema v6, Package 01.7) ----------
+export const SLAB_KINDS = ['onGround', 'castInPlace', 'precast'] as const;
+export const OPENING_KINDS = ['stair', 'shaft', 'other'] as const;
+const nonNegative = finite.refine(v => v >= 0, 'must be >= 0');
+/** Opening in a slab: a plan polygon (mm) strictly inside the slab boundary. */
+export const SlabOpeningSchema = z.object({
+  id,
+  kind: z.enum(OPENING_KINDS),
+  name: z.string(),
+  boundary: z.array(xy).min(3).max(1000),
+  metadata: z.record(z.string(), z.unknown()),
+});
+/**
+ * Slab: plan polygon `boundary` (mm, stored counter-clockwise) at story `storyId`; top of slab =
+ * story elevation + levelOffset. thickness = slab thickness (precast: plank thickness);
+ * topping = cast topping on precast planks (0 for the other kinds); spanAngle = direction the
+ * precast planks span, rad about global Z.
+ */
+export const SlabSchema = z.object({
+  id,
+  kind: z.enum(SLAB_KINDS),
+  name: z.string(),
+  storyId: id,
+  levelOffset: finite, // mm (+ up) from the story elevation to the top of the slab
+  boundary: z.array(xy).min(3).max(1000),
+  thickness: positive, // mm
+  topping: nonNegative, // mm
+  spanAngle: finite, // rad
+  openings: z.array(SlabOpeningSchema).max(1000),
+  materialId: id,
+  metadata: z.record(z.string(), z.unknown()),
+});
+
 // ---------- 7+. reserved schema for future modules (data only, no solver in Package 01) ----------
 export const FutureSchema = z.object({
   loadCases: z.array(z.object({ id, name: z.string(), kind: z.string() })),
@@ -236,6 +271,7 @@ export const ViewSettingsSchema = z.object({
     nodes: z.boolean(),
     columns: z.boolean(),
     beams: z.boolean(),
+    slabs: z.boolean(), // v6
     stories: z.boolean(),
     labels: z.boolean(),
     globalAxes: z.boolean(),
@@ -258,6 +294,7 @@ export const ProjectFileSchema = z.object({
   members: z.array(MemberSchema).max(MAX_OBJECTS),
   footings: z.array(FootingSchema).max(MAX_OBJECTS), // v5
   piles: z.array(PileSchema).max(MAX_OBJECTS), // v5
+  slabs: z.array(SlabSchema).max(MAX_OBJECTS), // v6
   future: FutureSchema,
   view: ViewSettingsSchema,
 });
@@ -284,5 +321,9 @@ export type Footing = z.infer<typeof FootingSchema>;
 export type Pile = z.infer<typeof PileSchema>;
 export type FootingKind = (typeof FOOTING_KINDS)[number];
 export type PileType = (typeof PILE_TYPES)[number];
+export type Slab = z.infer<typeof SlabSchema>;
+export type SlabOpening = z.infer<typeof SlabOpeningSchema>;
+export type SlabKind = (typeof SLAB_KINDS)[number];
+export type OpeningKind = (typeof OPENING_KINDS)[number];
 export type Settings = Omit<z.infer<typeof SettingsSchema>, 'units'> & { units: DisplayUnits };
 export type Project = Omit<z.infer<typeof ProjectFileSchema>, 'settings'> & { settings: Settings };
