@@ -313,8 +313,10 @@ function CopyToStoriesDialog() {
   const apply = useApp(s => s.apply);
   const ids = sel.filter(r => r.kind === 'member').map(r => r.id);
   const [pick, setPick] = useState<string[]>([]);
-  let from: string | null = null, err = '';
-  try { if (ids.length) from = copyReference(p, ids).from.id; } catch (e) { err = (e as Error).message; }
+  // re-review M03: the reference story is chosen automatically (owner story) or by the user
+  const [ref, setRef] = useState<string>('');
+  let auto: string | null = null, from: string | null = null, err = '';
+  try { if (ids.length) { auto = copyReference(p, ids).from.id; from = ref ? copyReference(p, ids, ref).from.id : auto; } } catch (e) { err = (e as Error).message; }
   const stories = sortedStories(p).filter(s => s.id !== from);
   const toggle = (id: string) => setPick(pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id]);
   const name = (id: string) => p.stories.find(s => s.id === id)?.name ?? id;
@@ -323,6 +325,12 @@ function CopyToStoriesDialog() {
       {!ids.length ? <p className="note warn">เลือกเสา/คานก่อน (Select tool)</p>
         : <p className="note">{ids.length} ชิ้นส่วน: {ids.slice(0, 10).join(', ')}{ids.length > 10 ? ' …' : ''}{from && <> · ชั้นต้นทาง <b>{name(from)}</b></>}</p>}
       {err && <p className="note warn">{err}</p>}
+      {!!ids.length && <div className="row"><label>ชั้นอ้างอิง (ต้นทาง){' '}
+        <select className="pedit" data-testid="copy-ref-story" value={ref} onChange={e => { setRef(e.target.value); setPick([]); }}>
+          <option value="">อัตโนมัติ{auto ? ` (${name(auto)})` : ''}</option>
+          {sortedStories(p).map(s => <option key={s.id} value={s.id}>{s.name} {fmt('structureLength', s.elevation)}</option>)}
+        </select></label>
+        <small className="note">ระยะเลื่อน = ระดับชั้นปลายทาง − ระดับชั้นอ้างอิง ใช้เมื่อชิ้นส่วนอยู่ต่ำกว่าชั้นฐานหรือไม่อยู่บนระดับชั้น</small></div>}
       <h4>ชั้นปลายทาง</h4>
       <div className="row">
         {stories.map(s => <label key={s.id}><input type="checkbox" aria-label={'story ' + s.name} checked={pick.includes(s.id)} onChange={() => toggle(s.id)} /> {s.name} <small>{fmt('structureLength', s.elevation)}</small></label>)}
@@ -331,7 +339,7 @@ function CopyToStoriesDialog() {
       <p className="note">ตำแหน่งในแปลนเหมือนเดิม ระดับเลื่อนตามระยะระหว่างชั้น จุดต่อจะ snap กับจุดเดิมที่ปลายทาง ชิ้นส่วนที่มีอยู่แล้วจะถูกข้ามและแจ้งให้ทราบ ชั้นที่ทำให้จุดต่อไม่อยู่บนระดับชั้น (เช่น เสาเกินชั้นบนสุด) จะไม่ถูกคัดลอก</p>
       <div className="actions"><button className="btn pri" disabled={!ids.length || !pick.length || !!err} onClick={() => {
         let rep: ReturnType<typeof copyToStories>['report'] | null = null, made: string[] = [];
-        const ok = apply(`คัดลอก ${ids.length} ชิ้น ไป ${pick.length} ชั้น`, q => { const r = copyToStories(q, ids, pick); rep = r.report; made = r.ids; return r.project; });
+        const ok = apply(`คัดลอก ${ids.length} ชิ้น ไป ${pick.length} ชั้น`, q => { const r = copyToStories(q, ids, pick, ref || undefined); rep = r.report; made = r.ids; return r.project; });
         if (!ok || !rep) return;
         const r: ReturnType<typeof copyToStories>['report'] = rep;
         const msg = useApp.getState().message;

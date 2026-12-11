@@ -61,15 +61,25 @@ export function usageContext(p: Project) {
   // review M04: beams that reach a primary support through other beams. A beam is only "carried"
   // by beams that are themselves grounded, so a ring of beams with no column/restraint is
   // unsupported instead of secondary.
-  const grounded = new Set<string>();
-  const queue = p.members.filter(m => m.type === 'beam' && (primaryNode(m.startNode) || primaryNode(m.endNode)));
-  for (const m of queue) grounded.add(m.id);
-  while (queue.length) {
-    const m = queue.pop()!;
-    for (const id of [m.startNode, m.endNode]) for (const o of byNode.get(id) ?? []) {
-      if (o.type === 'beam' && !grounded.has(o.id)) { grounded.add(o.id); queue.push(o); }
+  // re-review M04: the path to the support must not run back through the beam being classified,
+  // so the grounded set is computed WITHOUT that beam (cached per beam)
+  const primaryBeams = p.members.filter(m => m.type === 'beam' && (primaryNode(m.startNode) || primaryNode(m.endNode)));
+  const groundedCache = new Map<string, Set<string>>();
+  const groundedWithout = (excl: string): Set<string> => {
+    const hit = groundedCache.get(excl);
+    if (hit) return hit;
+    const g = new Set<string>();
+    const queue = primaryBeams.filter(m => m.id !== excl);
+    for (const m of queue) g.add(m.id);
+    while (queue.length) {
+      const m = queue.pop()!;
+      for (const id of [m.startNode, m.endNode]) for (const o of byNode.get(id) ?? []) {
+        if (o.type === 'beam' && o.id !== excl && !g.has(o.id)) { g.add(o.id); queue.push(o); }
+      }
     }
-  }
+    groundedCache.set(excl, g);
+    return g;
+  };
   /**
    * What supports `beam` at `nodeId`? A column or a vertical restraint = primary. A collinear beam only
    * continues the same line (a split girder), so it is followed to the next node first; a beam
@@ -79,6 +89,8 @@ export function usageContext(p: Project) {
    */
   const support = (beam: Member, nodeId: string): EndSupport => {
     const seen = new Set<string>([beam.id]);
+    let grounded: Set<string> | null = null; // computed only when a crossing beam is met (performance)
+    const isGrounded = (id: string) => (grounded ??= groundedWithout(beam.id)).has(id);
     let cur = beam, at = nodeId, fallback: EndSupport = 'none';
     for (;;) {
       const n: ModelNode | undefined = nodes.get(at);
@@ -91,7 +103,7 @@ export function usageContext(p: Project) {
         const d = dir(o, at);
         if (!back || !d) continue;
         // continuing straight on means pointing the opposite way to `back`
-        if (-(back[0] * d[0] + back[1] * d[1] + back[2] * d[2]) >= COLLINEAR_COS) next = o; else if (grounded.has(o.id)) crossing = true;
+        if (-(back[0] * d[0] + back[1] * d[1] + back[2] * d[2]) >= COLLINEAR_COS) next = o; else if (isGrounded(o.id)) crossing = true;
       }
       if (crossing) fallback = 'beam';
       if (!next) return fallback;

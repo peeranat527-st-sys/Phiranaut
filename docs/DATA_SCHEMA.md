@@ -3,6 +3,7 @@
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
 - **ตัวเลขทุกตัวในไฟล์ใช้หน่วย canonical:** mm, N, MPa, kg, rad, kg/m³
+- **ขอบเขตกติกาหน่วย (AGENTS.md ข้อ 7):** ครอบคลุมการแปลงหน่วยของข้อมูลทั้งหมด (กรอก, แสดงผล, ไฟล์, ปริมาณ) ซึ่งต้องใช้ factor จาก `units.ts` / `units.py` เท่านั้น · `RENDER_SCALE = 1000` ใน `core/coords/transform.ts` ไม่ใช่การแปลงหน่วยข้อมูล แต่เป็นมาตราส่วนของฉาก 3D (1 หน่วยฉาก = 1,000 มม. เพื่อความแม่นยำของ GPU) ใช้ได้เฉพาะใน render layer (`engToRender`/`renderToEng` และขนาดวัตถุใน `render/*`) และไม่มีค่าใดที่ผ่านมาตราส่วนนี้ถูกบันทึกหรือแสดงเป็นตัวเลข (ADR-003, re-review m06)
 - **จำนวนเต็ม** (เช่น `projectVersion`) ต้องไม่เกิน 2⁵³ − 1 (9,007,199,254,740,991) ทั้ง TS และ Python
 - **Unknown fields:** key ที่ไม่อยู่ใน schema ถูกเก็บไว้และเขียนกลับตอนบันทึก ยกเว้น `__proto__` ซึ่งถูกลบและรายงานเป็น `<path> (ignored)` ทั้ง TS และ Python (Package 01.5 review M06)
 
@@ -214,7 +215,7 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - `digits` ใช้ค่าเริ่มต้นของแต่ละหน่วย
   - key ที่ไม่รู้จักใน `units` เก็บไว้ และหน่วย v2 ที่ไม่ถูกต้องถูกคัดลอกไปตรง ๆ ไฟล์จึงยังถูกปฏิเสธเหมือนเดิม
   - เป็นขั้น migration แรกที่เปลี่ยนรูปแบบค่าเดิม (ขั้น v1 → v2 เพิ่ม field อย่างเดียว)
-- ไฟล์ที่ `schemaVersion` มากกว่า 3 จะถูกปฏิเสธ
+- (สถานะเมื่อออก v3 — Package 01.3) ไฟล์ที่ `schemaVersion` มากกว่า 3 ถูกปฏิเสธ · **ปัจจุบัน** รุ่นสูงสุดคือ 4 ดูหัวข้อ Top level
 
 ## Versioning
 เมื่อแก้ schema ให้:

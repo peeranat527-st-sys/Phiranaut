@@ -3,7 +3,9 @@ import { memberLocalAxes } from '../coords/transform';
 import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import { storyAt } from './story';
-import type { Member, ModelNode, Project } from './schema';
+import { sectionEnvelope } from '../library/sections';
+import { physicalLine } from './physical';
+import type { Member, ModelNode, Project, Section } from './schema';
 
 export interface NodeInput {
   x: number;
@@ -170,8 +172,16 @@ function clusterNodes(p: Project, tol: number): Map<string, string> {
   return parent;
 }
 
-/** Fields in which two members on the same node pair differ (direction-aware for offsets/rotation). */
-function memberDifferences(ref: Member, m: Member, to: (id: string) => string, pos: Map<string, ModelNode>): string[] {
+/**
+ * Fields in which two members on the same node pair differ (direction-aware).
+ *
+ * Re-review C02: besides the stored numbers, the PLACEMENT of the physical member is compared in
+ * global coordinates — centroid line (level offsets + cardinal point applied through the local axes
+ * and rotation) and the orientation of the section. Two beams with the same cardinal point but
+ * rotation 0 and π sit on opposite sides of the node line, so they are a conflict; a reversed twin
+ * that occupies the same place is not.
+ */
+function memberDifferences(ref: Member, m: Member, to: (id: string) => string, pos: Map<string, ModelNode>, secs: Map<string, Section>): string[] {
   const d: string[] = [];
   if (ref.type !== m.type) d.push('type');
   if (ref.sectionId !== m.sectionId) d.push('sectionId');
@@ -180,22 +190,49 @@ function memberDifferences(ref: Member, m: Member, to: (id: string) => string, p
   const same = to(ref.startNode) === to(m.startNode);
   const [s, e] = same ? [m.offsets.start, m.offsets.end] : [m.offsets.end, m.offsets.start];
   if (s !== ref.offsets.start || e !== ref.offsets.end) d.push('offsets');
-  const axis = (q: Member) => {
-    const a = pos.get(to(q.startNode)), b = pos.get(to(q.endNode));
-    return a && b ? memberLocalAxes([a.x, a.y, a.z], [b.x, b.y, b.z], q.rotation).z : null;
-  };
-  const z1 = axis(ref), z2 = axis(m);
-  if (z1 && z2 && Math.abs(z1[0] * z2[0] + z1[1] * z2[1] + z1[2] * z2[2]) < 1 - 1e-9) d.push('rotation');
   if (!sameJson(ref.metadata, m.metadata)) d.push('metadata');
-  // schema v4 beam fields (Package 01.5 review C02), compared in the reference member's direction
   if (ref.type === 'beam' && m.type === 'beam') {
     const [ls, le] = same ? [m.levelOffsets.start, m.levelOffsets.end] : [m.levelOffsets.end, m.levelOffsets.start];
     if (ls !== ref.levelOffsets.start || le !== ref.levelOffsets.end) d.push('levelOffsets');
-    if (cardinalInDirection(m.cardinalPoint, same) !== ref.cardinalPoint) d.push('cardinalPoint');
     if (ref.usageOverride !== m.usageOverride) d.push('usageOverride');
+  }
+  const P = (q: Member) => {
+    const a = pos.get(to(q.startNode)), b = pos.get(to(q.endNode)), sec = secs.get(q.sectionId);
+    if (!a || !b) return null;
+    const [w, h] = sec ? sectionEnvelope(sec) : [0, 0];
+    return physicalLine(q, [a.x, a.y, a.z], [b.x, b.y, b.z], Number.isFinite(w) ? w : 0, Number.isFinite(h) ? h : 0);
+  };
+  const p1 = P(ref), p2 = P(m);
+  if (p1 && p2) {
+    // ends of m in ref's direction
+    const [s2, e2] = same ? [p2.start, p2.end] : [p2.end, p2.start];
+    const scale = Math.max(1, ...[...p1.start, ...p1.end].map(Math.abs));
+    const near = (u: readonly number[], v: readonly number[]) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) <= 1e-9 * scale;
+    const placed = near(p1.start, s2) && near(p1.end, e2);
+    if (!placed) {
+      d.push('placement');
+      if (ref.type === 'beam' && m.type === 'beam' && cardinalInDirection(m.cardinalPoint, same) !== ref.cardinalPoint) d.push('cardinalPoint');
+    }
+    // section orientation: doubly symmetric shapes only need parallel local z; channel/angle need the
+    // same signed axes (reversing a member flips local y, local z keeps its sense)
+    const dot = (u: readonly number[], v: readonly number[]) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+    const asym = ASYM.has(secs.get(ref.sectionId)?.shape ?? '');
+    const zOk = asym ? dot(p1.axes.z, p2.axes.z) >= 1 - 1e-9 : Math.abs(dot(p1.axes.z, p2.axes.z)) >= 1 - 1e-9;
+    const yOk = !asym || dot(p1.axes.y, p2.axes.y) * (same ? 1 : -1) >= 1 - 1e-9;
+    if (!zOk || !yOk) d.push('rotation');
+  } else {
+    // geometry cannot be placed (validation reports it): compare the stored rotation instead
+    const axis = (q: Member) => {
+      const a = pos.get(to(q.startNode)), b = pos.get(to(q.endNode));
+      return a && b ? memberLocalAxes([a.x, a.y, a.z], [b.x, b.y, b.z], q.rotation).z : null;
+    };
+    const z1 = axis(ref), z2 = axis(m);
+    if (z1 && z2 && Math.abs(z1[0] * z2[0] + z1[1] * z2[1] + z1[2] * z2[2]) < 1 - 1e-9) d.push('rotation');
   }
   return d;
 }
+
+const ASYM = new Set(['channel', 'angle']);
 
 /**
  * Cardinal point seen from the other end of the member. Reversing a member flips local x and y
@@ -219,6 +256,7 @@ export function previewMerge(p: Project, tol = p.settings.mergeTolerance): Merge
   for (const [r, k] of parent) { if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(r); }
   const to = (id: string) => parent.get(id) ?? id;
   const byId = new Map(p.nodes.map(n => [n.id, n]));
+  const secs = new Map(p.sections.map(q => [q.id, q]));
   const zeroLengthMembers: string[] = [];
   const pairs = new Map<string, Member[]>();
   for (const m of p.members) {
@@ -234,7 +272,7 @@ export function previewMerge(p: Project, tol = p.settings.mergeTolerance): Merge
     if (ms.length < 2) continue;
     duplicateMembers.push({ key, memberIds: ms.map(m => m.id) });
     const diff = new Set<string>();
-    for (const m of ms.slice(1)) for (const d of memberDifferences(ms[0], m, to, byId)) diff.add(d);
+    for (const m of ms.slice(1)) for (const d of memberDifferences(ms[0], m, to, byId, secs)) diff.add(d);
     if (diff.size) memberConflicts.push({ key, memberIds: ms.map(m => m.id), differences: [...diff] });
   }
   const nodeConflicts: NodeConflict[] = [];

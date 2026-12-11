@@ -16,7 +16,7 @@
  *     This changes no engineering formula — only the stored rotation angle.
  */
 import { dot, memberLocalAxes, norm, scale, sub, type Vec3 } from '../coords/transform';
-import { physicalLength } from './physical';
+import { physicalEndsFinite, physicalLength } from './physical';
 import { indexById } from './project';
 import type { Member, ModelNode, Project } from './schema';
 
@@ -77,6 +77,7 @@ function reconcileOne(m: Member, old: Member, nb: Map<string, ModelNode>, na: Ma
   if (L <= tol) throw new Error(`${m.id}: ความยาวเป็นศูนย์หลังย้ายจุดต่อ`);
   const Lp = physicalLength(out, a, b);
   if (!(Lp > tol)) throw new Error(`${m.id}: level offset ทำให้ชิ้นส่วนจริงยาวเป็นศูนย์หลังย้ายจุดต่อ`);
+  if (!Number.isFinite(Lp) || !physicalEndsFinite(out, a, b)) throw new Error(`${m.id}: พิกัดของชิ้นส่วนจริงเกินช่วงตัวเลขหลังย้ายจุดต่อ`);
   if (out.offsets.start + out.offsets.end >= Lp) throw new Error(`${m.id}: end offset รวม (${out.offsets.start + out.offsets.end} มม.) ยาวกว่าชิ้นส่วนใหม่ (${Lp.toFixed(1)} มม.)`);
   // 4. local-axis continuity
   const oa = nb.get(old.startNode), ob = nb.get(old.endNode);
@@ -109,7 +110,7 @@ export function memberIntegrityProblems(p: Project, m: Member, nodes: Map<string
   const Lp = physicalLength(m, a, b); // review C01: same rules as validate()
   if (!Number.isFinite(L)) out.push(`${m.id}: ความยาวเกินช่วงตัวเลข`);
   else if (L <= tol) out.push(`${m.id}: ความยาวเป็นศูนย์`);
-  else if (!Number.isFinite(Lp)) out.push(`${m.id}: ความยาวของชิ้นส่วนจริง (หลัง level offset) เกินช่วงตัวเลข`);
+  else if (!Number.isFinite(Lp) || !physicalEndsFinite(m, a, b)) out.push(`${m.id}: ความยาวหรือพิกัดของชิ้นส่วนจริง (หลัง level offset) เกินช่วงตัวเลข`);
   else if (Lp <= tol) out.push(`${m.id}: level offset ทำให้ชิ้นส่วนจริงยาวเป็นศูนย์`);
   const { start, end } = m.offsets;
   if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0)) out.push(`${m.id}: end offset ต้องเป็นตัวเลขที่ไม่ติดลบ`);

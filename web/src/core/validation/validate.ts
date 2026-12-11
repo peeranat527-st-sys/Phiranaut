@@ -2,7 +2,7 @@
 import { materialProblems, verificationProblem } from '../library/materials';
 import { computeSectionProps } from '../library/sections';
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
-import { cardinalPointPending, physicalLength } from '../model/physical';
+import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
 import type { Project } from '../model/schema';
 
@@ -138,7 +138,7 @@ export function validateProject(p: Project): ValidationIssue[] {
       const Lp = physicalLength(m, a, b);
       if (!Number.isFinite(L) || !Number.isFinite(m.rotation)) push('error', 'NON_FINITE_GEOMETRY', `${m.id}: ความยาวหรือแกนท้องถิ่นคำนวณไม่ได้ (เกินช่วงตัวเลข)`, ref);
       else if (L <= tol) push('error', 'ZERO_LENGTH_MEMBER', `${m.id}: ความยาวเป็นศูนย์`, ref);
-      else if (!Number.isFinite(Lp)) push('error', 'NON_FINITE_GEOMETRY', `${m.id}: ความยาวของชิ้นส่วนจริง (หลัง level offset) เกินช่วงตัวเลข`, ref);
+      else if (!Number.isFinite(Lp) || !physicalEndsFinite(m, a, b)) push('error', 'NON_FINITE_GEOMETRY', `${m.id}: ความยาวหรือพิกัดของชิ้นส่วนจริง (หลัง level offset) เกินช่วงตัวเลข`, ref);
       else if (Lp <= tol) push('error', 'ZERO_LENGTH_PHYSICAL', `${m.id}: level offset ทำให้ชิ้นส่วนจริงยาวเป็นศูนย์`, ref);
       else if (offOk && m.offsets.start + m.offsets.end >= Lp) push('error', 'INVALID_OFFSET', `${m.id}: end offset รวมยาวกว่าชิ้นส่วน`, ref);
       if (m.type === 'column' && Number.isFinite(L) && L > tol && a.z > b.z + tol) push('warning', 'COLUMN_REVERSED', `${m.id}: จุดเริ่มของเสาอยู่สูงกว่าจุดปลาย`, ref);
