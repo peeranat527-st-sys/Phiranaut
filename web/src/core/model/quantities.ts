@@ -12,14 +12,18 @@
  * The same rule is used by the engine summary (engine/civilverse_engine/validate.py).
  */
 import { indexById } from './project';
+import { foundationQuantities } from './foundations';
 import { memberVolume } from './members';
 import type { Project } from './schema';
 import { validateProject, type ValidationIssue } from '../validation/validate';
 
 export interface ProjectQuantities {
   status: 'blocked' | 'provisional';
-  /** mm³; null when blocked */
+  /** mm³; null when blocked — columns and beams */
   grossVolume: number | null;
+  /** mm³; null when blocked — Package 01.6 foundations (footings B×L×H, piles area × length) */
+  footingVolume: number | null;
+  pileVolume: number | null;
   /** members not included (pending/invalid section, non-positive clear length …) */
   excludedMembers: string[];
   errorCount: number;
@@ -35,8 +39,9 @@ export function projectQuantities(p: Project, issues: readonly ValidationIssue[]
     const v = memberVolume(p, m, nodes);
     if (Number.isFinite(v)) vol += v; else excluded.push(m.id);
   }
-  if (errorCount || !Number.isFinite(vol)) {
-    return { status: 'blocked', grossVolume: null, excludedMembers: excluded, errorCount, note: `โมเดลมีข้อผิดพลาด ${errorCount} รายการ — ยังแสดงปริมาณไม่ได้ ต้องแก้ Validation Error ก่อน` };
+  const fq = foundationQuantities(p);
+  if (errorCount || !Number.isFinite(vol) || !Number.isFinite(fq.footingVolume + fq.pileVolume)) {
+    return { status: 'blocked', grossVolume: null, footingVolume: null, pileVolume: null, excludedMembers: excluded, errorCount, note: `โมเดลมีข้อผิดพลาด ${errorCount} รายการ — ยังแสดงปริมาณไม่ได้ ต้องแก้ Validation Error ก่อน` };
   }
-  return { status: 'provisional', grossVolume: vol, excludedMembers: excluded, errorCount: 0, note: 'ปริมาณจากโมเดล (ยังไม่ได้ตรวจสอบ ไม่ใช่ BOQ)' + (excluded.length ? ` ไม่รวม ${excluded.length} ชิ้นที่หน้าตัดยัง Pending/ไม่ถูกต้อง` : '') };
+  return { status: 'provisional', grossVolume: vol, footingVolume: fq.footingVolume, pileVolume: fq.pileVolume, excludedMembers: excluded, errorCount: 0, note: 'ปริมาณจากโมเดล (ยังไม่ได้ตรวจสอบ ไม่ใช่ BOQ)' + (excluded.length ? ` ไม่รวม ${excluded.length} ชิ้นที่หน้าตัดยัง Pending/ไม่ถูกต้อง` : '') };
 }

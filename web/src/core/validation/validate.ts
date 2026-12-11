@@ -4,10 +4,11 @@ import { computeSectionProps } from '../library/sections';
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
 import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
-import type { Project } from '../model/schema';
+import { FOUNDATION_RULES, footingEccentricity, footingEdgeDistance, GEOM_EPS_MM, pileDeviation, pilePlan, pilesOverlap, toFootingLocal } from '../model/foundations';
+import type { Pile, Project } from '../model/schema';
 
 export type Severity = 'error' | 'warning' | 'info';
-export type RefKind = 'node' | 'member' | 'material' | 'section' | 'story' | 'grid' | 'project';
+export type RefKind = 'node' | 'member' | 'material' | 'section' | 'story' | 'grid' | 'project' | 'footing' | 'pile';
 
 export interface ValidationIssue {
   key: string; // stable key for React lists
@@ -36,6 +37,8 @@ export function validateProject(p: Project): ValidationIssue[] {
   dupCheck('section', 'หน้าตัด', p.sections.map(s => s.id));
   dupCheck('story', 'ชั้น', p.stories.map(s => s.id));
   dupCheck('grid', 'กริด', [...p.grids.x, ...p.grids.y].map(g => g.id));
+  dupCheck('footing', 'ฐานราก', p.footings.map(f => f.id));
+  dupCheck('pile', 'เสาเข็ม', p.piles.map(q => q.id));
 
   // ---- units / settings ----
   // schema v3: one check per quantity kind (mirror of DisplayUnits.problems() in schema.py)
@@ -185,6 +188,9 @@ export function validateProject(p: Project): ValidationIssue[] {
     }
   }
 
+  // ---- foundations (schema v5, Package 01.6) — same rules in engine/validate.py ----
+  validateFoundations(p, push);
+
   const rank: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
   return out.sort((x, y) => rank[x.severity] - rank[y.severity]);
 }
@@ -195,4 +201,63 @@ export function countBySeverity(issues: readonly ValidationIssue[]) {
     warning: issues.filter(i => i.severity === 'warning').length,
     info: issues.filter(i => i.severity === 'info').length,
   };
+}
+
+/**
+ * Foundation checks (Package 01.6). Geometry and references only; spacing, edge distance,
+ * as-built tolerance and eccentricity limits are SAMPLE practice values (FOUNDATION_RULES).
+ */
+function validateFoundations(p: Project, push: (s: Severity, code: string, msg: string, refs?: ValidationIssue['refs']) => void) {
+  const R = FOUNDATION_RULES, tol = p.settings.mergeTolerance;
+  const mats = new Set(p.materials.map(m => m.id));
+  const nodes = indexById(p.nodes);
+  const footings = indexById(p.footings);
+  const byFooting = new Map<string, Pile[]>();
+  for (const q of p.piles) if (q.footingId) (byFooting.get(q.footingId) ?? byFooting.set(q.footingId, []).get(q.footingId)!).push(q);
+  const sampleNote = ' (เกณฑ์ตัวอย่าง ยังไม่ได้ตรวจกับมาตรฐาน)';
+  const EPS = GEOM_EPS_MM; // a pile exactly at the limit (e.g. after rotating a cap) is not reported
+  for (const f of p.footings) {
+    const ref = [{ kind: 'footing' as const, id: f.id }];
+    if (!mats.has(f.materialId)) push('error', 'INVALID_MATERIAL_REF', `ฐานราก ${f.id}: ไม่พบวัสดุ ${f.materialId}`, ref);
+    const col = f.columnNodeId ? nodes.get(f.columnNodeId) : undefined;
+    if (f.columnNodeId && !col) push('error', 'MISSING_NODE_REF', `ฐานราก ${f.id}: ไม่พบจุดต่อเสา ${f.columnNodeId}`, ref);
+    // review PR #7: the column the footing carries must stand on it (checked in the footing's local axes)
+    if (col && footingEdgeDistance(f, col.x, col.y) < -EPS) push('error', 'FOOTING_COLUMN_OUTSIDE', `ฐานราก ${f.id}: โคนเสา ${col.id} อยู่นอกขอบฐานราก`, ref);
+    if (col && Math.abs(col.z - f.topZ) > tol) push('warning', 'FOOTING_TOP_MISMATCH', `ฐานราก ${f.id}: หลังฐานราก (${f.topZ}) ไม่ตรงกับโคนเสา (${col.z})`, ref);
+    const ps = byFooting.get(f.id) ?? [];
+    if (f.kind === 'pileCap' && !ps.length) push('warning', 'PILECAP_WITHOUT_PILES', `ฐานราก ${f.id}: เป็นฐานรากบนเข็มแต่ยังไม่มีเสาเข็ม`, ref);
+    if (f.kind === 'pileCap') {
+      const e = footingEccentricity(p, f.id);
+      if (e?.asBuilt && e.asBuilt.e > R.asBuiltTolerance) push('warning', 'FOOTING_ECCENTRICITY', `ฐานราก ${f.id}: กลุ่มเข็มตามตำแหน่งจริงเยื้องศูนย์จากเสา ${e.asBuilt.e.toFixed(1)} มม. เกิน ${R.asBuiltTolerance} มม.${sampleNote} — ต้องตรวจเข็มเยื้องศูนย์`, ref);
+    }
+  }
+  for (const q of p.piles) {
+    const ref = [{ kind: 'pile' as const, id: q.id }];
+    if (!mats.has(q.materialId)) push('error', 'INVALID_MATERIAL_REF', `เสาเข็ม ${q.id}: ไม่พบวัสดุ ${q.materialId}`, ref);
+    const f = q.footingId ? footings.get(q.footingId) : undefined;
+    if (q.footingId && !f) { push('error', 'PILE_FOOTING_MISSING', `เสาเข็ม ${q.id}: ไม่พบฐานราก ${q.footingId}`, ref); continue; }
+    if (!f) continue;
+    if (f.kind === 'spread') push('error', 'PILE_IN_SPREAD_FOOTING', `เสาเข็ม ${q.id}: อยู่ในฐานแผ่ ${f.id} (ฐานแผ่ไม่มีเข็ม)`, ref);
+    const under = f.topZ - f.size.H;
+    if (q.headZ > f.topZ + tol) push('error', 'PILE_HEAD_LEVEL', `เสาเข็ม ${q.id}: หัวเข็มสูงกว่าหลังฐานราก ${f.id}`, ref);
+    else if (q.headZ < under - tol) push('error', 'PILE_HEAD_LEVEL', `เสาเข็ม ${q.id}: หัวเข็มไม่ถึงท้องฐานราก ${f.id}`, ref);
+    const inside = (x: number, y: number) => { const [lx, ly] = toFootingLocal(f, x, y); return Math.min(f.size.B / 2 - Math.abs(lx), f.size.L / 2 - Math.abs(ly)); };
+    const dIn = inside(q.design.x, q.design.y);
+    if (dIn < 0) push('error', 'PILE_OUTSIDE_FOOTING', `เสาเข็ม ${q.id}: ตำแหน่งตามแบบอยู่นอกฐานราก ${f.id}`, ref);
+    else if (dIn < R.minEdgeFactor * q.size - EPS) push('warning', 'PILE_EDGE_DISTANCE', `เสาเข็ม ${q.id}: ระยะศูนย์เข็มถึงขอบฐานราก ${dIn.toFixed(0)} มม. น้อยกว่า ${R.minEdgeFactor}×${q.size} มม.${sampleNote}`, ref);
+    const dev = pileDeviation(q);
+    if (dev && q.asBuilt) {
+      if (inside(q.asBuilt.x, q.asBuilt.y) < 0) push('warning', 'PILE_AS_BUILT_OUTSIDE_FOOTING', `เสาเข็ม ${q.id}: ตำแหน่งจริงอยู่นอกฐานราก ${f.id} — ต้องขยายฐานรากหรือแก้แบบ`, ref);
+      if (dev.d > R.asBuiltTolerance) push('warning', 'PILE_AS_BUILT_DEVIATION', `เสาเข็ม ${q.id}: ตำแหน่งจริงเยื้อง ${dev.d.toFixed(1)} มม. (dx ${dev.dx.toFixed(1)}, dy ${dev.dy.toFixed(1)}) เกิน ${R.asBuiltTolerance} มม.${sampleNote}`, ref);
+    }
+  }
+  for (const [, ps] of byFooting) {
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+      const a = pilePlan(ps[i]), b = pilePlan(ps[j]);
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const refs = [{ kind: 'pile' as const, id: ps[i].id }, { kind: 'pile' as const, id: ps[j].id }];
+      if (pilesOverlap(footings.get(ps[i].footingId!), ps[i], ps[j])) push('error', 'PILE_OVERLAP', `เสาเข็ม ${ps[i].id} และ ${ps[j].id} ซ้อนกัน (ห่าง ${d.toFixed(0)} มม.)`, refs);
+      else if (d < R.minSpacingFactor * Math.max(ps[i].size, ps[j].size) - EPS) push('warning', 'PILE_SPACING', `เสาเข็ม ${ps[i].id} และ ${ps[j].id} ห่างกัน ${d.toFixed(0)} มม. น้อยกว่า ${R.minSpacingFactor}×ขนาดเข็ม${sampleNote}`, refs);
+    }
+  }
 }

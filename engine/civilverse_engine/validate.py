@@ -166,6 +166,8 @@ def validate(p: ProjectFile) -> list[Issue]:
         ("section", [s.id for s in p.sections]),
         ("story", [s.id for s in p.stories]),
         ("grid", [g.id for g in [*p.grids.x, *p.grids.y]]),
+        ("footing", [f.id for f in p.footings]),
+        ("pile", [q.id for q in p.piles]),
     ):
         seen: set[str] = set()
         for i in ids:
@@ -355,8 +357,138 @@ def validate(p: ProjectFile) -> list[Issue]:
             stray = [m for m in p.members if m.startNode in comp and comp[m.startNode] != main]
             push("warning", "DISCONNECTED_GROUPS", f"model has {c} disconnected groups ({len(stray)} members outside the main group)", [{"kind": "member", "id": m.id} for m in stray[:200]])
 
+    # ---- foundations (schema v5, Package 01.6) — same rules as validateFoundations() in TS ----
+    _validate_foundations(p, push)
+
     rank = {"error": 0, "warning": 1, "info": 2}
     return sorted(out, key=lambda i: rank[i.severity])
+
+
+# SAMPLE practice values — mirror of FOUNDATION_RULES in web/src/core/model/foundations.ts
+# numerical slack for foundation geometry, mm — same value as GEOM_EPS_MM in foundations.ts (re-review N01)
+GEOM_EPS_MM = 1e-6
+FOUNDATION_RULES = {"minSpacingFactor": 3, "minEdgeFactor": 1, "asBuiltTolerance": 75.0}
+
+
+def _pile_plan(q):
+    return (q.asBuilt.x, q.asBuilt.y) if q.asBuilt is not None else (q.design.x, q.design.y)
+
+
+def _footing_local(f, x: float, y: float) -> tuple[float, float]:
+    dx, dy = x - f.center.x, y - f.center.y
+    c, s = math.cos(-f.rotation), math.sin(-f.rotation)
+    return dx * c - dy * s, dx * s + dy * c
+
+
+def footing_eccentricity(p: ProjectFile, f) -> Optional[dict]:
+    """Geometry only: pile-group centroid minus the column point (footingEccentricity in TS)."""
+    col = next((n for n in p.nodes if n.id == f.columnNodeId), None) if f.columnNodeId else None
+    rx, ry = (col.x, col.y) if col is not None else (f.center.x, f.center.y)
+    ps = [q for q in p.piles if q.footingId == f.id]
+    if not ps:
+        return None
+
+    def ecc(pts):
+        cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+        return {"ex": cx - rx, "ey": cy - ry, "e": math.hypot(cx - rx, cy - ry)}
+
+    surveyed = sum(1 for q in ps if q.asBuilt is not None)
+    return {"design": ecc([(q.design.x, q.design.y) for q in ps]), "asBuilt": ecc([_pile_plan(q) for q in ps]) if surveyed else None, "surveyed": surveyed}
+
+
+def _edge_distance(f, x: float, y: float) -> float:
+    lx, ly = _footing_local(f, x, y)
+    return min(f.size.B / 2 - abs(lx), f.size.L / 2 - abs(ly))
+
+
+def _piles_overlap(f, a, b) -> bool:
+    """Real section shapes in the footing's local axes (pilesOverlap in TS). Touching is not overlap."""
+    (ax, ay), (bx, by) = _pile_plan(a), _pile_plan(b)
+    r = -(f.rotation if f is not None else 0.0)
+    c, s = math.cos(r), math.sin(r)
+    gx, gy = bx - ax, by - ay
+    dx, dy = gx * c - gy * s, gx * s + gy * c
+    if a.type == "bored" and b.type == "bored":
+        return math.hypot(dx, dy) < (a.size + b.size) / 2 - GEOM_EPS_MM
+    if a.type == "drivenSquare" and b.type == "drivenSquare":
+        h = (a.size + b.size) / 2 - GEOM_EPS_MM
+        return abs(dx) < h and abs(dy) < h
+    sq, ci, sx, sy = (a, b, dx, dy) if a.type == "drivenSquare" else (b, a, -dx, -dy)
+    h = sq.size / 2
+    ex, ey = max(abs(sx) - h, 0.0), max(abs(sy) - h, 0.0)
+    return math.hypot(ex, ey) < ci.size / 2 - GEOM_EPS_MM
+
+
+def _validate_foundations(p: ProjectFile, push) -> None:
+    R, tol = FOUNDATION_RULES, p.settings.mergeTolerance
+    mats = {m.id for m in p.materials}
+    nodes = {n.id: n for n in p.nodes}
+    footings = {f.id: f for f in p.footings}
+    by_footing: dict[str, list] = {}
+    for q in p.piles:
+        if q.footingId:
+            by_footing.setdefault(q.footingId, []).append(q)
+    for f in p.footings:
+        ref = [{"kind": "footing", "id": f.id}]
+        if f.materialId not in mats:
+            push("error", "INVALID_MATERIAL_REF", f"footing {f.id}: material {f.materialId} not found", ref)
+        col = nodes.get(f.columnNodeId) if f.columnNodeId else None
+        if f.columnNodeId and col is None:
+            push("error", "MISSING_NODE_REF", f"footing {f.id}: column node {f.columnNodeId} not found", ref)
+        if col is not None and _edge_distance(f, col.x, col.y) < -GEOM_EPS_MM:
+            push("error", "FOOTING_COLUMN_OUTSIDE", f"footing {f.id}: column base {col.id} outside the footing", ref)
+        if col is not None and abs(col.z - f.topZ) > tol:
+            push("warning", "FOOTING_TOP_MISMATCH", f"footing {f.id}: top level differs from the column base", ref)
+        ps = by_footing.get(f.id, [])
+        if f.kind == "pileCap" and not ps:
+            push("warning", "PILECAP_WITHOUT_PILES", f"footing {f.id}: pile cap without piles", ref)
+        if f.kind == "pileCap":
+            e = footing_eccentricity(p, f)
+            if e and e["asBuilt"] and e["asBuilt"]["e"] > R["asBuiltTolerance"]:
+                push("warning", "FOOTING_ECCENTRICITY", f"footing {f.id}: as-built pile group eccentricity {e['asBuilt']['e']:.1f} mm (sample limit)", ref)
+    for q in p.piles:
+        ref = [{"kind": "pile", "id": q.id}]
+        if q.materialId not in mats:
+            push("error", "INVALID_MATERIAL_REF", f"pile {q.id}: material {q.materialId} not found", ref)
+        f = footings.get(q.footingId) if q.footingId else None
+        if q.footingId and f is None:
+            push("error", "PILE_FOOTING_MISSING", f"pile {q.id}: footing {q.footingId} not found", ref)
+            continue
+        if f is None:
+            continue
+        if f.kind == "spread":
+            push("error", "PILE_IN_SPREAD_FOOTING", f"pile {q.id}: in spread footing {f.id}", ref)
+        under = f.topZ - f.size.H
+        if q.headZ > f.topZ + tol:
+            push("error", "PILE_HEAD_LEVEL", f"pile {q.id}: head above the top of footing {f.id}", ref)
+        elif q.headZ < under - tol:
+            push("error", "PILE_HEAD_LEVEL", f"pile {q.id}: head below the underside of footing {f.id}", ref)
+
+        def inside(x, y):
+            lx, ly = _footing_local(f, x, y)
+            return min(f.size.B / 2 - abs(lx), f.size.L / 2 - abs(ly))
+
+        d_in = inside(q.design.x, q.design.y)
+        if d_in < 0:
+            push("error", "PILE_OUTSIDE_FOOTING", f"pile {q.id}: design position outside footing {f.id}", ref)
+        elif d_in < R["minEdgeFactor"] * q.size - GEOM_EPS_MM:
+            push("warning", "PILE_EDGE_DISTANCE", f"pile {q.id}: edge distance {d_in:.0f} mm (sample limit)", ref)
+        if q.asBuilt is not None:
+            if inside(q.asBuilt.x, q.asBuilt.y) < 0:
+                push("warning", "PILE_AS_BUILT_OUTSIDE_FOOTING", f"pile {q.id}: as-built position outside footing {f.id}", ref)
+            d = math.hypot(q.asBuilt.x - q.design.x, q.asBuilt.y - q.design.y)
+            if d > R["asBuiltTolerance"]:
+                push("warning", "PILE_AS_BUILT_DEVIATION", f"pile {q.id}: as-built deviation {d:.1f} mm (sample limit)", ref)
+    for ps in by_footing.values():
+        for i in range(len(ps)):
+            for j in range(i + 1, len(ps)):
+                (ax, ay), (bx, by) = _pile_plan(ps[i]), _pile_plan(ps[j])
+                d = math.hypot(ax - bx, ay - by)
+                refs = [{"kind": "pile", "id": ps[i].id}, {"kind": "pile", "id": ps[j].id}]
+                if _piles_overlap(footings.get(ps[i].footingId), ps[i], ps[j]):
+                    push("error", "PILE_OVERLAP", f"piles {ps[i].id} and {ps[j].id} overlap", refs)
+                elif d < R["minSpacingFactor"] * max(ps[i].size, ps[j].size) - GEOM_EPS_MM:
+                    push("warning", "PILE_SPACING", f"piles {ps[i].id} and {ps[j].id} closer than the sample minimum spacing", refs)
 
 
 def _cell(v: float):
@@ -418,8 +550,16 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
             skipped += 1
             continue
         vol += v
-    blocked = errors > 0 or not math.isfinite(vol)
+    # Package 01.6: foundation volumes, same rule as projectQuantities() in TS (withheld when blocked)
+    f_vol = sum(f.size.B * f.size.L * f.size.H for f in p.footings)
+    p_vol = sum((math.pi * q.size**2 / 4 if q.type == "bored" else q.size**2) * q.length for q in p.piles)
+    blocked = errors > 0 or not math.isfinite(vol) or not math.isfinite(f_vol + p_vol)
+    m3 = UNIT_TABLE["volume"]["m³"]
     return {
+        "footings": len(p.footings),
+        "piles": len(p.piles),
+        "footingVolume_m3": None if blocked else f_vol / m3,
+        "pileVolume_m3": None if blocked else p_vol / m3,
         "nodes": len(p.nodes),
         "columns": sum(1 for m in p.members if m.type == "column"),
         "beams": sum(1 for m in p.members if m.type == "beam"),

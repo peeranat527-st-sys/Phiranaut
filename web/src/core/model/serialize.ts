@@ -112,6 +112,7 @@ function stripReserved(v: unknown, path: string, out: string[]) {
  *  v3 → v4: beams get `usageOverride: null`, `levelOffsets: {start: 0, end: 0}` and
  *           `cardinalPoint: 10` (centroid) so every existing beam keeps its geometry.
  *           New beams are created with cardinal point 8 (top centre).
+ *  v4 → v5: adds `footings: []` and `piles: []` (Package 01.6). Nothing else changes.
  */
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let doc = structuredClone(raw);
@@ -133,6 +134,9 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
       ? (doc.members as unknown[]).map(m => (isObj(m) && m.type === 'beam' ? { usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 10, ...m } : m))
       : doc.members;
     doc = { ...doc, schemaVersion: 4, members };
+  }
+  if (doc.schemaVersion === 4) {
+    doc = { footings: [], piles: [], ...doc, schemaVersion: 5 };
   }
   return doc;
 }

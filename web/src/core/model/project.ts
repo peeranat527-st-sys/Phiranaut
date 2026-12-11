@@ -99,6 +99,8 @@ export function createProject(input: NewProjectInput = {}, now = new Date()): Pr
     materials: [],
     sections: [],
     members: [],
+    footings: [],
+    piles: [],
     future: {
       loadCases: [],
       loadCombinations: [],

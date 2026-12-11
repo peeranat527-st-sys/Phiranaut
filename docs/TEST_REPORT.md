@@ -1,5 +1,28 @@
 # TEST_REPORT
 
+## Package 01.6 — แก้รอบ 2 ตามรายงานตรวจซ้ำ PR #9 (2026-12-11)
+N01, N02 + P2 หมายเหตุมีตัวเลข · tsc ✅ · vitest 213/213 · build ✅ · Playwright 13/13 (สองรอบ) · pytest 175/175 · ดู FIX_RESPONSE_PACKAGE_01_6.md
+
+## Package 01.6 — แก้ตาม Codex review ของ PR #7 (2026-12-11)
+ดู [FIX_RESPONSE_PACKAGE_01_6.md](handoff/FIX_RESPONSE_PACKAGE_01_6.md) · tsc ✅ · vitest 203/203 · build ✅ · Playwright 13/13 (สองรอบ) · pytest 170/170
+
+## Package 01.6 — ฐานรากและเสาเข็ม (2026-12-11)
+Linux container, Node 22, Python 3.13 · ผล CI ดูที่ PR ของ Package 01.6
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 195 / 195 (เพิ่ม `package01_6.test.ts` 12 ข้อ) |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน |
+| `cd web; npx playwright test` | ✅ 13 / 13 สองรอบติดกัน (เพิ่มเทสต์สร้างฐานรากและวางผลสำรวจเข็ม) |
+| `cd engine; python -m pytest -q` | ✅ 163 / 163 (เพิ่ม `test_regression_016.py` 5 ข้อ และ contract case ฐานราก 16 + schema 6) |
+
+**ค่าตรวจมือที่เป็นเทสต์:**
+- ฐานรากเข็ม 4 ต้น เข็มตอก 220 มม. ระยะห่าง 660 ระยะขอบ 220 → 1,100 × 1,100 × 600 = 0.726 m³ · เข็ม 0.22² × 12 = 0.5808 m³ · หัวเข็ม 0 − 600 + 75 = −525 มม.
+- โมเดลตัวอย่าง: ฐานราก 12 × 0.726 = 8.712 m³, เข็ม 48 × 0.5808 = 27.8784 m³ (TS และ Python)
+- ผลสำรวจ (+60, −40) และ (+120, 0) ใน 2 จาก 4 ต้น → ex 45, ey −10, e = √(45² + 10²) = 46.10 มม.
+- เข็มเจาะ Ø600 × 20 ม. → π × 0.3² × 20 = 5.655 m³
+
 ## Package 01.5 — แก้ตาม Re-review (2026-12-11)
 
 ตอบ PR #5 ดู [FIX_RESPONSE_RE_REVIEW_01_TO_01_5.md](handoff/FIX_RESPONSE_RE_REVIEW_01_TO_01_5.md) · Linux container, Node 22, Python 3.13

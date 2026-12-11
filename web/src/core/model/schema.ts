@@ -15,8 +15,10 @@ export const SCHEMA_ID = 'civilverse.project';
  * v4 → Package 01.5 (Founder approved 2026-12-11): Beam.usageOverride,
  *      Beam.levelOffsets, Beam.cardinalPoint. Migration v3→v4 in serialize.ts / schema.py
  *      keeps the old geometry (cardinalPoint 10 = centroid, level offsets 0, no override).
+ * v5 → Package 01.6: `footings` (pile caps, spread footings) and `piles` (driven square, bored)
+ *      with design AND as-built pile positions. Migration v4→v5 adds two empty lists.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Maximum objects per collection (also enforced by the engine). */
 export const MAX_OBJECTS = 200_000;
 
@@ -172,6 +174,45 @@ export const BeamSchema = z.object({
 });
 export const MemberSchema = z.discriminatedUnion('type', [ColumnSchema, BeamSchema]);
 
+// ---------- 6b. foundations (schema v5, Package 01.6) ----------
+export const FOOTING_KINDS = ['pileCap', 'spread'] as const;
+export const PILE_TYPES = ['drivenSquare', 'bored'] as const;
+const xy = z.object({ x: finite, y: finite });
+/**
+ * Pile cap or spread footing: a rectangular block B (local x) × L (local y) × H, top at topZ,
+ * centred at `center` (plan), rotated by `rotation` about global Z. `columnNodeId` is the node
+ * where the column it carries starts (null for a footing without a column).
+ */
+export const FootingSchema = z.object({
+  id,
+  kind: z.enum(FOOTING_KINDS),
+  name: z.string(),
+  center: xy, // mm, plan position (design)
+  topZ: finite, // mm, top of footing
+  size: z.object({ B: positive, L: positive, H: positive }), // mm
+  rotation: finite, // rad about global Z
+  columnNodeId: id.nullable(),
+  materialId: id,
+  metadata: z.record(z.string(), z.unknown()),
+});
+/**
+ * Vertical pile. `design` = position on the drawings; `asBuilt` = surveyed position after
+ * installation (null until surveyed). Head (cut-off) at headZ, tip at headZ − length.
+ * size = side of a driven square pile or diameter of a bored pile.
+ */
+export const PileSchema = z.object({
+  id,
+  type: z.enum(PILE_TYPES),
+  size: positive, // mm
+  length: positive, // mm
+  headZ: finite, // mm, cut-off level
+  design: xy,
+  asBuilt: z.object({ x: finite, y: finite, surveyedAt: z.string(), note: z.string() }).nullable(),
+  footingId: id.nullable(),
+  materialId: id,
+  metadata: z.record(z.string(), z.unknown()),
+});
+
 // ---------- 7+. reserved schema for future modules (data only, no solver in Package 01) ----------
 export const FutureSchema = z.object({
   loadCases: z.array(z.object({ id, name: z.string(), kind: z.string() })),
@@ -215,6 +256,8 @@ export const ProjectFileSchema = z.object({
   materials: z.array(MaterialSchema).max(MAX_OBJECTS),
   sections: z.array(SectionSchema).max(MAX_OBJECTS),
   members: z.array(MemberSchema).max(MAX_OBJECTS),
+  footings: z.array(FootingSchema).max(MAX_OBJECTS), // v5
+  piles: z.array(PileSchema).max(MAX_OBJECTS), // v5
   future: FutureSchema,
   view: ViewSettingsSchema,
 });
@@ -237,5 +280,9 @@ export type Beam = z.infer<typeof BeamSchema>;
 export type BeamUsageOverride = (typeof BEAM_USAGE_OVERRIDES)[number];
 export type CardinalPoint = (typeof CARDINAL_POINTS)[number];
 export type ViewSettings = z.infer<typeof ViewSettingsSchema>;
+export type Footing = z.infer<typeof FootingSchema>;
+export type Pile = z.infer<typeof PileSchema>;
+export type FootingKind = (typeof FOOTING_KINDS)[number];
+export type PileType = (typeof PILE_TYPES)[number];
 export type Settings = Omit<z.infer<typeof SettingsSchema>, 'units'> & { units: DisplayUnits };
 export type Project = Omit<z.infer<typeof ProjectFileSchema>, 'settings'> & { settings: Settings };

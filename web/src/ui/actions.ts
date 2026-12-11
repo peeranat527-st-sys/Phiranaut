@@ -3,6 +3,7 @@
  * Actions that are not implemented yet are flagged `comingSoon` and are rendered
  * disabled — they never pretend to work.
  */
+import { deleteFootings } from '../core/model/foundations';
 import { buildDemoProject } from '../core/demo/demoModel';
 import { deleteMembers } from '../core/model/members';
 import { selectSimilar, type SimilarScope } from '../core/model/modeling';
@@ -26,6 +27,16 @@ export function deleteSelection() {
   const st = S();
   const mids = st.selection.filter(r => r.kind === 'member').map(r => r.id);
   const nids = st.selection.filter(r => r.kind === 'node').map(r => r.id);
+  // Package 01.6: footings (with their piles) and single piles
+  const fids = st.selection.filter(r => r.kind === 'footing').map(r => r.id);
+  const pids = st.selection.filter(r => r.kind === 'pile').map(r => r.id);
+  if ((fids.length || pids.length) && !mids.length && !nids.length) {
+    if (st.apply(`ลบฐานราก ${fids.length} / เสาเข็ม ${pids.length}`, q => { const r = deleteFootings(q, fids); return { ...r, piles: r.piles.filter(x => !pids.includes(x.id)) }; })) {
+      st.message('success', `ลบฐานราก ${fids.length} ตัว (รวมเสาเข็มของฐานราก) และเสาเข็ม ${pids.length} ต้น`);
+      st.select([]);
+    }
+    return;
+  }
   if (!mids.length && !nids.length) return st.message('info', 'เลือกจุดต่อหรือชิ้นส่วนก่อนลบ');
   const p = st.project;
   const affected = p.members.filter(m => !mids.includes(m.id) && (nids.includes(m.startNode) || nids.includes(m.endNode)));
@@ -85,7 +96,9 @@ export const ACTIONS: Record<string, Action> = {
   memberDialog: { id: 'memberDialog', label: 'Column / Beam by Coordinates', icon: '⌗', run: () => S().openDialog('member') },
   slab: { id: 'slab', label: 'Slab', icon: '▭', comingSoon: true },
   wall: { id: 'wall', label: 'Wall', icon: '▯', comingSoon: true },
-  foundation: { id: 'foundation', label: 'Foundation', icon: '▃', comingSoon: true },
+  // Package 01.6
+  foundation: { id: 'foundation', label: 'Foundation', icon: '▃', run: () => S().openDialog('foundation') },
+  asBuilt: { id: 'asBuilt', label: 'Pile As-built', icon: '⌖', run: () => S().openDialog('asBuilt') },
   material: { id: 'material', label: 'Material', icon: '◈', run: () => S().openDialog('material') },
   section: { id: 'section', label: 'Section', icon: '◫', run: () => S().openDialog('section') },
 
@@ -113,7 +126,7 @@ export const MENUS: { label: string; items: (string | '-')[] }[] = [
   { label: 'File', items: ['new', 'open', 'save', 'saveAs', '-', 'import', 'export', '-', 'demo', '-', 'projectInfo', 'units'] },
   { label: 'Edit', items: ['undo', 'redo', '-', 'select', 'selectSimilar', '-', 'move', 'copy', 'copyStories', 'delete', '-', 'merge'] },
   { label: 'View', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', '-', 'fit', '-', 'schedule'] },
-  { label: 'Model', items: ['grid', 'story', 'node', 'nodeDialog', '-', 'column', 'beam', 'memberDialog', '-', 'slab', 'wall', 'foundation'] },
+  { label: 'Model', items: ['grid', 'story', 'node', 'nodeDialog', '-', 'column', 'beam', 'memberDialog', '-', 'slab', 'wall', 'foundation', 'asBuilt'] },
   { label: 'Assign', items: ['material', 'section', '-', 'loads'] },
   { label: 'Analyze', items: ['validate', '-', 'analyze'] },
   { label: 'Design', items: ['design'] },
@@ -126,7 +139,7 @@ export const MENUS: { label: string; items: (string | '-')[] }[] = [
 export const RIBBON: { group: string; items: string[] }[] = [
   { group: 'PROJECT', items: ['new', 'open', 'save', 'saveAs'] },
   { group: 'GEOMETRY', items: ['grid', 'story', 'node'] },
-  { group: 'STRUCTURAL', items: ['column', 'beam', 'slab', 'wall', 'foundation'] },
+  { group: 'STRUCTURAL', items: ['column', 'beam', 'slab', 'wall', 'foundation', 'asBuilt'] },
   { group: 'LIBRARY', items: ['material', 'section'] },
   { group: 'MODIFY', items: ['select', 'selectSimilar', 'move', 'copy', 'copyStories', 'delete', 'undo', 'redo'] },
   { group: 'VIEW', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', 'fit', 'schedule'] },

@@ -224,3 +224,34 @@ test('Copy to Stories: the reference story can be chosen (re-review M03)', async
   await sel.selectOption(stories[0]);
   await expect(sel).toHaveValue(stories[0]);
 });
+
+test('foundations: create pile caps, paste as-built offsets, see the eccentricity (01.6)', async ({ page }) => {
+  const g = 'window.__civilverse.getState()'; // string evaluated in the page (plain JS)
+  // start from the demo without foundations
+  await page.evaluate(`(() => { const s = ${g}; s.apply('clear', p => ({ ...p, footings: [], piles: [] })); })()`);
+  expect(await state(page, 's.project.footings.length')).toBe(0);
+  await page.locator('.ribbon button[title="Foundation"]').click();
+  await page.getByTestId('fd-count').selectOption('4');
+  await page.getByTestId('fd-create').click();
+  expect(await state(page, 's.project.footings.length')).toBe(12);
+  expect(await state(page, 's.project.piles.length')).toBe(48);
+  const pid = (await state(page, 's.project.piles[0].id')) as string;
+  await page.locator('.ribbon button[title="Pile As-built"]').click();
+  const unit = await page.locator('.modal .note code').first().textContent();
+  expect(unit).toContain('dx, dy');
+  // the dialog takes values in the section-length display unit (mm in the default units)
+  // re-review N02: a value out of range on line 2 blocks the whole list
+  await page.getByTestId('asbuilt-text').fill(`${pid}, 60, -40\n${pid}, 1e309, 0`);
+  await expect(page.getByTestId('asbuilt-error')).toHaveText(['บรรทัด 2: พิกัดเกินช่วงตัวเลข']);
+  await expect(page.getByTestId('asbuilt-apply')).toBeDisabled();
+  await page.getByTestId('asbuilt-text').fill(`${pid}, 60, -40`);
+  await page.getByTestId('asbuilt-apply').click();
+  const dev = (await state(page, `(() => { const q = s.project.piles.find(x => x.id === '${pid}'); return [q.asBuilt.x - q.design.x, q.asBuilt.y - q.design.y]; })()`)) as number[];
+  const su = (await state(page, 's.project.settings.units.sectionLength.unit')) as string;
+  const k = su === 'mm' ? 1 : su === 'cm' ? 10 : 1000;
+  expect(dev[0]).toBeCloseTo(60 * k, 6);
+  expect(dev[1]).toBeCloseTo(-40 * k, 6);
+  const fid = (await state(page, `s.project.piles.find(x => x.id === '${pid}').footingId`)) as string;
+  await page.evaluate(`(() => { ${g}.select([{ kind: 'footing', id: '${fid}' }]); })()`);
+  await expect(page.getByTestId('ecc-asbuilt')).not.toContainText('ยังไม่มีผลสำรวจ');
+});

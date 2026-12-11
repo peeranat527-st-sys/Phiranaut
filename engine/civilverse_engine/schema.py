@@ -25,7 +25,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 # Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
 MAX_OBJECTS = 200_000
 MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
@@ -369,6 +369,52 @@ def _version(v: Any) -> Any:
     return v
 
 
+class XY(Model):
+    x: Finite
+    y: Finite
+
+
+class FootingSize(Model):
+    B: Positive
+    L: Positive
+    H: Positive
+
+
+class Footing(Model):
+    """schema v5 (Package 01.6) — see FootingSchema in schema.ts"""
+    id: Id
+    kind: Literal["pileCap", "spread"]
+    name: Str
+    center: XY
+    topZ: Finite
+    size: FootingSize
+    rotation: Finite
+    columnNodeId: Optional[Id]
+    materialId: Id
+    metadata: dict[str, Any]
+
+
+class AsBuilt(Model):
+    x: Finite
+    y: Finite
+    surveyedAt: Str
+    note: Str
+
+
+class Pile(Model):
+    """schema v5 (Package 01.6) — see PileSchema in schema.ts"""
+    id: Id
+    type: Literal["drivenSquare", "bored"]
+    size: Positive
+    length: Positive
+    headZ: Finite
+    design: XY
+    asBuilt: Optional[AsBuilt]
+    footingId: Optional[Id]
+    materialId: Id
+    metadata: dict[str, Any]
+
+
 def _many(t):
     return Annotated[list[t], Field(max_length=MAX_OBJECTS)]
 
@@ -385,6 +431,8 @@ class ProjectFile(Model):
     materials: _many(Material)
     sections: _many(Section)
     members: _many(Member)
+    footings: _many(Footing)
+    piles: _many(Pile)
     future: Future
     view: ViewSettings
 
@@ -436,6 +484,7 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
     v1 -> v2: members get metadata {}, materials get verification None; nothing else changes.
     v2 -> v3: settings.units becomes {unit, digits} per quantity kind (migrate_display_units_v2).
     v3 -> v4: beams get usageOverride None, levelOffsets {0, 0}, cardinalPoint 10 (geometry kept).
+    v4 -> v5: adds footings [] and piles [] (Package 01.6).
     """
     if not isinstance(raw, dict):
         raise ProjectFileError("not an object")
@@ -469,6 +518,8 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
                 if isinstance(m, dict) and m.get("type") == "beam" else m
                 for m in doc["members"]
             ]
+    if doc.get("schemaVersion") == 4:
+        doc = {"footings": [], "piles": [], **doc, "schemaVersion": 5}
     return doc, (None if src == SCHEMA_VERSION else src)
 
 

@@ -49,3 +49,9 @@ def test_validation_contract(case):
         assert s["grossVolume_m3"] is None
     else:
         assert math.isclose(s["grossVolume_m3"], q["grossVolume_m3"], rel_tol=1e-12)
+    # Package 01.6: foundation volumes
+    for k in ("footingVolume_m3", "pileVolume_m3"):
+        if q.get(k) is None:
+            assert s[k] is None
+        else:
+            assert math.isclose(s[k], q[k], rel_tol=1e-12, abs_tol=1e-15)
