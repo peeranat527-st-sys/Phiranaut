@@ -11,6 +11,8 @@ import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USA
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
 import { SECTION_SHAPES, type FootingKind, type Material, type OpeningKind, type PileType, type SectionShape, type SlabKind } from '../core/model/schema';
 import { addOpening, createSlabs, createSlabsFromBays, OPENING_KIND_LABEL, parsePointList, rectPolygon, slabBays, slabConcreteVolume, SLAB_DEFAULTS, SLAB_KIND_LABEL, slabNetArea, SLAB_RULES, slabTopZ } from '../core/model/slabs';
+import { ensureSampleRoofSections, generateRoofFraming, MAX_TRUSS_PITCH, trussLayout, TRUSS_TYPE_LABEL, TRUSS_TYPES, type TrussProfile, type TrussType } from '../core/model/trusses';
+import { ensureSampleRafterSections, generateRafterRoof, MAX_RAFTER_PITCH, RAFTER_ROLE_LABEL, RAFTER_ROLES, RAFTER_ROOF_LABEL, RAFTER_ROOF_SHAPES, rafterRoofLayout, type RafterRole, type RafterRoofOptions, type RafterRoofReport, type RafterRoofShape } from '../core/model/rafters';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
 import { UNIT_TABLE, applyUnitPreset, defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
 import { download, forgetFileHandle } from '../io/fileio';
@@ -555,6 +557,8 @@ export default function Dialogs() {
     case 'asBuilt': return <AsBuiltDialog />;
     case 'slab': return <SlabDialog />;
     case 'opening': return <OpeningDialog />;
+    case 'roofTruss': return <RoofTrussDialog />;
+    case 'rafterRoof': return <RafterRoofDialog />;
     default: return null;
   }
 }
@@ -910,5 +914,254 @@ function SlabSchedule({ blocked }: { blocked: boolean }) {
       </tbody></table>
       <p className="note">พื้นสำเร็จรูป: คอนกรีตหล่อในที่ = topping เท่านั้น · พื้นที่แผ่นพื้น = พื้นที่สุทธิ · ขอบพื้นตามที่วาด ยังไม่หักส่วนที่ซ้อนกับคาน/เสา</p>
     </>
+  );
+}
+// ------------------------------------------------------------------ steel roof framing (Package 01.9a)
+/**
+ * Steel roof trusses + purlins + bracing over a grid rectangle (Revit: truss layout with a
+ * framing type and release per role; Robot: trusses → purlins → bracing). Geometry only.
+ */
+function RoofTrussDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const L = du('structureLength');
+  const msg = useApp.getState().message;
+  const xs = sortedGrid(p, 'x'), ys = sortedGrid(p, 'y');
+  const stories = sortedStories(p);
+  const steels = p.materials.filter(m => m.kind === 'steel');
+  const [storyId, setStoryId] = useState(stories.at(-1)?.id ?? '');
+  const [bay, setBay] = useState({ x1: xs[0]?.id ?? '', x2: xs.at(-1)?.id ?? '', y1: ys[0]?.id ?? '', y2: ys.at(-1)?.id ?? '' });
+  const [axis, setAxis] = useState<'x' | 'y'>('x');
+  const [type, setType] = useState<TrussType>('howe');
+  const [profile, setProfile] = useState<TrussProfile>('duo');
+  const [pitch, setPitch] = useState('20');
+  const [heel, setHeel] = useState(toInput('structureLength', 0));
+  const [overhang, setOverhang] = useState(toInput('structureLength', 600));
+  const [panels, setPanels] = useState('0');
+  const [trussSp, setTrussSp] = useState(toInput('structureLength', 3000));
+  const [purlinSp, setPurlinSp] = useState(toInput('structureLength', 1200));
+  const [mat, setMat] = useState(steels[0]?.id ?? '');
+  const pick = (name: string) => p.sections.find(s => s.name === name)?.id ?? '';
+  const [secs, setSecs] = useState({ top: pick('RHS-100×50×3.2'), bottom: pick('RHS-100×50×3.2'), web: pick('SHS-50×50×2.3'), purlin: pick('C-100×50×20×2.3'), brace: pick('RB12 round bar (sample)') });
+  const [bracing, setBracing] = useState(true);
+  const coord = (a: 'x' | 'y', id: string) => (a === 'x' ? xs : ys).find(g => g.id === id)?.coord;
+  const fp = (() => {
+    const gx = [coord('x', bay.x1), coord('x', bay.x2)], gy = [coord('y', bay.y1), coord('y', bay.y2)];
+    if ([...gx, ...gy].some(v => v === undefined)) return null;
+    return { x0: Math.min(gx[0]!, gx[1]!), x1: Math.max(gx[0]!, gx[1]!), y0: Math.min(gy[0]!, gy[1]!), y1: Math.max(gy[0]!, gy[1]!) };
+  })();
+  const num = (t: string) => parseNumber(t);
+  const layoutOpts = () => {
+    const v = { pitchDeg: num(pitch), heel: len(heel), overhang: len(overhang), panels: num(panels), maxPurlinSpacing: len(purlinSp) };
+    for (const [k, x] of Object.entries(v)) if (x === null) throw new Error(`ค่า ${k} ไม่ถูกต้อง`);
+    return { type, profile, pitchDeg: v.pitchDeg!, heel: v.heel!, overhang: v.overhang!, panels: v.panels!, maxPurlinSpacing: v.maxPurlinSpacing! };
+  };
+  let preview: { text: string; svg: ReactNode } = { text: '', svg: null };
+  try {
+    if (!fp) throw new Error('ต้องมีเส้นกริดทั้งแกน X และ Y');
+    const span = axis === 'x' ? fp.y1 - fp.y0 : fp.x1 - fp.x0, along = axis === 'x' ? fp.x1 - fp.x0 : fp.y1 - fp.y0;
+    const sp = len(trussSp);
+    if (sp === null || !(sp > 0)) throw new Error('ระยะห่างโครงถักไม่ถูกต้อง');
+    const l = trussLayout({ ...layoutOpts(), span });
+    const nT = Math.max(1, Math.ceil(along / sp - 1e-9));
+    const cnt = (r: string) => l.members.filter(m => m.role === r).length;
+    preview.text = `โครงถัก ${nT + 1} ชุด @ ${fmt('structureLength', along / nT)} · ช่วง ${fmt('structureLength', span)} · ${l.panels} ช่อง · สูง ${fmt('structureLength', l.rise)} · ต่อโครงถัก: จันทัน/คอร์ดบน ${cnt('top')}, คอร์ดล่าง ${cnt('bottom')}, ตัวตั้ง ${cnt('vertical')}, ตัวทแยง ${cnt('diagonal')} · แป ${l.purlinPoints.length} แนว` + (l.warnings.length ? ' · ⚠ ' + l.warnings.join(' · ') : '');
+    const xsP = l.members.flatMap(m => [m.a[0], m.b[0]]), zsP = l.members.flatMap(m => [m.a[1], m.b[1]]);
+    const minX = Math.min(...xsP), maxX = Math.max(...xsP), minZ = Math.min(...zsP, 0), maxZ = Math.max(...zsP);
+    const W = maxX - minX || 1, H = maxZ - minZ || 1, pad = W * 0.04;
+    preview.svg = (
+      <svg data-testid="truss-preview" viewBox={`${minX - pad} ${-maxZ - pad} ${W + 2 * pad} ${H + 2 * pad}`} style={{ width: '100%', height: 140, background: 'var(--panel, #f6f7f9)' }}>
+        {l.members.map((m, i) => <line key={i} x1={m.a[0]} y1={-m.a[1]} x2={m.b[0]} y2={-m.b[1]} stroke={m.role === 'top' || m.role === 'bottom' ? '#2f6db5' : '#b7793f'} strokeWidth={m.role === 'top' || m.role === 'bottom' ? 3 : 2} vectorEffect="non-scaling-stroke" />)}
+        {l.purlinPoints.map((q, i) => <circle key={i} cx={q[0]} cy={-q[1]} r={W / 160} fill="#e8251a" />)}
+      </svg>
+    );
+  } catch (e) { preview = { text: '⚠ ' + (e as Error).message, svg: null }; }
+  const addSamples = () => {
+    if (!mat) return msg('error', 'ยังไม่มีวัสดุเหล็ก — เพิ่มที่ Assign › Material');
+    let ids: Record<string, string> = {};
+    if (apply('เพิ่มหน้าตัดเหล็กตัวอย่าง', q => { const r = ensureSampleRoofSections(q, mat); ids = r.ids; return r.project; })) {
+      setSecs({ top: ids.chord, bottom: ids.chord, web: ids.web, purlin: ids.purlin, brace: ids.brace });
+      msg('success', 'เพิ่มหน้าตัดเหล็กตัวอย่างแล้ว (ขนาดยังไม่ได้ตรวจกับตาราง มอก./JIS)');
+    }
+  };
+  const run = () => {
+    if (!fp) return msg('error', 'ต้องมีเส้นกริดทั้งแกน X และ Y');
+    const z = stories.find(s => s.id === storyId)?.elevation;
+    const sp = len(trussSp);
+    if (z === undefined || sp === null) return msg('error', 'ข้อมูลไม่ครบ');
+    let rep: ReturnType<typeof generateRoofFraming>['report'] | null = null;
+    if (apply(`สร้างโครงหลังคาเหล็ก ${type}`, q => {
+      const r = generateRoofFraming(q, { footprint: fp, eaveZ: z, ridgeAxis: axis, layout: layoutOpts(), maxTrussSpacing: sp, materialId: mat, bracing, sections: { ...secs, brace: bracing ? secs.brace : null } });
+      rep = r.report; return r.project;
+    })) {
+      const r = rep as ReturnType<typeof generateRoofFraming>['report'] | null;
+      if (r) msg('success', `โครงถัก ${r.trusses} ชุด @ ${fmt('structureLength', r.trussSpacing)}: คอร์ดบน ${r.counts.top} คอร์ดล่าง ${r.counts.bottom} ตัวตั้ง ${r.counts.vertical} ตัวทแยง ${r.counts.diagonal} แป ${r.counts.purlin} ค้ำยัน ${r.counts.brace}` + (r.splitBeams.length ? ` · แบ่งคานเดิม ${r.splitBeams.length} จุด` : '') + (r.reusedBeams ? ` · ใช้คานเดิมเป็นคอร์ด/แป ${r.reusedBeams} ช่วง` : ''));
+    }
+  };
+  const gsel = (a: 'x' | 'y', k: keyof typeof bay) => <select aria-label={`truss grid ${k}`} value={bay[k]} onChange={e => setBay({ ...bay, [k]: e.target.value })}>{(a === 'x' ? xs : ys).map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>;
+  const ssel = (k: keyof typeof secs, label: string) => <label>{label} <select aria-label={`section ${k}`} value={secs[k]} onChange={e => setSecs({ ...secs, [k]: e.target.value })}><option value="">—</option>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>;
+  return (
+    <Modal title="Steel Roof Framing (โครงหลังคาเหล็ก: โครงถัก · แป · ค้ำยัน)" wide>
+      <div className="row">
+        <label>ชนิดโครงถัก <select aria-label="truss type" value={type} onChange={e => setType(e.target.value as TrussType)}>{TRUSS_TYPES.map(k => <option key={k} value={k}>{TRUSS_TYPE_LABEL[k]}</option>)}</select></label>
+        <label>รูปหลังคา <select aria-label="truss profile" value={profile} onChange={e => setProfile(e.target.value as TrussProfile)}><option value="duo">จั่ว (สองด้าน)</option><option value="mono">เพิง (ด้านเดียว)</option></select></label>
+        <label>ความชัน (°) <input aria-label="truss pitch" value={pitch} onChange={e => setPitch(e.target.value)} size={4} /></label>
+        <label>ความลึกที่ฐาน ({L}) <input aria-label="truss heel" value={heel} onChange={e => setHeel(e.target.value)} size={5} /></label>
+        <label>ชายคา ({L}) <input aria-label="truss overhang" value={overhang} onChange={e => setOverhang(e.target.value)} size={5} /></label>
+      </div>
+      <div className="row">
+        <label>ตั้งบนชั้น <select aria-label="truss story" value={storyId} onChange={e => setStoryId(e.target.value)}>{stories.map(s => <option key={s.id} value={s.id}>{s.name} ({fmt('structureLength', s.elevation)})</option>)}</select></label>
+        <span>ขอบเขต X {gsel('x', 'x1')}–{gsel('x', 'x2')} Y {gsel('y', 'y1')}–{gsel('y', 'y2')}</span>
+        <label>แนวสันหลังคา <select aria-label="truss axis" value={axis} onChange={e => setAxis(e.target.value as 'x' | 'y')}><option value="x">ตามแกน X (โครงถักพาดแกน Y)</option><option value="y">ตามแกน Y (โครงถักพาดแกน X)</option></select></label>
+      </div>
+      <div className="row">
+        <label>ระยะห่างโครงถักสูงสุด ({L}) <input aria-label="truss spacing" value={trussSp} onChange={e => setTrussSp(e.target.value)} size={5} /></label>
+        <label>ระยะแปสูงสุด ตามแนวลาด ({L}) <input aria-label="purlin spacing" value={purlinSp} onChange={e => setPurlinSp(e.target.value)} size={5} /></label>
+        <label>จำนวนช่อง (0 = อัตโนมัติ) <input aria-label="truss panels" value={panels} onChange={e => setPanels(e.target.value)} size={3} /></label>
+      </div>
+      {preview.svg}
+      <p className="note" data-testid="truss-summary">{preview.text}</p>
+      <div className="row">
+        <label>วัสดุ <select aria-label="truss material" value={mat} onChange={e => setMat(e.target.value)}>{steels.length ? steels.map(m => <option key={m.id} value={m.id}>{m.name}</option>) : <option value="">— ไม่มีวัสดุเหล็ก —</option>}</select></label>
+        <button className="btn" onClick={addSamples}>＋ หน้าตัดเหล็กตัวอย่าง</button>
+      </div>
+      <div className="row">{ssel('top', 'คอร์ดบน/จันทัน')}{ssel('bottom', 'คอร์ดล่าง')}{ssel('web', 'ตัวตั้ง/ตัวทแยง')}{ssel('purlin', 'แป')}</div>
+      <div className="row"><label><input type="checkbox" checked={bracing} onChange={e => setBracing(e.target.checked)} /> ค้ำยันทแยง (X-bracing) ในระนาบหลังคา ช่องริมทั้งสองด้าน</label>{bracing && ssel('brace', 'หน้าตัดค้ำยัน')}</div>
+      <p className="note">ตัวตั้ง ตัวทแยง แป และค้ำยัน กำหนดปลายเป็นหมุด (R-PIN: ปล่อยโมเมนต์ทั้งสองปลาย) คอร์ดต่อเนื่อง · คานเดิมที่โครงถักวางพาดจะถูกแบ่งที่จุดรองรับ และถ้าโครงถักวางบนคานเดิม คานนั้นทำหน้าที่คอร์ดล่าง · แผ่นมุงหลังคา (cladding) และน้ำหนักบรรทุกจะทำใน Package 02 · ความชันสูงสุด {MAX_TRUSS_PITCH}°</p>
+      <div className="actions"><button className="btn pri" onClick={run}>สร้างโครงหลังคาเหล็ก</button></div>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ steel rafter roofs (Package 01.9b)
+const RAFTER_COLOR: Record<RafterRole, string> = { ridge: '#c0392b', hip: '#8e44ad', valley: '#16a085', rafter: '#2f6db5', jack: '#5d9bd5', tie: '#7f8c8d', post: '#333', strut: '#d35400', purlin: '#b7793f', brace: '#27ae60' };
+/**
+ * Gable / hip / shed roofs of box-section rafters and light-gauge C purlins (no trusses):
+ * อกไก่ · ตะเฆ่สัน · จันทัน · จันทันพราง · แป · ดั้ง. Geometry only.
+ */
+function RafterRoofDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const L = du('structureLength');
+  const msg = useApp.getState().message;
+  const xs = sortedGrid(p, 'x'), ys = sortedGrid(p, 'y');
+  const stories = sortedStories(p);
+  const steels = p.materials.filter(m => m.kind === 'steel');
+  const [storyId, setStoryId] = useState(stories.at(-1)?.id ?? '');
+  const [bay, setBay] = useState({ x1: xs[0]?.id ?? '', x2: xs.at(-1)?.id ?? '', y1: ys[0]?.id ?? '', y2: ys.at(-1)?.id ?? '' });
+  const [shape, setShape] = useState<RafterRoofShape>('gable');
+  const [axis, setAxis] = useState<'x' | 'y'>('x');
+  const [flip, setFlip] = useState(false);
+  const [pitch, setPitch] = useState('30');
+  const [overhang, setOverhang] = useState(toInput('structureLength', 600));
+  const [rafterSp, setRafterSp] = useState(toInput('structureLength', 1200));
+  const [purlinSp, setPurlinSp] = useState(toInput('structureLength', 1000));
+  const [mat, setMat] = useState(steels[0]?.id ?? '');
+  const pick = (name: string) => p.sections.find(s => s.name === name)?.id ?? '';
+  const [secs, setSecs] = useState({ rafter: pick('RHS-100×50×2.3'), ridge: pick('RHS-100×50×3.2'), hip: pick('RHS-100×50×3.2'), purlin: pick('C-100×50×20×2.3'), post: pick('SHS-75×75×3.2'), brace: pick('RB12 round bar (sample)') });
+  const [posts, setPosts] = useState(true);
+  const [bracing, setBracing] = useState(true);
+  const [ties, setTies] = useState(false);
+  const [struts, setStruts] = useState(false);
+  const [wingOn, setWingOn] = useState(false);
+  const [wing, setWing] = useState({ x1: xs[0]?.id ?? '', x2: xs[1]?.id ?? '', y1: ys[0]?.id ?? '', y2: ys.at(-1)?.id ?? '' });
+  const coord = (a: 'x' | 'y', id: string) => (a === 'x' ? xs : ys).find(g => g.id === id)?.coord;
+  const fp = (() => {
+    const gx = [coord('x', bay.x1), coord('x', bay.x2)], gy = [coord('y', bay.y1), coord('y', bay.y2)];
+    if ([...gx, ...gy].some(v => v === undefined)) return null;
+    return { x0: Math.min(gx[0]!, gx[1]!), x1: Math.max(gx[0]!, gx[1]!), y0: Math.min(gy[0]!, gy[1]!), y1: Math.max(gy[0]!, gy[1]!) };
+  })();
+  const z = stories.find(s => s.id === storyId)?.elevation;
+  const opts = (): RafterRoofOptions => {
+    if (!fp) throw new Error('ต้องมีเส้นกริดทั้งแกน X และ Y');
+    if (z === undefined) throw new Error('เลือกชั้น');
+    const v = { pitchDeg: parseNumber(pitch), overhang: len(overhang), maxRafterSpacing: len(rafterSp), maxPurlinSpacing: len(purlinSp) };
+    for (const [k, x] of Object.entries(v)) if (x === null) throw new Error(`ค่า ${k} ไม่ถูกต้อง`);
+    let wings: RafterRoofOptions['wings'];
+    if (wingOn && shape !== 'shed') {
+      const gx = [coord('x', wing.x1), coord('x', wing.x2)], gy = [coord('y', wing.y1), coord('y', wing.y2)];
+      if ([...gx, ...gy].some(v => v === undefined)) throw new Error('เลือกขอบเขตปีกหลังคา');
+      wings = [{ x0: Math.min(gx[0]!, gx[1]!), x1: Math.max(gx[0]!, gx[1]!), y0: Math.min(gy[0]!, gy[1]!), y1: Math.max(gy[0]!, gy[1]!) }];
+    }
+    return { shape, footprint: fp, wings, eaveZ: z, ridgeAxis: axis, flip, pitchDeg: v.pitchDeg!, overhang: v.overhang!, maxRafterSpacing: v.maxRafterSpacing!, maxPurlinSpacing: v.maxPurlinSpacing! };
+  };
+  let preview: { text: string; svg: ReactNode } = { text: '', svg: null };
+  try {
+    const l = rafterRoofLayout(opts());
+    const cnt = (r: RafterRole) => l.lines.filter(x => x.role === r).length;
+    preview.text = `${RAFTER_ROOF_LABEL[shape]} · สูง ${fmt('structureLength', l.rise)} · จันทัน @ ${fmt('structureLength', l.rafterSpacing)} · แป ${l.purlinRows} แนว/ด้าน · เส้นโครง: ` +
+      (['ridge', 'hip', 'valley', 'rafter', 'jack', 'purlin'] as RafterRole[]).filter(r => cnt(r)).map(r => `${RAFTER_ROLE_LABEL[r]} ${cnt(r)}`).join(', ') + (l.warnings.length ? ' · ⚠ ' + l.warnings.join(' · ') : '');
+    const px = l.lines.flatMap(x => [x.a[0], x.b[0]]), py = l.lines.flatMap(x => [x.a[1], x.b[1]]);
+    const minX = Math.min(...px), maxX = Math.max(...px), minY = Math.min(...py), maxY = Math.max(...py);
+    const W = maxX - minX || 1, H = maxY - minY || 1, pad = Math.max(W, H) * 0.04;
+    preview.svg = (
+      <svg data-testid="rafter-preview" viewBox={`${minX - pad} ${-maxY - pad} ${W + 2 * pad} ${H + 2 * pad}`} style={{ width: '100%', height: 200, background: 'var(--panel, #f6f7f9)' }}>
+        {fp && <rect x={fp.x0} y={-fp.y1} width={fp.x1 - fp.x0} height={fp.y1 - fp.y0} fill="none" stroke="#999" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
+        {l.lines.map((x, i) => <line key={i} data-role={x.role} x1={x.a[0]} y1={-x.a[1]} x2={x.b[0]} y2={-x.b[1]} stroke={RAFTER_COLOR[x.role]} strokeWidth={x.role === 'ridge' || x.role === 'hip' ? 3 : x.role === 'purlin' ? 1 : 2} vectorEffect="non-scaling-stroke" />)}
+      </svg>
+    );
+  } catch (e) { preview = { text: '⚠ ' + (e as Error).message, svg: null }; }
+  const addSamples = () => {
+    if (!mat) return msg('error', 'ยังไม่มีวัสดุเหล็ก — เพิ่มที่ Assign › Material');
+    let ids: Record<string, string> = {};
+    if (apply('เพิ่มหน้าตัดเหล็กตัวอย่าง', q => { const r = ensureSampleRafterSections(q, mat); ids = r.ids; return r.project; })) {
+      setSecs({ rafter: ids.rafter, ridge: ids.ridge, hip: ids.ridge, purlin: ids.purlin, post: ids.post, brace: ids.brace });
+      msg('success', 'เพิ่มหน้าตัดเหล็กตัวอย่างแล้ว: เหล็กกล่อง RHS/SHS และเหล็กตัวซี C 100×50×20×2.3 (ขนาดยังไม่ได้ตรวจกับตาราง มอก.)');
+    }
+  };
+  const run = () => {
+    let rep: RafterRoofReport | null = null;
+    if (apply(`สร้างโครงหลังคาเหล็ก${RAFTER_ROOF_LABEL[shape]}`, q => {
+      const r = generateRafterRoof(q, { ...opts(), materialId: mat, posts, bracing, ties: ties && shape !== 'shed', struts: struts && ties && shape !== 'shed', sections: { ...secs, brace: bracing ? secs.brace : null } });
+      rep = r.report; return r.project;
+    })) {
+      const r = rep as RafterRoofReport | null;
+      if (r) msg('success', `โครงหลังคา${RAFTER_ROOF_LABEL[r.shape]}: ` + RAFTER_ROLES.filter(k => r.counts[k]).map(k => `${RAFTER_ROLE_LABEL[k]} ${r.counts[k]}`).join(' ') +
+        (r.splitBeams.length ? ` · แบ่งคานเดิม ${r.splitBeams.length} จุด` : '') + (r.reusedBeams ? ` · ใช้คานเดิมเป็นแปชายคา ${r.reusedBeams} ช่วง` : '') + (r.warnings.length ? ' · ⚠ ' + r.warnings.join(' · ') : ''));
+    }
+  };
+  const wsel = (a: 'x' | 'y', k: keyof typeof wing) => <select aria-label={`wing grid ${k}`} value={wing[k]} onChange={e => setWing({ ...wing, [k]: e.target.value })}>{(a === 'x' ? xs : ys).map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>;
+  const gsel = (a: 'x' | 'y', k: keyof typeof bay) => <select aria-label={`rafter grid ${k}`} value={bay[k]} onChange={e => setBay({ ...bay, [k]: e.target.value })}>{(a === 'x' ? xs : ys).map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select>;
+  const ssel = (k: keyof typeof secs, label: string) => <label>{label} <select aria-label={`rafter section ${k}`} value={secs[k]} onChange={e => setSecs({ ...secs, [k]: e.target.value })}><option value="">—</option>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>;
+  return (
+    <Modal title="Steel Rafter Roof (โครงหลังคาเหล็กกล่อง + แปเหล็กตัวซี: จั่ว · ปั้นหยา · เพิง)" wide>
+      <div className="row">
+        <label>รูปหลังคา <select aria-label="rafter shape" value={shape} onChange={e => setShape(e.target.value as RafterRoofShape)}>{RAFTER_ROOF_SHAPES.map(k => <option key={k} value={k}>{RAFTER_ROOF_LABEL[k]}</option>)}</select></label>
+        <label>ความชัน (°) <input aria-label="rafter pitch" value={pitch} onChange={e => setPitch(e.target.value)} size={4} /></label>
+        <label>ชายคา ({L}) <input aria-label="rafter overhang" value={overhang} onChange={e => setOverhang(e.target.value)} size={5} /></label>
+        {shape !== 'hip' && <label>แนวสัน/ด้านสูง <select aria-label="rafter axis" value={axis} onChange={e => setAxis(e.target.value as 'x' | 'y')}><option value="x">ตามแกน X</option><option value="y">ตามแกน Y</option></select></label>}
+        {shape === 'shed' && <label><input type="checkbox" checked={flip} onChange={e => setFlip(e.target.checked)} /> สลับด้านสูง</label>}
+        {shape === 'hip' && <span className="note">ปั้นหยา: อกไก่วางตามด้านยาวอัตโนมัติ</span>}
+      </div>
+      <div className="row">
+        {shape !== 'shed' && <label><input type="checkbox" aria-label="rafter wing" checked={wingOn} onChange={e => setWingOn(e.target.checked)} /> ปีกหลังคา (รูปตัว L / T — มีตะเฆ่ราง)</label>}
+        {wingOn && shape !== 'shed' && <span>ปีก X {wsel('x', 'x1')}–{wsel('x', 'x2')} Y {wsel('y', 'y1')}–{wsel('y', 'y2')}</span>}
+      </div>
+      <div className="row">
+        <label>ตั้งบนชั้น <select aria-label="rafter story" value={storyId} onChange={e => setStoryId(e.target.value)}>{stories.map(s => <option key={s.id} value={s.id}>{s.name} ({fmt('structureLength', s.elevation)})</option>)}</select></label>
+        <span>ขอบเขต X {gsel('x', 'x1')}–{gsel('x', 'x2')} Y {gsel('y', 'y1')}–{gsel('y', 'y2')}</span>
+      </div>
+      <div className="row">
+        <label>ระยะจันทันสูงสุด ({L}) <input aria-label="rafter spacing" value={rafterSp} onChange={e => setRafterSp(e.target.value)} size={5} /></label>
+        <label>ระยะแปสูงสุด ตามแนวลาด ({L}) <input aria-label="rafter purlin spacing" value={purlinSp} onChange={e => setPurlinSp(e.target.value)} size={5} /></label>
+      </div>
+      {preview.svg}
+      <p className="note" data-testid="rafter-summary">{preview.text}</p>
+      <div className="row">
+        <label>วัสดุ <select aria-label="rafter material" value={mat} onChange={e => setMat(e.target.value)}>{steels.length ? steels.map(m => <option key={m.id} value={m.id}>{m.name}</option>) : <option value="">— ไม่มีวัสดุเหล็ก —</option>}</select></label>
+        <button className="btn" onClick={addSamples}>＋ หน้าตัดเหล็กกล่อง/ตัวซี ตัวอย่าง</button>
+      </div>
+      <div className="row">{ssel('rafter', 'จันทัน')}{ssel('ridge', 'อกไก่')}{(shape === 'hip' || wingOn) && ssel('hip', 'ตะเฆ่สัน/ตะเฆ่ราง')}{ssel('purlin', 'แป')}</div>
+      <div className="row">
+        <label><input type="checkbox" checked={posts} onChange={e => setPosts(e.target.checked)} /> ดั้ง (เสาใต้อกไก่ ตรงคานที่ระดับชายคา)</label>{posts && ssel('post', 'หน้าตัดดั้ง')}
+        <label><input type="checkbox" checked={bracing} onChange={e => setBracing(e.target.checked)} /> ค้ำยันทแยง X ช่องริม</label>{bracing && ssel('brace', 'หน้าตัดค้ำยัน')}
+      </div>
+      {shape !== 'shed' && <div className="row">
+        <label><input type="checkbox" aria-label="rafter ties" checked={ties} onChange={e => setTies(e.target.checked)} /> ขื่อ (ผูกเชิงจันทันคู่ตรงข้ามที่ระดับชายคา)</label>
+        {ties && <label><input type="checkbox" aria-label="rafter struts" checked={struts} onChange={e => setStruts(e.target.checked)} /> ค้ำยันจันทัน (กลางจันทัน → กลางขื่อ)</label>}
+      </div>}
+      <p className="note">แปวางบนจันทันทุกตัว (แบ่งที่จุดตัด) ปลายแป ค้ำยัน ขื่อ และดั้ง เป็นหมุด (R-PIN) จันทัน อกไก่ ตะเฆ่ ต่อเนื่อง · จันทันวางบนคานที่ระดับชายคา (คานเดิมถูกแบ่งที่จุดรองรับ) และแปแนวชายคาใช้คานเดิม · หน้าตัดเหล็กคำนวณคุณสมบัติแบบมุมคม (ไม่รวมรัศมีมุม) · น้ำหนักกระเบื้อง/แผ่นมุง ทำใน Package 02 · ความชันสูงสุด {MAX_RAFTER_PITCH}°</p>
+      <div className="actions"><button className="btn pri" onClick={run}>สร้างโครงหลังคาเหล็ก</button></div>
+    </Modal>
   );
 }

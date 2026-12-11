@@ -160,3 +160,32 @@ select.pedit { max-width: 100%; }
 .vitem.error { border-left-color: var(--red); } .vitem.warning { border-left-color: var(--warn); } .vitem.info { border-left-color: var(--acc); }
 .vitem:hover { background: var(--hover); }
 .vitem code { color: var(--mut); font-size: 11px; }
+
+/* Package 01.9c: 2D plan / elevation beside the 3D view */
+.views { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; }
+.views.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.view2d { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; background: #fff; border-right: 1px solid var(--line); }
+.view2d-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-bottom: 1px solid var(--line); background: var(--panel2); font-size: 12px; }
+.view2d-head .mini.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+.view2d-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view2d-svg { width: 100%; height: 100%; display: block; }
+.view2d-svg line, .view2d-svg polygon, .view2d-svg circle, .view2d-svg path { vector-effect: non-scaling-stroke; }
+.v2-grid line { stroke: #9aa5b1; stroke-width: 1; stroke-dasharray: 8 4; }
+.v2-grid circle { fill: #fff; stroke: #52606d; stroke-width: 1; }
+.v2-grid text, .v2-level text { fill: #3e4c59; font-family: inherit; }
+.v2-level line { stroke: #c0392b; stroke-width: 1; stroke-dasharray: 2 3; }
+.v2-slab { cursor: pointer; }
+.v2-slab path { fill: #aeb8c2; fill-opacity: .35; stroke: #6b7a86; stroke-width: 1; }
+.v2-slab.footing path { fill: #8d99a6; fill-opacity: .25; stroke-dasharray: 6 3; }
+.v2-slab.sel path { stroke: #e8251a; stroke-width: 2; fill-opacity: .55; }
+.v2-member { cursor: pointer; }
+.v2-member polygon { stroke: #243b53; stroke-width: 1; }
+.v2-member.beam polygon { fill: #2f6db5; fill-opacity: .55; }
+.v2-member.column polygon { fill: #b7793f; fill-opacity: .8; }
+.v2-member.above polygon { fill: none; stroke-dasharray: 4 3; }
+.v2-member .axis { stroke: #102a43; stroke-width: 1; pointer-events: none; }
+.v2-member .hit { stroke: transparent; stroke-width: 10; }
+.v2-member.invalid .axis { stroke: #d64545; stroke-dasharray: 6 4; stroke-width: 2; }
+.v2-member:hover polygon { fill: #f0b429; fill-opacity: .8; }
+.v2-member.sel polygon { fill: #e12d39; fill-opacity: .85; }
+.v2-member.sel .axis { stroke: #e12d39; stroke-width: 2; }
