@@ -13,7 +13,7 @@
 import type { Member, Project } from '../core/model/schema';
 import { indexById } from '../core/model/project';
 import { sortedGrid } from '../core/model/grid';
-import { sortedStories } from '../core/model/story';
+import { ownerStory, sortedStories } from '../core/model/story';
 import { memberRenderSpec } from './memberSpec';
 
 export type P2 = [number, number];
@@ -99,8 +99,17 @@ export function planView(p: Project, storyId: string, ext = 1500): View2D {
   const proj: Proj = v => [v[0], v[1]];
   const nodes = indexById(p.nodes), secs = indexById(p.sections);
   const shapes: Shape2D[] = [];
+  // members off the story levels (roof framing above the Roof level, sloped beams) have no story
+  // reference: they belong to their owner story, as in the 3D Active Story filter (PR #12 review)
+  const owner = (m: Member) => {
+    const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
+    return a && b ? ownerStory(p, Math.min(a.z, b.z))?.id ?? null : null;
+  };
   for (const m of p.members) {
-    const where = m.type === 'beam' ? (m.storyId === storyId ? 'on' : null) : m.topStoryId === storyId ? 'below' : m.baseStoryId === storyId ? 'above' : null;
+    const where = m.type === 'beam'
+      ? (m.storyId ?? owner(m)) === storyId ? 'on' : null
+      : m.topStoryId === storyId ? 'below' : m.baseStoryId === storyId ? 'above'
+        : !m.topStoryId && !m.baseStoryId && owner(m) === storyId ? 'above' : null;
     if (!where) continue;
     const s = shapeOf(p, m, proj, where, nodes, secs);
     if (s) shapes.push(s);

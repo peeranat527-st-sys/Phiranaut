@@ -16,6 +16,7 @@ import type { Project } from '../core/model/schema';
 import { parseProject, serializeProject } from '../core/model/serialize';
 import { PIN_RELEASE_ID } from '../core/model/trusses';
 import { validateProject } from '../core/validation/validate';
+import { planView } from '../render/views2d';
 
 const T30 = Math.tan(Math.PI / 6);
 const base: RafterRoofOptions = { shape: 'gable', footprint: { x0: 0, x1: 12000, y0: 0, y1: 10000 }, eaveZ: 9000, pitchDeg: 30, overhang: 0, ridgeAxis: 'x', maxRafterSpacing: 1200, maxPurlinSpacing: 1200 };
@@ -121,6 +122,48 @@ describe('rafter roofs on the demo model', () => {
       expect(p.sections.some(x => x.name === s.name)).toBe(true);
     }
     expect(ensureSampleRafterSections(p, c.materialId).project).toBe(p); // nothing added twice
+  });
+
+  // ---- Codex review of PR #12
+  it('review: a gable needs no hip section, and no post section when ดั้ง is off', () => {
+    const { p, opts } = setup();
+    const o = opts({ posts: false });
+    const r = generateRafterRoof(p, { ...o, sections: { ...o.sections, hip: '', post: '' } });
+    expect(r.report.counts.rafter).toBe(110);
+    expect(r.report.counts.post).toBe(0);
+    // a hip roof still needs its hip section
+    expect(() => generateRafterRoof(p, { ...o, shape: 'hip', sections: { ...o.sections, hip: '' } })).toThrow(/ตะเฆ่/);
+  });
+  it('review: a rafter landing inside an eave beam end offset is refused (all or nothing)', () => {
+    const { p, roof, opts } = setup();
+    const N = new Map(p.nodes.map(n => [n.id, n]));
+    // the eave beam on y = 0 from x = 0 to x = 4000 at the Roof level; a rafter lands at x = 1200
+    const eave = p.members.find(m => {
+      const a = N.get(m.startNode)!, b = N.get(m.endNode)!;
+      return m.type === 'beam' && a.z === roof.elevation && b.z === roof.elevation && a.y === 0 && b.y === 0 && Math.min(a.x, b.x) === 0 && Math.max(a.x, b.x) === 4000;
+    })!;
+    const startAtX0 = N.get(eave.startNode)!.x === 0;
+    const off = startAtX0 ? { start: 1500, end: 0 } : { start: 0, end: 1500 };
+    const q: Project = { ...p, members: p.members.map(m => (m.id === eave.id ? { ...m, offsets: off } : m)) };
+    expect(() => generateRafterRoof(q, opts({}))).toThrow(/end offset/);
+    // an offset shorter than the first rafter station (1200) is kept on the outer piece
+    const small = startAtX0 ? { start: 500, end: 0 } : { start: 0, end: 500 };
+    const q2: Project = { ...p, members: p.members.map(m => (m.id === eave.id ? { ...m, offsets: small } : m)) };
+    const r = generateRafterRoof(q2, opts({}));
+    expect(validateProject(r.project).filter(i => i.code === 'INVALID_OFFSET')).toEqual([]);
+  });
+  it('review: the Roof plan shows the rafters, ridge and purlins (members above the level have no story)', () => {
+    const { p, roof, opts } = setup();
+    const q = generateRafterRoof(p, opts({})).project;
+    const ids = new Set(planView(q, roof.id).shapes.map(x => x.id));
+    for (const role of ['ridge', 'rafter', 'purlin', 'post']) {
+      const ms = q.members.filter(m => m.metadata.framingRole === role);
+      expect(ms.length).toBeGreaterThan(0);
+      expect(ms.every(m => ids.has(m.id)), role).toBe(true);
+    }
+    // and none of them on Floor 3
+    const f3 = planView(q, q.stories.find(x => x.name === 'Floor 3')!.id).shapes.map(x => x.id);
+    expect(f3.some(id => q.members.find(m => m.id === id)?.metadata.framingRole === 'rafter')).toBe(false);
   });
 
   it('gable 30° on the 12 × 10 m roof: hand-checked counts, connected, no errors, round-trip', () => {

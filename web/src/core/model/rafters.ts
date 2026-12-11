@@ -382,7 +382,16 @@ export interface RafterRoofReport {
  */
 export function generateRafterRoof(p: Project, o: RafterRoofFramingOptions): { project: Project; report: RafterRoofReport } {
   if (!p.materials.some(m => m.id === o.materialId)) throw new Error('ไม่พบวัสดุ');
-  for (const [k, id] of Object.entries(o.sections)) if (id !== null && !p.sections.some(s => s.id === id)) throw new Error(`ไม่พบหน้าตัดของ${RAFTER_ROLE_LABEL[k as RafterRole] ?? k}`);
+  const sectionOf = (r: RafterRole): string => {
+    switch (r) {
+      case 'jack': return o.sections.rafter;
+      case 'valley': return o.sections.hip;
+      case 'tie': return o.sections.tie || o.sections.rafter;
+      case 'strut': return o.sections.strut || o.sections.post;
+      case 'brace': return o.sections.brace ?? o.sections.rafter;
+      default: return o.sections[r];
+    }
+  };
   if (o.bracing && !o.sections.brace) throw new Error('เลือกหน้าตัดของค้ำยัน');
   if (o.struts && !o.ties) throw new Error('ค้ำยันจันทันต้องมีขื่อรองรับ — เลือกขื่อด้วย');
   const lay = rafterRoofLayout(o);
@@ -486,6 +495,11 @@ export function generateRafterRoof(p: Project, o: RafterRoofFramingOptions): { p
     for (const { q } of sorted) if (!out.length || Math.hypot(...sub(q, out.at(-1)!)) > tol) out.push(q);
     return out;
   };
+  // only the roles this roof actually has need a section (a gable has no hips; no posts when ดั้ง is off) — PR #12 review
+  for (const role of new Set(lines.map(l => l.role))) {
+    const id = sectionOf(role);
+    if (!id || !p.sections.some(x => x.id === id)) throw new Error(`ไม่พบหน้าตัดของ${RAFTER_ROLE_LABEL[role] ?? role}`);
+  }
   // 4. create: ridge / hips / rafters first, then posts, purlins, braces (Robot order: rafters → purlins → bracing)
   let q: Project = p;
   const rel = q.future.endReleases.find(r => r.id === PIN_RELEASE_ID);
@@ -508,16 +522,6 @@ export function generateRafterRoof(p: Project, o: RafterRoofFramingOptions): { p
     const mid = q.nodes.filter(n => n.id !== na && n.id !== nb).map(n => ({ n, s: paramOn([n.x, n.y, n.z], a, b, tol) }))
       .filter(x => x.s !== null && x.s * L > tol && (1 - x.s) * L > tol).sort((x, y) => x.s! - y.s!).map(x => x.n.id);
     return [na, ...mid, nb];
-  };
-  const sectionOf = (r: RafterRole): string => {
-    switch (r) {
-      case 'jack': return o.sections.rafter;
-      case 'valley': return o.sections.hip;
-      case 'tie': return o.sections.tie || o.sections.rafter;
-      case 'strut': return o.sections.strut || o.sections.post;
-      case 'brace': return o.sections.brace ?? o.sections.rafter;
-      default: return o.sections[r];
-    }
   };
   const order: RafterRole[] = ['ridge', 'hip', 'valley', 'rafter', 'jack', 'tie', 'post', 'strut', 'purlin', 'brace'];
   const cutLists = lines.map(l => ({ l, pts: cutsOf(l) }));

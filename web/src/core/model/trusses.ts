@@ -15,7 +15,7 @@
  * support level. Top chord z_top(x); bottom chord flat at z = 0.
  */
 import { memberLocalAxes, type Vec3 } from '../coords/transform';
-import { createBeamBetween } from './members';
+import { createBeamBetween, memberClearLength } from './members';
 import { ensureNode } from './nodes';
 import { indexById } from './project';
 import { addSection } from '../library/sections';
@@ -194,7 +194,10 @@ export interface RoofFramingReport {
   warnings: string[];
 }
 
-/** Split every beam that passes through `pt` (strictly inside, within tolerance). Returns the new beam ids. */
+/**
+ * Split every beam that passes through `pt` (strictly inside, within tolerance). Returns the new beam ids.
+ * Throws when a resulting piece would have no clear length (the point lies inside an end offset).
+ */
 export function splitBeamsAt(p: Project, pt: Vec3, tol = p.settings.mergeTolerance): { project: Project; split: string[] } {
   const nodes = indexById(p.nodes);
   const hits = p.members.filter((m): m is Beam => {
@@ -223,6 +226,10 @@ export function splitBeamsAt(p: Project, pt: Vec3, tol = p.settings.mergeToleran
     const first: Member = { ...m, endNode: r.id, offsets: { start: m.offsets.start, end: 0 }, levelOffsets: { start: m.levelOffsets.start, end: midOff } };
     const second: Member = { ...m, id, startNode: r.id, offsets: { start: 0, end: m.offsets.end }, levelOffsets: { start: midOff, end: m.levelOffsets.end }, metadata: { ...m.metadata, splitFrom: m.id } };
     q = { ...q, members: q.members.flatMap(x => (x.id === m.id ? [first, second] : [x])) };
+    // the existing end offsets stay on the outer pieces: refuse (all or nothing) when the split point
+    // falls inside an offset, which would leave a piece with no clear length (PR #12 review)
+    if ([first, second].some(x => !(memberClearLength(q, x) > tol)))
+      throw new Error(`จุดรองรับใหม่อยู่ในช่วง end offset ของคาน ${m.id} จึงแบ่งคานไม่ได้ — ลด end offset ของคานนี้ หรือเปลี่ยนระยะโครงหลังคา`);
     split.push(id);
   }
   return { project: q, split };

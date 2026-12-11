@@ -1,5 +1,15 @@
 # TEST_REPORT
 
+## Package 01.9 — แก้ตาม Codex review ของ PR #12 (2026-12-11)
+| ข้อ | การแก้ |
+|---|---|
+| P2 แบ่งคานเดิมในช่วง end offset | `splitBeamsAt()` ปฏิเสธทั้งคำสั่ง (all or nothing) เมื่อท่อนใดเหลือ clear length ≤ 0 · offset ที่สั้นกว่าจุดแบ่งยังคงอยู่บนท่อนนอก |
+| P2 แปลน Roof ไม่แสดงจันทัน/อกไก่/แป | ชิ้นส่วนที่ไม่มี `storyId` ใช้ `ownerStory()` (ชั้นที่สูงสุดที่อยู่ไม่สูงกว่าปลายล่าง) เหมือนตัวกรอง Active Story ของภาพ 3D |
+| P2 บังคับหน้าตัดตะเฆ่/ดั้งที่ไม่ได้ใช้ | `generateRafterRoof()` ตรวจหน้าตัดเฉพาะบทบาทที่มีอยู่ในหลังคาที่จะสร้าง |
+
+- เพิ่มเทสต์ 3 ข้อใน `package01_9b.test.ts` (ตรวจแล้วว่าทั้ง 3 ข้อ fail เมื่อถอดการแก้ออก)
+- Windows 11 รันจริง: tsc ✅ · vitest 297/297 (รอบแรกเทสต์จับเวลา `package01_2` id generation ช้ากว่าเกณฑ์ 1 ครั้ง รันซ้ำผ่าน) · build ✅ · Playwright 19/19 · pytest 204/204
+
 ## Package 01.9 — โครงหลังคาเหล็ก และมุมมอง 2D (2026-12-11)
 Windows 11, Node (local), Python venv · รันจริงบน branch `feature/package-01-9-roofs-views`
 
