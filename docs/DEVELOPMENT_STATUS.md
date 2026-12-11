@@ -21,7 +21,7 @@
 | CI branch ยังไม่ merge | Issue #1 | ✅ merge เข้า branch นี้ |
 | Independent Re-review ของ 01.2 | 01.2 | ⏳ รวมส่งตรวจพร้อม 01.5 ([handoff/REVIEW_REQUEST_PACKAGE_01_5.md](handoff/REVIEW_REQUEST_PACKAGE_01_5.md)) |
 
-- ผลทดสอบ (รันจริง 2026-12-11 ดู TEST_REPORT): tsc ✅, Vitest 157/157, Pytest 122/122, build ✅ (ไม่มีคำเตือน), Playwright 10/11 (ข้อที่ไม่ผ่านไม่ผ่านบน `main` เดิมในเครื่องนี้ด้วย ต้องยืนยันบน GitHub Actions)
+- ผลทดสอบ (รันจริง 2026-12-11 ดู TEST_REPORT): tsc ✅, Vitest 157/157, Pytest 122/122, build ✅ (ไม่มีคำเตือน), GitHub Actions ผ่านทั้งหมด (e2e 11/11) หลังแก้ลำดับแถวใน Properties (`e45daa7`)
 - **ยังไม่ได้ทำ (เสนอสำหรับ 01.6+):**
   - คลิกวางจุดต่อนอกระดับชั้นด้วยเมาส์ (ตอนนี้ใช้พิมพ์พิกัดหรือคำสั่ง `node`)
   - ป้ายชั้นที่ใช้งานอยู่ซ้อนกับวงกลมกริดได้ในบางมุมกล้อง
@@ -143,7 +143,7 @@
 
 ## Known Bugs
 - ข้อ 1–4 เดิมแก้แล้วใน Package 01.5 (ดู CHANGELOG 0.1.5)
-- e2e `select a member in the 3D viewport…` คลิกไม่โดนชิ้นส่วนใน Chromium headless + SwiftShader บน Linux (เป็นทั้งบน `main` และ branch นี้) บน GitHub Actions ผ่าน 10/10 เมื่อ 2026-12-10
+- e2e ที่คลิกในภาพ 3D ไม่เสถียรใน Chromium headless + SwiftShader บน container Linux (บน GitHub Actions ผ่าน)
 
 ## Technical Limitations
 - render ทีละชิ้นส่วน (1 draw call ต่อชิ้น) เพียงพอระดับหลายพันชิ้น ถ้ามากกว่านั้นต้องใช้ instancing ตามหน้าตัด

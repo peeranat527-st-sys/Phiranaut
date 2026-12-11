@@ -13,8 +13,10 @@
 | `cd engine; python -m pytest -q` | ✅ 122 / 122 · เดิม 113 · เพิ่ม `test_regression_015.py` 9 ข้อ |
 | `cd web; npx playwright test` | ⚠ 10 / 11 |
 
-**Playwright:** ข้อที่ไม่ผ่านคือ `select a member in the 3D viewport and edit its section` คลิกกลางภาพแล้วไม่โดนชิ้นส่วน
-- รันเทสต์เดียวกันบน `main` (`834cdec`) ที่ยังไม่แก้ ในเครื่องเดียวกัน ก็ไม่ผ่านเหมือนกัน (ลองทั้ง chrome-headless-shell และ Chromium เต็ม + SwiftShader) จึงเป็นปัญหาของสภาพแวดล้อมนี้ ไม่ได้เกิดจาก 01.5
+**GitHub Actions (PR #3, 2026-12-11):** commit `2befd6f` e2e ไม่ผ่าน 1 ข้อ (`select a member…` หมดเวลา) สาเหตุคือแถว Structural Usage ใหม่อยู่เหนือ Section ใน Properties ทำให้ `.properties select` ตัวแรกไม่ใช่ Section จึงเป็น regression ของ 01.5 จริง แก้ใน `e45daa7` (ย้ายแถวคานไว้ใต้ Offset) แล้ว CI ผ่านทั้ง `web` (tsc · vitest · build · e2e 11/11) และ `engine`
+
+**Playwright ในเครื่อง (ก่อนแก้):** ข้อที่ไม่ผ่านคือ `select a member in the 3D viewport and edit its section` คลิกกลางภาพแล้วไม่โดนชิ้นส่วน
+- รันเทสต์เดียวกันบน `main` (`834cdec`) ที่ยังไม่แก้ ในเครื่องเดียวกัน ก็ไม่ผ่านเหมือนกัน (ลองทั้ง chrome-headless-shell และ Chromium เต็ม + SwiftShader) การคลิกใน container นี้ไม่เสถียร จึงบังผล regression ด้านบนไว้ ใช้ผลจาก GitHub Actions เป็นหลัก
 - บน GitHub Actions run 48595636067 ข้อนี้ผ่าน ต้องยืนยันอีกครั้งใน run ของ branch นี้
 - ใช้ config ชั่วคราวที่ชี้ไปยัง Chromium ในเครื่อง (ไม่ได้ commit) เพราะ `@playwright/test` ในโปรเจคต้องการ browser รุ่นที่ไม่มีในเครื่อง
 
