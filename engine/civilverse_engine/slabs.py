@@ -17,7 +17,8 @@ SLAB_RULES = {
     "bearingCos": 0.1,
 }
 
-POLYGON_PROBLEMS = ("few", "nonFinite", "duplicate", "zeroArea", "selfIntersect")
+MAX_POLYGON_POINTS = 1000
+POLYGON_PROBLEMS = ("few", "tooMany", "nonFinite", "duplicate", "zeroArea", "selfIntersect")
 
 Pt = tuple[float, float]
 
@@ -62,6 +63,8 @@ def polygon_problem(raw, tol: float) -> Optional[str]:
     n = len(pts)
     if n < 3:
         return "few"
+    if n > MAX_POLYGON_POINTS:
+        return "tooMany"
     if not all(math.isfinite(x) and math.isfinite(y) for x, y in pts):
         return "nonFinite"
     for i in range(n):
@@ -181,15 +184,36 @@ def opening_inside(O, S, eps: float = GEOM_EPS_MM) -> bool:
 
 
 def polygon_within(B, O, eps: float = GEOM_EPS_MM) -> bool:
+    """PR #10 review: split every edge of B where it meets O and check the middle of every piece
+    (same as polygonWithin in TS); no vertex of O may be strictly inside B."""
     B = [_xy(p) for p in B]
     O = [_xy(p) for p in O]
+    if any(point_in_polygon(v, B, eps) == 1 for v in O):
+        return False
     for i in range(len(B)):
         a, b = B[i], B[(i + 1) % len(B)]
-        if point_in_polygon(a, O, eps) < 0 or point_in_polygon(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), O, eps) < 0:
-            return False
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L2 = dx * dx + dy * dy
+        if not L2 > 0:
+            continue
+        ts = [0.0, 1.0]
         for j in range(len(O)):
-            if _proper_cross(a, b, O[j], O[(j + 1) % len(O)]):
+            c, d = O[j], O[(j + 1) % len(O)]
+            if _proper_cross(a, b, c, d):
+                den = dx * (d[1] - c[1]) - dy * (d[0] - c[0])
+                ts.append(((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den)
+            if segment_distance(c, a, b) <= eps:
+                ts.append(((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / L2)
+        ts.sort()
+        for k in range(len(ts) - 1):
+            t0, t1 = max(0.0, ts[k]), min(1.0, ts[k + 1])
+            if not t1 > t0:
+                continue
+            tm = (t0 + t1) / 2
+            if point_in_polygon((a[0] + tm * dx, a[1] + tm * dy), O, eps) < 0:
                 return False
+        if point_in_polygon(a, O, eps) < 0:
+            return False
     return True
 
 

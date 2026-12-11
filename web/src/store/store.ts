@@ -81,7 +81,8 @@ export interface AppState {
 type ContentKey = unknown[];
 function contentKey(p: Project): ContentKey {
   const { modifiedAt: _m, projectVersion: _v, ...meta } = p.meta;
-  return [p.settings, p.grids, p.stories, p.nodes, p.materials, p.sections, p.members, p.future, JSON.stringify(meta)];
+  // PR #10 review: footings and piles (01.6) and slabs (01.7) are content too
+  return [p.settings, p.grids, p.stories, p.nodes, p.materials, p.sections, p.members, p.footings, p.piles, p.slabs, p.future, JSON.stringify(meta)];
 }
 const sameContent = (a: ContentKey | null, b: ContentKey) => !!a && a.length === b.length && a.every((v, i) => v === b[i]);
 

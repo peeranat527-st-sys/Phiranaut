@@ -1,6 +1,6 @@
 /** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
 import { useState, type ReactNode } from 'react';
-import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE } from '../core/library/materials';
+import { addMaterial, copyMaterial, deleteMaterial, materialUsage, materialUseCount, SAMPLE_SOURCE } from '../core/library/materials';
 import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/library/sections';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
@@ -430,7 +430,7 @@ function MaterialDialog() {
           return (
             <tr key={m.id}><td>{m.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'material', id: m.id }]); useApp.getState().openDialog(null); }}>{m.name}</button></td><td>{m.kind}</td>
               <td className="num">{m.kind === 'concrete' ? `fc′ ${fmt('stress', m.fc)}` : `fy ${fmt('stress', m.fy)}`}</td><td className="num">{fmt('stress', m.E)}</td><td>{m.sample ? <em className="tag">sample</em> : <small>{m.source}</small>}</td>
-              <td className="num">{u.sections.length + u.members.length}</td>
+              <td className="num">{materialUseCount(u)}</td>
               <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกวัสดุ', q => copyMaterial(q, m.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบวัสดุ', q => deleteMaterial(q, m.id))}>✕</button></td></tr>
           );
         })}
@@ -759,6 +759,7 @@ function SlabDialog() {
   const toggle = (k: string) => { const n = new Set(picked); if (n.has(k)) n.delete(k); else n.add(k); setPicked(n); };
   const opts = () => ({ kind, thickness: numS(f.thickness), topping: kind === 'precast' ? numS(f.topping) : 0, levelOffset: numS(f.offset), spanAngle: f.span === 'x' ? 0 : Math.PI / 2, materialId: mat });
   const run = () => {
+    if (!canCreate) return;
     let made: string[] = [], skipped: string[] = [];
     const ok = apply(`สร้างพื้น`, q => {
       if (mode === 'bays') { const r = createSlabsFromBays(q, storyId, [...picked], opts()); made = r.slabIds; skipped = r.skipped; return r.project; }
@@ -841,7 +842,10 @@ function OpeningDialog() {
   const poly = parsePointList(f.poly, v => fromInput('structureLength', String(v), L) ?? NaN);
   if (!slab) return <Modal title="Opening — ช่องเปิด"><p className="note warn">เลือกพื้น 1 แผ่นก่อน</p></Modal>;
   const boundary = mode === 'rect' ? rectPolygon(n(f.cx), n(f.cy), n(f.w), n(f.l)) : poly.points;
+  // PR #10 review: a polygon with unreadable lines is never created from the lines that were read
+  const blocked = boundary.length < 3 || (mode === 'polygon' && poly.errors.length > 0);
   const run = () => {
+    if (blocked) return;
     let id = '';
     const ok = apply(`เพิ่มช่องเปิดในพื้น ${slab.id}`, q => { const r = addOpening(q, slab.id, { kind, name: f.name, boundary }); id = r.openingId; return r.project; });
     if (!ok) return;
@@ -860,11 +864,11 @@ function OpeningDialog() {
         <label><input type="radio" checked={mode === 'polygon'} onChange={() => setMode('polygon')} /> พิกัดรูปหลายเหลี่ยม</label>
       </div>
       {mode === 'rect' ? <div className="row">{T('cx', 'x')}{T('cy', 'y')}{T('w', 'กว้าง (X)')}{T('l', 'ยาว (Y)')}</div> : <>
-        <textarea className="pedit" rows={5} style={{ width: '100%', fontFamily: 'monospace' }} value={f.poly} onChange={e => setF({ ...f, poly: e.target.value })} />
+        <textarea className="pedit" data-testid="op-poly-text" rows={5} style={{ width: '100%', fontFamily: 'monospace' }} value={f.poly} onChange={e => setF({ ...f, poly: e.target.value })} />
         {poly.errors.map(e => <p key={e} className="note warn">{e}</p>)}
       </>}
       <p className="note">ช่องเปิดต้องอยู่ภายในพื้นทั้งหมด ไม่แตะขอบพื้น และไม่ซ้อนกับช่องเปิดอื่น · ช่องชิดขอบให้แก้รูปพื้นแทน</p>
-      <div className="actions"><button className="btn pri" data-testid="op-create" disabled={boundary.length < 3} onClick={run}>เพิ่มช่องเปิด</button></div>
+      <div className="actions"><button className="btn pri" data-testid="op-create" disabled={blocked} onClick={run}>เพิ่มช่องเปิด</button></div>
     </Modal>
   );
 }

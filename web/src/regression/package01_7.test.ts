@@ -226,3 +226,76 @@ describe('validation', () => {
     expect(polygonWithin(rectPolygon(4500, 4500, 3000, 3000), L_SHAPE)).toBe(false);
   });
 });
+
+// ---------------------------------------------------------------- Codex review of PR #10 (commit a582b52)
+import { deleteMaterial, materialUsage } from '../core/library/materials';
+import { slabsOverlap } from '../core/model/slabs';
+import { useApp } from '../store/store';
+import { deleteSelection } from '../ui/actions';
+
+describe('PR #10 review', () => {
+  it('P2-1: a slab is not "inside an opening" when one piece of its edge runs outside the opening (notch at a vertex)', () => {
+    const O = P(0, 0, 10000, 0, 10000, 2000, 3000, 2000, 2500, 1500, 2000, 2000, 0, 2000);
+    const B = rectPolygon(5000, 1500, 8000, 1000); // x 1000–9000, y 1000–2000
+    expect(pointInPolygon({ x: 2500, y: 1750 }, O)).toBe(-1);
+    expect(polygonWithin(B, O)).toBe(false);
+    expect(polygonWithin(rectPolygon(6000, 1000, 4000, 1000), O)).toBe(true); // clear of the notch
+    expect(polygonWithin(O, O)).toBe(true);
+    // big slab with O as its opening, B at the same level → overlap is reported and quantities blocked
+    let p = buildDemoProject();
+    const f3 = sortedStories(p)[2].id;
+    p = createSlabs({ ...p, slabs: p.slabs.filter(s => s.storyId !== f3) }, f3, [rectPolygon(5000, 1000, 12000, 4000)], { kind: 'castInPlace', thickness: 120, materialId: 'MAT-C24' }).project;
+    const big = p.slabs.at(-1)!;
+    p = addOpening(p, big.id, { kind: 'stair', boundary: O }).project;
+    p = createSlabs(p, f3, [B], { kind: 'castInPlace', thickness: 120, materialId: 'MAT-C24' }).project;
+    expect(slabsOverlap(p.slabs.find(s => s.id === big.id)!, p.slabs.at(-1)!)).toBe(true);
+    expect(codes(p)).toContain('error:SLAB_OVERLAP');
+    expect(projectQuantities(p).status).toBe('blocked');
+  });
+  it('P2-3: deleting a slab together with a beam deletes both in one step', () => {
+    useApp.getState().load(buildDemoProject(), null, 'reset');
+    const s0 = useApp.getState().project;
+    const slab = s0.slabs[1].id, beam = s0.members.find(m => m.type === 'beam')!.id;
+    useApp.getState().select([{ kind: 'slab', id: slab }, { kind: 'member', id: beam }]);
+    deleteSelection();
+    const s1 = useApp.getState().project;
+    expect(s1.slabs.some(s => s.id === slab)).toBe(false);
+    expect(s1.members.some(m => m.id === beam)).toBe(false);
+    useApp.getState().undo();
+    expect(useApp.getState().project).toBe(s0);
+  });
+  it('P1-4: an edit of a slab only, then Undo → Redo, keeps the project dirty', () => {
+    useApp.getState().load(buildDemoProject(), null, 'reset');
+    const s = useApp.getState().project.slabs[0];
+    useApp.getState().apply('thickness', q => updateSlab(q, s.id, { thickness: 150 }));
+    expect(useApp.getState().dirty).toBe(true);
+    useApp.getState().undo();
+    expect(useApp.getState().dirty).toBe(false);
+    useApp.getState().redo();
+    expect(useApp.getState().dirty).toBe(true);
+  });
+  it('P2-5: polygons above the schema limit (1000 points) are refused before the model changes', () => {
+    const p = buildDemoProject();
+    const f2 = sortedStories(p)[1].id;
+    const circle = (n: number, r: number, cx = 30000, cy = 0) => Array.from({ length: n }, (_, i) => ({ x: cx + r * Math.cos((2 * Math.PI * i) / n), y: cy + r * Math.sin((2 * Math.PI * i) / n) }));
+    expect(polygonProblem(circle(1001, 5000), 1)).toBe('tooMany');
+    expect(polygonProblem(circle(1000, 5000), 1)).toBeNull();
+    expect(() => createSlabs(p, f2, [circle(1001, 5000)], { kind: 'castInPlace', thickness: 120, materialId: 'MAT-C24' })).toThrow(/เกิน 1000/);
+    const r = createSlabs(p, f2, [circle(1000, 5000)], { kind: 'castInPlace', thickness: 120, materialId: 'MAT-C24' });
+    const id = r.slabIds[0];
+    expect(() => addOpening(r.project, id, { kind: 'shaft', boundary: circle(1001, 1000) })).toThrow(/เกิน 1000/);
+    expect(() => updateSlab(r.project, id, { boundary: circle(1001, 5000) })).toThrow(/เกิน 1000/);
+    expect(parseProjectWithReport(serializeProject(r.project)).project.slabs.find(s => s.id === id)!.boundary).toHaveLength(1000);
+  });
+  it('P2-6: a material used only by slabs (or foundations) cannot be deleted', () => {
+    let p = buildDemoProject();
+    p = { ...p, materials: [...p.materials, { ...structuredClone(p.materials.find(m => m.id === 'MAT-C24')!), id: 'MAT-SLAB', name: 'slab only' }] };
+    p = updateSlab(p, p.slabs[0].id, { materialId: 'MAT-SLAB' });
+    expect(materialUsage(p, 'MAT-SLAB').slabs).toEqual([p.slabs[0].id]);
+    expect(() => deleteMaterial(p, 'MAT-SLAB')).toThrow(/1 พื้น/);
+    const f = { ...p, footings: p.footings.map((x, i) => (i === 0 ? { ...x, materialId: 'MAT-SLAB' } : x)), slabs: p.slabs.map((x, i) => (i === 0 ? { ...x, materialId: 'MAT-C24' } : x)) };
+    expect(() => deleteMaterial(f, 'MAT-SLAB')).toThrow(/1 ฐานราก/);
+    const free = { ...f, footings: f.footings.map((x, i) => (i === 0 ? { ...x, materialId: 'MAT-C24' } : x)) };
+    expect(deleteMaterial(free, 'MAT-SLAB').materials.some(m => m.id === 'MAT-SLAB')).toBe(false);
+  });
+});

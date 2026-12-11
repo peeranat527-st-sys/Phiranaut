@@ -1,5 +1,8 @@
 # TEST_REPORT
 
+## Package 01.7 — แก้ตาม Codex review ของ PR #10 (2026-12-11)
+ดู [FIX_RESPONSE_PACKAGE_01_7.md](handoff/FIX_RESPONSE_PACKAGE_01_7.md) · tsc ✅ · vitest 236/236 · build ✅ · Playwright 14/14 (สองรอบ) · pytest 195/195
+
 ## Package 01.7 — พื้นและช่องเปิด (2026-12-11)
 Linux container, Node 22, Python 3.13 · ผล CI ดูที่ PR ของ Package 01.7
 

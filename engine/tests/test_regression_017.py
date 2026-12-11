@@ -77,3 +77,14 @@ def test_twin_slab_blocks_quantities(raw):
     p = ProjectFile.model_validate(doc)
     assert "SLAB_OVERLAP" in {i.code for i in validate(p)}
     assert summary(p)["slabVolume_m3"] is None
+
+
+def test_pr10_polygon_within_notch_at_vertex():
+    """PR #10 review P2-1: B's edge runs outside the opening across a notch at an opening vertex."""
+    from civilverse_engine.slabs import polygon_problem as pp, polygon_within
+    O = [(0, 0), (10000, 0), (10000, 2000), (3000, 2000), (2500, 1500), (2000, 2000), (0, 2000)]
+    assert not polygon_within(rect(5000, 1500, 8000, 1000), O)
+    assert polygon_within(rect(6000, 1000, 4000, 1000), O)
+    assert polygon_within(O, O)
+    circle = [(5000 * math.cos(2 * math.pi * i / 1001), 5000 * math.sin(2 * math.pi * i / 1001)) for i in range(1001)]
+    assert pp(circle, 1) == "tooMany"

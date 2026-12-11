@@ -156,11 +156,16 @@ export function materialUsage(p: Project, id: string) {
   return {
     sections: p.sections.filter(s => s.materialId === id).map(s => s.id),
     members: p.members.filter(m => m.materialId === id).map(m => m.id),
+    // PR #10 review: foundations (01.6) and slabs (01.7) also reference materials
+    footings: p.footings.filter(f => f.materialId === id).map(f => f.id),
+    piles: p.piles.filter(q => q.materialId === id).map(q => q.id),
+    slabs: p.slabs.filter(s => s.materialId === id).map(s => s.id),
   };
 }
+export const materialUseCount = (u: ReturnType<typeof materialUsage>) => u.sections.length + u.members.length + u.footings.length + u.piles.length + u.slabs.length;
 
 export function deleteMaterial(p: Project, id: string): Project {
   const u = materialUsage(p, id);
-  if (u.sections.length || u.members.length) throw new Error(`วัสดุนี้ถูกใช้อยู่ใน ${u.sections.length} หน้าตัด และ ${u.members.length} ชิ้นส่วน`);
+  if (materialUseCount(u)) throw new Error(`วัสดุนี้ถูกใช้อยู่ใน ${u.sections.length} หน้าตัด, ${u.members.length} ชิ้นส่วน, ${u.footings.length} ฐานราก, ${u.piles.length} เสาเข็ม และ ${u.slabs.length} พื้น`);
   return { ...p, materials: p.materials.filter(m => m.id !== id) };
 }

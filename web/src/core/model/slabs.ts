@@ -13,7 +13,7 @@
 import { GEOM_EPS_MM } from './foundations';
 import { sortedGrid } from './grid';
 import { indexById, nextIds } from './project';
-import type { OpeningKind, Project, Slab, SlabKind, SlabOpening } from './schema';
+import { MAX_OBJECTS, type OpeningKind, type Project, type Slab, type SlabKind, type SlabOpening } from './schema';
 
 export type XY = { x: number; y: number };
 
@@ -60,9 +60,14 @@ export function segmentsMeet(a: XY, b: XY, c: XY, d: XY, eps: number): boolean {
   return Math.min(segmentDistance(c, a, b), segmentDistance(d, a, b), segmentDistance(a, c, d), segmentDistance(b, c, d)) <= eps;
 }
 
-export type PolygonProblem = 'few' | 'nonFinite' | 'duplicate' | 'zeroArea' | 'selfIntersect';
+/** Limits of the schema (SlabSchema: boundary ≤ 1000 points, openings ≤ 1000 per slab). */
+export const MAX_POLYGON_POINTS = 1000;
+export const MAX_OPENINGS = 1000;
+
+export type PolygonProblem = 'few' | 'tooMany' | 'nonFinite' | 'duplicate' | 'zeroArea' | 'selfIntersect';
 export const POLYGON_PROBLEM_LABEL: Record<PolygonProblem, string> = {
   few: 'มีจุดน้อยกว่า 3 จุด',
+  tooMany: `มีจุดเกิน ${MAX_POLYGON_POINTS} จุด`,
   nonFinite: 'มีพิกัดที่ไม่ใช่ตัวเลข/เกินช่วง',
   duplicate: 'มีจุดซ้ำกันติดกัน',
   zeroArea: 'พื้นที่เป็นศูนย์',
@@ -73,6 +78,7 @@ export const POLYGON_PROBLEM_LABEL: Record<PolygonProblem, string> = {
 export function polygonProblem(pts: readonly XY[], tol: number): PolygonProblem | null {
   const n = pts.length;
   if (n < 3) return 'few';
+  if (n > MAX_POLYGON_POINTS) return 'tooMany'; // PR #10 review: the file must stay readable (schema limit)
   if (!pts.every(p => Number.isFinite(p.x) && Number.isFinite(p.y))) return 'nonFinite';
   for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; if (Math.hypot(q.x - p.x, q.y - p.y) <= tol) return 'duplicate'; }
   const A = signedArea(pts);
@@ -171,12 +177,35 @@ function properCross(a: XY, b: XY, c: XY, d: XY): boolean {
   const o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
   return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
 }
-/** Is polygon B within polygon O (on the boundary counts)? Used for a slab placed inside another slab's opening. */
+/**
+ * Is polygon B within polygon O (on the boundary counts)? Used for a slab placed inside another slab's
+ * opening. PR #10 review: every edge of B is split at each point where it meets O's boundary (crossings
+ * and O's vertices on it), and the middle of EVERY piece must be inside or on O; and no vertex of O may be
+ * strictly inside B (a notch of O poking into B). Sampling only end and mid points missed pieces outside O.
+ */
 export function polygonWithin(B: readonly XY[], O: readonly XY[], eps = GEOM_EPS_MM): boolean {
+  if (O.some(v => pointInPolygon(v, B, eps) === 1)) return false;
   for (let i = 0; i < B.length; i++) {
     const a = B[i], b = B[(i + 1) % B.length];
-    if (pointInPolygon(a, O, eps) < 0 || pointInPolygon({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, O, eps) < 0) return false;
-    for (let j = 0; j < O.length; j++) if (properCross(a, b, O[j], O[(j + 1) % O.length])) return false;
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+    if (!(L2 > 0)) continue;
+    const ts = [0, 1];
+    for (let j = 0; j < O.length; j++) {
+      const c = O[j], d = O[(j + 1) % O.length];
+      if (properCross(a, b, c, d)) {
+        const den = dx * (d.y - c.y) - dy * (d.x - c.x);
+        ts.push(((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den);
+      }
+      if (segmentDistance(c, a, b) <= eps) ts.push(((c.x - a.x) * dx + (c.y - a.y) * dy) / L2);
+    }
+    ts.sort((u, v) => u - v);
+    for (let k = 0; k + 1 < ts.length; k++) {
+      const t0 = Math.max(0, ts[k]), t1 = Math.min(1, ts[k + 1]);
+      if (!(t1 > t0)) continue;
+      const tm = (t0 + t1) / 2;
+      if (pointInPolygon({ x: a.x + tm * dx, y: a.y + tm * dy }, O, eps) < 0) return false;
+    }
+    if (pointInPolygon(a, O, eps) < 0) return false;
   }
   return true;
 }
@@ -313,6 +342,7 @@ export function createSlabs(p: Project, storyId: string, polygons: readonly (rea
     const pr = polygonProblem(poly, p.settings.mergeTolerance);
     if (pr) throw new Error(`รูปพื้นที่ ${i + 1}: ${POLYGON_PROBLEM_LABEL[pr]}`);
   });
+  if (p.slabs.length + polygons.length > MAX_OBJECTS) throw new Error(`จำนวนพื้นเกิน ${MAX_OBJECTS} แผ่น`);
   const ids = nextIds('SL', p.slabs.map(s => s.id), polygons.length);
   const slabs: Slab[] = polygons.map((poly, i) => ({
     id: ids[i], kind: o.kind, name: '', storyId, levelOffset: o.levelOffset ?? 0, boundary: ccw(poly),
@@ -358,6 +388,7 @@ export function addOpening(p: Project, slabId: string, o: { kind: OpeningKind; n
   const pr = polygonProblem(o.boundary, p.settings.mergeTolerance);
   if (pr) throw new Error(`ช่องเปิด: ${POLYGON_PROBLEM_LABEL[pr]}`);
   if (!openingInside(o.boundary, s.boundary)) throw new Error(`ช่องเปิดต้องอยู่ภายในพื้น ${s.id} ทั้งหมด (ไม่แตะขอบพื้น) — ถ้าต้องการช่องชิดขอบให้แก้รูปพื้นแทน`);
+  if (s.openings.length >= MAX_OPENINGS) throw new Error(`พื้นมีช่องเปิดครบ ${MAX_OPENINGS} ช่องแล้ว`);
   const hit = s.openings.find(q => polygonsOverlap(q.boundary, o.boundary));
   if (hit) throw new Error(`ช่องเปิดซ้อนกับ ${hit.id}`);
   const [id] = nextIds('OP', p.slabs.flatMap(q => q.openings.map(x => x.id)), 1);

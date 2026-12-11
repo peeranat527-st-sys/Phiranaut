@@ -284,6 +284,11 @@ test('slabs: pick framed bays, paste a polygon, add a stair opening, click a sla
   await page.evaluate(`(() => { ${g}.select([{ kind: 'slab', id: '${sid}' }]); })()`);
   await expect(page.locator('.properties h3')).toHaveText(`SLAB ${sid}`);
   await page.getByTestId('slab-add-opening').click();
+  // PR #10 review: a polygon with an unreadable line cannot be created
+  await page.getByText('พิกัดรูปหลายเหลี่ยม').last().click();
+  await page.getByTestId('op-poly-text').fill(`${1 * k}, ${1 * k}\n${3 * k}, ${1 * k}\n${3 * k}, x\n${1 * k}, ${3 * k}`);
+  await expect(page.getByTestId('op-create')).toBeDisabled();
+  await page.getByText('สี่เหลี่ยม (ศูนย์กลาง + ขนาด)').click();
   await page.getByTestId('op-create').click();
   await expect(page.getByTestId('slab-area')).toHaveText('17.12 m²');
   expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);

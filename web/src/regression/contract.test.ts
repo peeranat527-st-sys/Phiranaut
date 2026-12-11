@@ -241,6 +241,14 @@ function validationCases(): { name: string; project: Project }[] {
   add('no issue: opening touching another opening', p => {
     slab(p, 'SL-006').openings.push({ id: 'OP-902', kind: 'shaft', name: '', boundary: sq(5000, 7500, 600), metadata: {} }, { id: 'OP-903', kind: 'shaft', name: '', boundary: sq(5600, 7500, 600), metadata: {} });
   });
+  // PR #10 review P2-1: an opening with a notch at a vertex; the slab's edge runs outside it there
+  add('slab across the notch of an opening', p => {
+    p.slabs = p.slabs.filter(s => s.storyId !== slab(p, 'SL-008').storyId || s.id === 'SL-008');
+    const big = slab(p, 'SL-008');
+    big.boundary = sq(5000, 1000, 12000, 4000);
+    big.openings = [{ id: 'OP-905', kind: 'stair', name: '', boundary: [{ x: 0, y: 0 }, { x: 10000, y: 0 }, { x: 10000, y: 2000 }, { x: 3000, y: 2000 }, { x: 2500, y: 1500 }, { x: 2000, y: 2000 }, { x: 0, y: 2000 }], metadata: {} }];
+    twin(p, 'SL-008', { boundary: sq(5000, 1500, 8000, 1000) });
+  });
   add('slab level out of range', p => { const st = p.stories.find(s => s.id === slab(p, 'SL-009').storyId)!; st.elevation = 1.7e308; slab(p, 'SL-009').levelOffset = 1.7e308; });
   // 01.5 review M02
   add('cardinal 11 on channel is pending', p => {
