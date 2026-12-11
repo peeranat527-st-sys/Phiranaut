@@ -94,7 +94,7 @@ def test_r08_strict_types(raw, path, value):
 def test_r08_integer_valued_float_accepted_for_int(raw):
     ok = copy.deepcopy(raw)
     ok["meta"]["projectVersion"] = 3.0
-    ok["schemaVersion"] = 6.0  # Package 01.7: schema v6
+    ok["schemaVersion"] = 7.0  # Package 01.8a: schema v7
     p = ProjectFile.model_validate(ok)
     assert p.meta.projectVersion == 3
 

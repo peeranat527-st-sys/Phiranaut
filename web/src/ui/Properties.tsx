@@ -1,6 +1,6 @@
 /** Properties panel: always reads the engineering model; edits go through store.apply(). */
 import { useEffect, useState, type ReactNode } from 'react';
-import { computeSectionProps, SHAPE_INFO } from '../core/library/sections';
+import { computeSectionProps, SHAPE_INFO, STEEL_SHAPES } from '../core/library/sections';
 import { updateMaterial, verificationProblem } from '../core/library/materials';
 import { updateSection } from '../core/library/sections';
 import { gridImpact, updateGridLine } from '../core/model/grid';
@@ -113,6 +113,11 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Offset start"><QEdit dim="structureLength" value={m.offsets.start} onCommit={v => upd('offset', { offsets: { ...m.offsets, start: v } })} /></Row>
       <Row k="Offset end"><QEdit dim="structureLength" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
       {m.type === 'beam' && <BeamRows p={p} beams={[m]} label={m.id} />}
+      {(() => {
+        // Package 01.8a: steel members also show their weight (area × clear length × density)
+        const mat = p.materials.find(x => x.id === m.materialId);
+        return mat?.kind === 'steel' && qs === 'ok' && Number.isFinite(vol) ? <Row k="Weight"><span data-testid="member-weight">{fmt('mass', (vol / UNIT_TABLE.volume['m³']) * mat.density)}</span> <small>(provisional)</small></Row> : null;
+      })()}
       <Row k="Volume">{qs === 'invalid' ? <span className="warn" data-testid="volume-invalid">Invalid — ดู Validation</span> : qs === 'pending' || !Number.isFinite(vol) ? 'Pending (section props)' : <>{fmt('volume', vol)} <small>(provisional)</small></>}</Row>
       <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
       {ax && <><div className="psub">Local axes (analytical line, global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
@@ -170,7 +175,7 @@ function BeamRows({ p, beams, label }: { p: Project; beams: Beam[]; label: strin
           {CARDINAL_POINTS.map(c => <option key={c} value={c}>{c} — {CARDINAL_LABEL[c]}</option>)}
         </select>
       </Row>
-      {beams.some(b => cardinalPointPending(b.cardinalPoint, p.sections.find(s => s.id === b.sectionId)?.shape)) && <div className="note" data-testid="cardinal-pending">Cardinal point 10/11 ของ Channel/Angle ยัง Pending: ยังไม่คำนวณ centroid/shear center ภาพจึงวางที่กึ่งกลางกรอบหน้าตัด</div>}
+      {beams.some(b => cardinalPointPending(b.cardinalPoint, p.sections.find(s => s.id === b.sectionId)?.shape)) && <div className="note" data-testid="cardinal-pending">Cardinal point 11 (shear center) ของหน้าตัดไม่สมมาตร (Channel/Angle/C) ยัง Pending: ยังไม่คำนวณ shear center จึงวางที่ centroid แทน</div>}
       <Row k="Level offset start"><QEdit dim="structureLength" value={lo('start')} onCommit={v => upd('Level offset', { levelOffsets: { start: v } })} /></Row>
       <Row k="Level offset end"><QEdit dim="structureLength" value={lo('end')} onCommit={v => upd('Level offset', { levelOffsets: { end: v } })} /></Row>
     </>
@@ -433,6 +438,7 @@ function SectionProps({ p, id }: { p: Project; id: string }) {
         <Row k="Sz">{fmt('sectionModulus', r.props.Sz)}</Row>
         <Row k="J">{fmt('sectionInertia', r.props.J)} <small>({r.props.jMethod})</small></Row>
         <Row k="Local axis">b ตามแกน 2 (y), h ตามแกน 3 (z)</Row>
+        {STEEL_SHAPES.has(s.shape) && <p className="note">คำนวณจากขนาด ไม่รวมรัศมีมุม/fillet{s.shape === 'angle' ? ' · Iy/Iz รอบแกนเรขาคณิต (ไม่ใช่แกนหลัก)' : ''}{['channel', 'angle', 'lippedChannel'].includes(s.shape) ? ' · centroid วัดจากขอบ −y/−z (เอว/ขาตั้งอยู่ด้าน −y) · shear center ยังไม่คำนวณ' : ''}</p>}
       </> : r.status === 'pending' ? <p className="hint warn">{r.message}</p> : <p className="hint err">{r.errors.join(', ')}</p>}
     </>
   );

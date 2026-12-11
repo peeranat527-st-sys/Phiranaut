@@ -1,4 +1,4 @@
-# DATA_SCHEMA — Project file `.cvp.json` (schema v6)
+# DATA_SCHEMA — Project file `.cvp.json` (schema v7)
 
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
@@ -99,10 +99,18 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
 |---|---|---|
 | `rect` | `b` (แกน 2), `h` (แกน 3) | คำนวณ: A, centroid, Iy = bh³/12, Iz = hb³/12, Sy, Sz, J (Roark approx.) |
 | `circle` | `d` | คำนวณ: A, I = πd⁴/64, J = πd⁴/32 |
-| `H`, `I`, `channel` | `h`, `b`, `tw`, `tf` | **Pending** (ไม่สร้างค่าสมมติ) |
-| `angle`, `RHS` | `h`, `b`, `t` | Pending |
-| `SHS` | `b`, `t` | Pending |
-| `CHS` | `d`, `t` | Pending |
+| `H`, `I`, `channel` | `h`, `b`, `tw`, `tf` | คำนวณ (01.8a): แผ่นปีก + เอว ไม่รวม fillet และปีกเรียว · channel เอวอยู่ด้าน −y |
+| `angle` | `h`, `b`, `t` | คำนวณ: ขาตั้ง (h) ด้าน −y, ขานอน (b) ด้าน −z · Iy/Iz รอบแกนเรขาคณิต (ไม่ใช่แกนหลัก) |
+| `lippedChannel` (v7) | `h`, `b`, `c`, `t` | คำนวณ: ตัวซีรีดเย็น เอว + ปีก + ขอบพับ (c) มุมฉาก |
+| `RHS` | `h`, `b`, `t` | คำนวณ: มุมฉาก (ไม่รวมรัศมีมุม) · J แบบ Bredt |
+| `SHS` | `b`, `t` | คำนวณ: เหมือน RHS โดย h = b |
+| `CHS` | `d`, `t` | คำนวณ: ค่าแม่นตรง · J = 2I |
+
+- J ของหน้าตัดเปิด = Σ a·c³/3 (thin-walled) · centroid (cy, cz) วัดจากขอบ −y / −z ของกรอบหน้าตัด
+- สัดส่วนที่เป็นไปไม่ได้ (เช่น tw ≥ b, 2·tf ≥ h, c ≤ t) → `INVALID_SECTION_DIMENSION` · รูปหน้าตัดเหล็กที่วัสดุไม่ใช่เหล็ก → `SECTION_MATERIAL_MISMATCH` (warning)
+- Cardinal point 1–9 วัดจากกรอบหน้าตัดและใช้ centroid จริง · 11 (shear center) ของ channel / angle / lippedChannel ยัง Pending (`CARDINAL_POINT_PENDING`, วางที่ centroid)
+- ปริมาณ: ชิ้นส่วนวัสดุเหล็ก = น้ำหนัก (พื้นที่ × ความยาวสุทธิ × density) แยกจากปริมาตรคอนกรีต · ตารางขนาดเหล็กใน `steelTable.ts` เป็นค่าตัวอย่าง (`sample`)
+- migration v6 → v7: ไม่เปลี่ยนข้อมูล (เพิ่มค่า `lippedChannel` ที่อนุญาตเท่านั้น)
 
 คุณสมบัติหน้าตัดไม่ได้เก็บในไฟล์ เพราะคำนวณจาก dims ทุกครั้งเพื่อกันข้อมูลไม่ตรงกัน
 
@@ -228,10 +236,10 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - เพิ่ม `metadata: {}` และ `verification: null` เฉพาะที่ยังไม่มี
   - ไม่แก้ค่าอื่นและไม่ลบ unknown fields
   - แจ้งผู้ใช้ว่าไฟล์ถูกแปลง และไฟล์จะถูกบันทึกเป็น v2 ในครั้งถัดไป
-- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (6) จะถูกปฏิเสธ
+- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (7) จะถูกปฏิเสธ
 - **ตัวอย่าง:**
   - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
-  - ไฟล์ v6 (ปัจจุบัน): `samples/demo-project.cvp.json`
+  - ไฟล์ v7 (ปัจจุบัน): `samples/demo-project.cvp.json`
 - **กติกาที่ validation เปลี่ยนใน v2:**
   - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
   - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข

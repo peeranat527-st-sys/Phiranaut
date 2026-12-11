@@ -1,7 +1,8 @@
 /** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
 import { useState, type ReactNode } from 'react';
 import { addMaterial, copyMaterial, deleteMaterial, materialUsage, materialUseCount, SAMPLE_SOURCE } from '../core/library/materials';
-import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/library/sections';
+import { addSection, computeSectionProps, copySection, deleteSection, SHAPE_INFO, STEEL_SHAPES } from '../core/library/sections';
+import { STEEL_TABLE, STEEL_TABLE_SOURCE } from '../core/library/steelTable';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
 import { projectQuantities } from '../core/model/quantities';
@@ -367,12 +368,13 @@ function ScheduleDialog() {
   // review M01: never show a number for geometry validation rejects; label model quantities provisional
   const q = projectQuantities(p);
   const vol = (v: number, st: ScheduleRow['status']) => (st === 'invalid' ? 'Invalid' : st === 'pending' || !Number.isFinite(v) ? 'Pending' : fmt('volume', v));
+  const wt = (v: number, st: ScheduleRow['status']) => (st === 'invalid' ? 'Invalid' : st === 'pending' || !Number.isFinite(v) ? 'Pending' : fmt('mass', v));
   const usage = (u: ScheduleRow['usage'], own = false) => (u === 'column' ? 'Column' : USAGE_LABEL[u] + (own ? ' · กำหนดเอง' : ''));
   const csv = () => {
     const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : '');
     const status = (st: ScheduleRow['status']) => (st === 'ok' ? (q.status === 'blocked' ? 'blocked' : 'provisional') : st);
-    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Analytical length (${L})`, `Volume (${V})`, 'Quantity status'],
-      shown.map(r => [r.id, r.type, usage(r.usage, r.usageOverridden), r.story, r.section, num('structureLength', r.length), r.status === 'ok' && q.status !== 'blocked' ? num('volume', r.volume) : '', status(r.status)]))
+    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Analytical length (${L})`, `Volume (${V})`, `Steel weight (${du('mass')})`, 'Quantity status'],
+      shown.map(r => [r.id, r.type, usage(r.usage, r.usageOverridden), r.story, r.section, num('structureLength', r.length), r.status === 'ok' && q.status !== 'blocked' ? num('volume', r.volume) : '', r.status === 'ok' && q.status !== 'blocked' && Number.isFinite(r.weight) ? toInput('mass', r.weight) : '', status(r.status)]))
       + '\r\n' + toCsv(['# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ. Overlaps at joints are not deducted.' + (q.status === 'blocked' ? ` Model has ${q.errorCount} validation error(s): volumes withheld.` : '')], []);
     download('﻿' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-member-schedule.csv', 'text/csv');
   };
@@ -383,17 +385,17 @@ function ScheduleDialog() {
         <button className="btn" onClick={csv}>Export CSV</button>
       </div>
       <h4>สรุปตามหน้าตัด</h4>
-      <table className="tbl" data-testid="schedule-groups"><thead><tr><th>Type</th><th>Section</th><th>จำนวน</th><th>ความยาวรวม ({L})</th><th>ปริมาตรรวม ({V})</th></tr></thead><tbody>
+      <table className="tbl" data-testid="schedule-groups"><thead><tr><th>Type</th><th>Section</th><th>จำนวน</th><th>ความยาวรวม ({L})</th><th>ปริมาตรรวม ({V})</th><th>น้ำหนักเหล็ก ({du('mass')})</th></tr></thead><tbody>
         {groups.filter(g => filter === 'all' || g.type === filter).map(g => (
           <tr key={g.type + g.sectionId}><td>{g.type}</td><td><button className="linkish" onClick={() => { select(selectSimilar(p, p.members.filter(m => m.type === g.type && m.sectionId === g.sectionId).slice(0, 1).map(m => m.id)).map(id => ({ kind: 'member', id }))); useApp.getState().openDialog(null); }}>{g.section}</button></td>
-            <td className="num">{g.count}</td><td className="num">{fmt('structureLength', g.length)}</td><td className="num">{q.status === 'blocked' ? 'Blocked' : vol(g.volume, g.status)}</td></tr>
+            <td className="num">{g.count}</td><td className="num">{fmt('structureLength', g.length)}</td><td className="num">{q.status === 'blocked' ? 'Blocked' : vol(g.volume, g.status)}</td><td className="num">{g.weight > 0 || Number.isNaN(g.weight) ? (q.status === 'blocked' ? 'Blocked' : wt(g.weight, g.status)) : '—'}</td></tr>
         ))}
       </tbody></table>
       <h4>รายการชิ้นส่วน</h4>
-      <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th></tr></thead><tbody>
+      <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th><th>Weight</th></tr></thead><tbody>
         {shown.map(r => (
           <tr key={r.id}><td><button className="linkish" onClick={() => { select([{ kind: 'member', id: r.id }]); useApp.getState().openDialog(null); }}>{r.id}</button></td>
-            <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume, r.status)}</td></tr>
+            <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume, r.status)}</td><td className="num">{Number.isNaN(r.weight) && r.status === 'ok' ? '—' : wt(r.weight, r.status)}</td></tr>
         ))}
       </tbody></table></div>
       {(p.footings.length > 0 || p.piles.length > 0) && <FoundationSchedule blocked={q.status === 'blocked'} />}
@@ -466,23 +468,33 @@ function SectionDialog() {
       <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Shape</th><th>Size</th><th>Material</th><th>Status</th><th>Used</th><th /></tr></thead><tbody>
         {p.sections.map(s => (
           <tr key={s.id}><td>{s.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'section', id: s.id }]); useApp.getState().openDialog(null); }}>{s.name}</button></td><td>{s.shape}</td><td>{secSize(s)}</td><td>{p.materials.find(m => m.id === s.materialId)?.name ?? s.materialId}</td>
-            <td>{SHAPE_INFO[s.shape].supported ? 'OK' : <em className="tag warn">Pending</em>}</td><td className="num">{p.members.filter(m => m.sectionId === s.id).length}</td>
+            <td>{(() => { const r = computeSectionProps(s); return r.status === 'ok' ? 'OK' : r.status === 'pending' ? <em className="tag warn">Pending</em> : <em className="tag warn">Invalid</em>; })()}</td><td className="num">{p.members.filter(m => m.sectionId === s.id).length}</td>
             <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกหน้าตัด', q => copySection(q, s.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบหน้าตัด', q => deleteSection(q, s.id))}>✕</button></td></tr>
         ))}
       </tbody></table>
       <h4>เพิ่มหน้าตัด ({L})</h4>
       <div className="row">
-        <select value={shape} onChange={e => { const sh = e.target.value as SectionShape; setShape(sh); setDims(Object.fromEntries(SHAPE_INFO[sh].dims.map(k => [k, '']))); }}>{SECTION_SHAPES.map(s => <option key={s} value={s}>{SHAPE_INFO[s].label}{SHAPE_INFO[s].supported ? '' : ' — Pending'}</option>)}</select>
-        <input placeholder="Name" value={name} onChange={e => setName(e.target.value)} />
-        {SHAPE_INFO[shape].dims.map(k => <input key={k} placeholder={k} style={{ width: 70 }} value={dims[k] ?? ''} onChange={e => setDims({ ...dims, [k]: e.target.value })} />)}
-        <select value={mat} onChange={e => setMat(e.target.value)}>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-        <button className="btn" onClick={() => {
+        <label>เลือกจากตารางเหล็ก <select className="pedit" data-testid="sec-table" value="" onChange={e => {
+          const row = STEEL_TABLE.find(r => r.name === e.target.value);
+          if (!row) return;
+          setShape(row.shape); setName(row.name);
+          setDims(Object.fromEntries(Object.entries(row.dims).map(([k, v]) => [k, toInput('sectionLength', v)])));
+          const st = p.materials.find(m => m.kind === 'steel'); if (st) setMat(st.id);
+        }}><option value="">— เลือกขนาด —</option>{[...new Set(STEEL_TABLE.map(r => r.group))].map(g => <optgroup key={g} label={g}>{STEEL_TABLE.filter(r => r.group === g).map(r => <option key={r.name} value={r.name}>{r.name}</option>)}</optgroup>)}</select></label>
+        <small className="tag">sample</small>
+      </div>
+      <div className="row">
+        <select data-testid="sec-shape" value={shape} onChange={e => { const sh = e.target.value as SectionShape; setShape(sh); setDims(Object.fromEntries(SHAPE_INFO[sh].dims.map(k => [k, '']))); }}>{SECTION_SHAPES.map(s => <option key={s} value={s}>{SHAPE_INFO[s].label}{SHAPE_INFO[s].supported ? '' : ' — Pending'}</option>)}</select>
+        <input placeholder="Name" data-testid="sec-name" value={name} onChange={e => setName(e.target.value)} />
+        {SHAPE_INFO[shape].dims.map(k => <input key={k} placeholder={k} data-testid={'sec-dim-' + k} style={{ width: 70 }} value={dims[k] ?? ''} onChange={e => setDims({ ...dims, [k]: e.target.value })} />)}
+        <select data-testid="sec-material" value={mat} onChange={e => setMat(e.target.value)}>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        <button className="btn" data-testid="sec-add" onClick={() => {
           const d: Record<string, number> = {};
           for (const k of SHAPE_INFO[shape].dims) { const v = secLen(dims[k] ?? ''); if (v === null) return useApp.getState().message('error', `${k} ไม่ถูกต้อง`); d[k] = v; }
           apply('เพิ่มหน้าตัด', q => addSection(q, { name: name || `${shape} ${Object.values(d).join('x')}`, shape, dims: d, materialId: mat }));
         }}>เพิ่ม</button>
       </div>
-      {!SHAPE_INFO[shape].supported && <p className="note warn">หน้าตัดเหล็กเก็บขนาดได้ แต่ยังไม่คำนวณคุณสมบัติ (Pending Implementation) — ไม่มีค่าสมมติแทน</p>}
+      {STEEL_SHAPES.has(shape) && <p className="note">หน้าตัดเหล็ก: คุณสมบัติคำนวณจากขนาด ไม่รวมรัศมีมุม/fillet (ค่าต่างจากตารางผู้ผลิตเล็กน้อย) · มุมเหล็กฉากคิดรอบแกนเรขาคณิต ไม่ใช่แกนหลัก · shear center ของหน้าตัดไม่สมมาตรยังไม่คำนวณ · ตารางขนาด: {STEEL_TABLE_SOURCE}</p>}
     </Modal>
   );
 }

@@ -3,8 +3,8 @@
  *
  * Package 01.1 (R15): the viewport never invents a section size. A member is drawn
  *  - 'solid'   : supported section (rect/circle) with valid dimensions and positive clear length;
- *  - 'outline' : steel section whose properties are Pending but whose outer dimensions are valid
- *                (drawn as a wire envelope of the real outer size, never as a solid);
+ *  - 'outline' : steel section with valid outer dimensions (drawn as a wire envelope of the real
+ *                outer size, never as a solid block; the profile itself is not drawn yet);
  *  - 'invalid' : missing nodes / section, zero length, invalid dimensions, bad offsets —
  *                drawn only as a red dashed centre line so the error is visible.
  *
@@ -14,7 +14,7 @@
  */
 import { type LocalAxes, type Vec3 } from '../core/coords/transform';
 import { physicalLine } from '../core/model/physical';
-import { computeSectionProps, sectionEnvelope } from '../core/library/sections';
+import { computeSectionProps, sectionEnvelope, STEEL_SHAPES } from '../core/library/sections';
 import type { Member, ModelNode, Section } from '../core/model/schema';
 
 interface Common { start: Vec3; end: Vec3; L: number }
@@ -35,7 +35,8 @@ export function memberRenderSpec(m: Member, a: ModelNode | undefined, b: ModelNo
   const [width, depth] = sectionEnvelope(sec);
   if (!(Number.isFinite(width) && width > 0 && Number.isFinite(depth) && depth > 0)) return { kind: 'invalid', reason: 'ขนาดหน้าตัดไม่ถูกต้อง', start, end, L };
   if (!Number.isFinite(m.rotation)) return { kind: 'invalid', reason: 'มุมหมุนไม่ถูกต้อง', start, end, L };
-  const pl = physicalLine(m, start, end, width, depth);
+  const centroid: [number, number] | undefined = r.status === 'ok' ? [r.props.cy, r.props.cz] : undefined;
+  const pl = physicalLine(m, start, end, width, depth, centroid);
   if (!pl) return { kind: 'invalid', reason: 'level offset ไม่ถูกต้อง', start, end, L };
   // re-review m02: length, axes and mid-point from the exact difference vector (pl.dir), the same
   // numbers the quantities use, never from end coordinates that were rounded far from the origin
@@ -43,9 +44,13 @@ export function memberRenderSpec(m: Member, a: ModelNode | undefined, b: ModelNo
   const phys = Lp - o1 - o2;
   if (!(phys > 0)) return { kind: 'invalid', reason: 'end offset ไม่ถูกต้อง', start, end, L };
   const t = (o1 + phys / 2) / Lp;
-  const mid: Vec3 = [ps[0] + dv[0] * t, ps[1] + dv[1] * t, ps[2] + dv[2] * t];
+  // Package 01.8a: the drawn box is centred on the ENVELOPE, which is off the centroid line for
+  // channel / angle / lipped channel by (width/2 − cy, depth/2 − cz) in local (y, z)
+  const oy = centroid ? width / 2 - centroid[0] : 0, oz = centroid ? depth / 2 - centroid[1] : 0, ax = pl.axes;
+  const mid: Vec3 = [0, 1, 2].map(i => ps[i] + dv[i] * t + ax.y[i] * oy + ax.z[i] * oz) as unknown as Vec3;
   return {
-    kind: r.status === 'ok' ? 'solid' : 'outline',
+    // steel shapes are drawn as their outer envelope (wire), never as a solid block
+    kind: r.status === 'ok' && !STEEL_SHAPES.has(sec.shape) ? 'solid' : 'outline',
     start, end, L, phys, mid, width, depth,
     axes: pl.axes,
     round: sec.shape === 'circle' || sec.shape === 'CHS',

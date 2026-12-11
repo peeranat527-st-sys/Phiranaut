@@ -34,10 +34,10 @@ function xBeam(p: Project): Beam {
 }
 
 describe('schema v4', () => {
-  it('version 6 (01.7); new beams get cardinal point 8, no override, zero level offsets', () => {
-    expect(SCHEMA_VERSION).toBe(6);
+  it('version 7 (01.8a); new beams get cardinal point 8, no override, zero level offsets', () => {
+    expect(SCHEMA_VERSION).toBe(7);
     const p = buildDemoProject();
-    expect(p.schemaVersion).toBe(6);
+    expect(p.schemaVersion).toBe(7);
     expect(beams(p).every(b => b.cardinalPoint === 8 && b.usageOverride === null && b.levelOffsets.start === 0 && b.levelOffsets.end === 0)).toBe(true);
     expect(BEAM_V4_DEFAULTS.cardinalPoint).toBe(8);
   });
@@ -49,7 +49,7 @@ describe('schema v4', () => {
     v3.members[0].vendorTag = 'keep-me';
     const r = parseProjectWithReport(JSON.stringify(v3)) as Any;
     expect(r.migratedFrom).toBe(3);
-    expect(r.project.schemaVersion).toBe(6);
+    expect(r.project.schemaVersion).toBe(7);
     const bs = r.project.members.filter((m: Any) => m.type === 'beam');
     expect(bs.every((b: Any) => b.cardinalPoint === 10 && b.usageOverride === null && b.levelOffsets.start === 0 && b.levelOffsets.end === 0)).toBe(true);
     expect(r.project.members.filter((m: Any) => m.type === 'column').some((c: Any) => 'cardinalPoint' in c)).toBe(false);
@@ -348,10 +348,10 @@ describe('review M01: schedule never shows a number for invalid geometry', () =>
   });
 });
 
-describe('review M02: cardinal 10/11 pending for channel and angle', () => {
+describe('review M02: cardinal 11 pending for channel and angle (01.8a: centroid 10 is computed)', () => {
   it('flag and validation warning', () => {
     expect(cardinalPointPending(11, 'channel')).toBe(true);
-    expect(cardinalPointPending(10, 'angle')).toBe(true);
+    expect(cardinalPointPending(10, 'angle')).toBe(false); // Package 01.8a: centroid known
     expect(cardinalPointPending(11, 'rect')).toBe(false);
     expect(cardinalPointPending(8, 'channel')).toBe(false);
     const p = oneBeam([0, 0, 0], [4000, 0, 0], { cardinalPoint: 11 }, { sec: { shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 } } });
