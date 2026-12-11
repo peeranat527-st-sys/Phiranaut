@@ -283,3 +283,64 @@ describe('PR #7 review 4: automatic cap size keeps the sample edge distance for 
     expect(capSizeFor(pileLayout(3, 660), 220).L).toBeCloseTo(2 * 660 / Math.sqrt(3) + 440, 9);
   });
 });
+
+import { asBuiltRangeErrors, GEOM_EPS_MM } from '../core/model/foundations';
+
+describe('re-review N01: touching piles on a rotated cap are not an overlap (shared numerical slack)', () => {
+  const two = (d: number, rotation: number) => {
+    let p = cap4(frame()).project;
+    const f = p.footings[0];
+    p = updateFooting(p, f.id, { rotation });
+    const [a, b] = p.piles.filter(q => q.footingId === f.id);
+    // b at d along the cap's rotated x axis from a, written in global coordinates
+    const bx = a.design.x + d * Math.cos(rotation), by = a.design.y + d * Math.sin(rotation);
+    p = { ...p, piles: p.piles.map(q => (q.id === b.id ? { ...q, design: { x: bx, y: by } } : q)) };
+    return { p, f: p.footings[0], a: p.piles.find(q => q.id === a.id)!, b: p.piles.find(q => q.id === b.id)! };
+  };
+  const deg40 = (40 * Math.PI) / 180;
+  it('the slack is 1e-6 mm (same value in the engine)', () => expect(GEOM_EPS_MM).toBe(1e-6));
+  it('220 mm squares at (0,0) and (220 cos 40°, 220 sin 40°) on a cap rotated 40° touch → no PILE_OVERLAP, quantities shown', () => {
+    const { p, f, a, b } = two(220, deg40);
+    expect(pilesOverlap(f, a, b)).toBe(false);
+    expect(codes(p).filter(c => c.startsWith('error:'))).toEqual([]);
+    expect(projectQuantities(p).status).toBe('provisional');
+    expect(projectQuantities(p).pileVolume).not.toBeNull();
+  });
+  it('a real overlap just inside the edge (1e-3 mm) on the same cap is still found', () => {
+    const { p, f, a, b } = two(220 - 1e-3, deg40);
+    expect(pilesOverlap(f, a, b)).toBe(true);
+    expect(codes(p)).toContain('error:PILE_OVERLAP');
+    expect(projectQuantities(p).status).toBe('blocked');
+  });
+  it('touching at many angles is never an overlap', () => {
+    for (let k = 0; k < 360; k += 5) {
+      const { f, a, b } = two(220, (k * Math.PI) / 180);
+      expect(pilesOverlap(f, a, b), `${k}°`).toBe(false);
+    }
+  });
+});
+
+describe('re-review N02: as-built values out of range block the save', () => {
+  it('line 2 with 1e309 is reported after unit conversion; nothing from the list is saved', () => {
+    const r = parseAsBuiltList('P-001,0.06,0\nP-002,1e309,0', 'offset', v => v * 1000);
+    expect(r.errors).toEqual(['บรรทัด 2: พิกัดเกินช่วงตัวเลข']);
+    // the dialog disables the save while any error is listed — line 1 alone is not saved either
+  });
+  it('a finite input that overflows only after the m → mm conversion is caught', () => {
+    expect(parseAsBuiltList('P-001,1e306,0', 'xy', v => v * 1000).errors).toEqual(['บรรทัด 1: พิกัดเกินช่วงตัวเลข']);
+  });
+  it('an offset that overflows when added to the design position is caught before saving', () => {
+    const p = cap4(frame()).project;
+    const q = p.piles[0];
+    const big = { ...p, piles: p.piles.map(x => (x.id === q.id ? { ...x, design: { x: 1.7e308, y: 0 } } : x)) };
+    const r = parseAsBuiltList(`${q.id},1.7e308,0`, 'offset');
+    expect(r.errors).toEqual([]);
+    expect(asBuiltRangeErrors(big, r.inputs)).toEqual(['บรรทัด 1: พิกัดเกินช่วงตัวเลข']);
+    expect(() => setPilesAsBuilt(big, r.inputs)).toThrow(/เกินช่วง/);
+  });
+  it('normal comma, tab and space lists still convert units', () => {
+    const r = parseAsBuiltList('P-001,0.06,-0.04\nP-002\t0.12\t0\nP-003 -0.01 0.02', 'offset', v => v * 1000);
+    expect(r.errors).toEqual([]);
+    expect(r.inputs.map(i => [i.pileId, i.x, i.y, i.line])).toEqual([['P-001', 60, -40, 1], ['P-002', 120, 0, 2], ['P-003', -10, 20, 3]]);
+  });
+});

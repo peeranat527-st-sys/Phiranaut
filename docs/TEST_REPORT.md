@@ -1,5 +1,8 @@
 # TEST_REPORT
 
+## Package 01.6 — แก้รอบ 2 ตามรายงานตรวจซ้ำ PR #9 (2026-12-11)
+N01, N02 · tsc ✅ · vitest 211/211 · build ✅ · Playwright 13/13 (สองรอบ) · pytest 175/175 · ดู FIX_RESPONSE_PACKAGE_01_6.md
+
 ## Package 01.6 — แก้ตาม Codex review ของ PR #7 (2026-12-11)
 ดู [FIX_RESPONSE_PACKAGE_01_6.md](handoff/FIX_RESPONSE_PACKAGE_01_6.md) · tsc ✅ · vitest 203/203 · build ✅ · Playwright 13/13 (สองรอบ) · pytest 170/170
 

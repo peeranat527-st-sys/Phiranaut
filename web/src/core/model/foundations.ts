@@ -23,6 +23,14 @@ export const PILE_TYPE_LABEL: Record<PileType, string> = { drivenSquare: 'เข
  * SAMPLE practice values (not yet checked against a standard). Validation reports them as
  * warnings only and says they are sample values.
  */
+/**
+ * Numerical slack for foundation geometry, mm (re-review N01). Rotating a cap by e.g. 40° leaves
+ * ~1e-13 mm of round-off, so a limit reached exactly (touching piles, a pile on the edge distance,
+ * a column base on the footing edge) is not reported. Same value in engine/validate.py (GEOM_EPS_MM).
+ * Not an engineering tolerance — it is far below any construction tolerance.
+ */
+export const GEOM_EPS_MM = 1e-6;
+
 export const FOUNDATION_RULES = {
   sample: true,
   source: 'SAMPLE — แนวปฏิบัติทั่วไป ยังไม่ได้ตรวจกับมาตรฐาน (มยผ./วสท.) · ต้องให้ Founder ยืนยันก่อนใช้งานจริง',
@@ -80,12 +88,13 @@ export function pilesOverlap(f: Footing | undefined, a: Pile, b: Pile): boolean 
   const rot0 = f?.rotation ?? 0;
   const loc = (x: number, y: number) => rot(x, y, -rot0);
   const [dx, dy] = loc(pb.x - pa.x, pb.y - pa.y);
-  if (a.type === 'bored' && b.type === 'bored') return Math.hypot(dx, dy) < (a.size + b.size) / 2;
-  if (a.type === 'drivenSquare' && b.type === 'drivenSquare') { const h = (a.size + b.size) / 2; return Math.abs(dx) < h && Math.abs(dy) < h; }
+  const e = GEOM_EPS_MM;
+  if (a.type === 'bored' && b.type === 'bored') return Math.hypot(dx, dy) < (a.size + b.size) / 2 - e;
+  if (a.type === 'drivenSquare' && b.type === 'drivenSquare') { const h = (a.size + b.size) / 2 - e; return Math.abs(dx) < h && Math.abs(dy) < h; }
   // circle against square: distance from the circle centre to the square
   const [sq, ci, sx, sy] = a.type === 'drivenSquare' ? [a, b, dx, dy] : [b, a, -dx, -dy];
   const h = sq.size / 2, ex = Math.max(Math.abs(sx) - h, 0), ey = Math.max(Math.abs(sy) - h, 0);
-  return Math.hypot(ex, ey) < ci.size / 2;
+  return Math.hypot(ex, ey) < ci.size / 2 - e;
 }
 
 /** Is a plan point inside the footing's rectangle (on the edge counts as inside)? Distance to the nearest edge (negative = outside). */
@@ -211,6 +220,8 @@ export interface AsBuiltInput {
   y: number;
   surveyedAt?: string;
   note?: string;
+  /** 1-based line of a pasted list (for messages) */
+  line?: number;
 }
 
 /**
@@ -227,6 +238,7 @@ export function setPilesAsBuilt(p: Project, inputs: readonly AsBuiltInput[]): Pr
     if (![i.x, i.y].every(Number.isFinite)) throw new Error(`${i.pileId}: ค่าพิกัดหรือค่าเยื้องต้องเป็นตัวเลข`);
     const x = i.mode === 'offset' ? q.design.x + i.x : i.x;
     const y = i.mode === 'offset' ? q.design.y + i.y : i.y;
+    if (![x, y].every(Number.isFinite)) throw new Error(`${i.pileId}: พิกัดเกินช่วงตัวเลข`);
     next.set(q.id, { ...q, asBuilt: { x, y, surveyedAt: i.surveyedAt ?? q.asBuilt?.surveyedAt ?? '', note: i.note ?? q.asBuilt?.note ?? '' } });
   }
   return { ...p, piles: p.piles.map(q => next.get(q.id) ?? q) };
@@ -259,9 +271,28 @@ export function parseAsBuiltList(text: string, mode: AsBuiltInput['mode'], toMm:
     if (parts[1] === '' || parts[2] === '') { errors.push(`${L}: พิกัดขาด (ช่องว่างระหว่างตัวคั่น)`); return; }
     if (parts.slice(3).some(s => num.test(s))) { errors.push(`${L}: ตัวคั่นกำกวม — มีตัวเลขเกิน 2 ค่า (ห้ามใช้ , คั่นหลักพัน)`); return; }
     if (!num.test(parts[1]) || !num.test(parts[2])) { errors.push(`${L}: ค่า "${parts[1]}", "${parts[2]}" ไม่ใช่ตัวเลข`); return; }
-    inputs.push({ pileId: parts[0], mode, x: toMm(Number(parts[1])), y: toMm(Number(parts[2])), note: parts.slice(3).filter(Boolean).join(' ') || undefined });
+    const x = toMm(Number(parts[1])), y = toMm(Number(parts[2]));
+    // re-review N02: check the value after unit conversion (1e309 → Infinity, 1e306 m → Infinity mm)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) { errors.push(`${L}: พิกัดเกินช่วงตัวเลข`); return; }
+    inputs.push({ pileId: parts[0], mode, x, y, note: parts.slice(3).filter(Boolean).join(' ') || undefined, line: i + 1 });
   });
   return { inputs, errors };
+}
+
+/**
+ * Errors for parsed inputs that would give a non-finite as-built position in this model
+ * (offset mode adds to the design position) — checked before saving (re-review N02).
+ */
+export function asBuiltRangeErrors(p: Project, inputs: readonly AsBuiltInput[]): string[] {
+  const byId = new Map(p.piles.map(q => [q.id, q]));
+  const out: string[] = [];
+  for (const i of inputs) {
+    const q = byId.get(i.pileId);
+    if (!q) continue;
+    const x = i.mode === 'offset' ? q.design.x + i.x : i.x, y = i.mode === 'offset' ? q.design.y + i.y : i.y;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) out.push(`${i.line ? `บรรทัด ${i.line}` : i.pileId}: พิกัดเกินช่วงตัวเลข`);
+  }
+  return out;
 }
 
 /** Plan position used by the model: as-built when surveyed, otherwise design. */

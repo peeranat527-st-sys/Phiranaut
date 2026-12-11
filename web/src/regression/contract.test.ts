@@ -199,6 +199,17 @@ function validationCases(): { name: string; project: Project }[] {
     const f = p.footings[11]; f.kind = 'spread'; f.size = { B: 1500, L: 1000, H: 400 }; f.center.x += 600; f.rotation = Math.PI / 2;
     p.piles = p.piles.filter(x => x.footingId !== f.id);
   });
+  // PR #8 re-review N01: touching / just overlapping on a cap rotated 40°
+  const rot40 = (d: number) => (p: Project) => {
+    const f = p.footings[9], r = (40 * Math.PI) / 180;
+    const ps = p.piles.filter(x => x.footingId === f.id);
+    const c = f.center;
+    f.rotation = r;
+    for (const [k, q] of ps.entries()) q.design = { x: c.x + [-330, 330, -330, 330][k] * Math.cos(r) - [-330, -330, 330, 330][k] * Math.sin(r), y: c.y + [-330, 330, -330, 330][k] * Math.sin(r) + [-330, -330, 330, 330][k] * Math.cos(r) };
+    ps[1].design = { x: ps[0].design.x + d * Math.cos(r), y: ps[0].design.y + d * Math.sin(r) };
+  };
+  add('square piles touching on a cap rotated 40°', rot40(220));
+  add('square piles overlapping 1e-3 mm on a cap rotated 40°', rot40(220 - 1e-3));
   // 01.5 review M02
   add('cardinal 11 on channel is pending', p => {
     p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id });

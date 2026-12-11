@@ -4,7 +4,7 @@ import { computeSectionProps } from '../library/sections';
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
 import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
-import { FOUNDATION_RULES, footingEccentricity, footingEdgeDistance, pileDeviation, pilePlan, pilesOverlap, toFootingLocal } from '../model/foundations';
+import { FOUNDATION_RULES, footingEccentricity, footingEdgeDistance, GEOM_EPS_MM, pileDeviation, pilePlan, pilesOverlap, toFootingLocal } from '../model/foundations';
 import type { Pile, Project } from '../model/schema';
 
 export type Severity = 'error' | 'warning' | 'info';
@@ -215,7 +215,7 @@ function validateFoundations(p: Project, push: (s: Severity, code: string, msg: 
   const byFooting = new Map<string, Pile[]>();
   for (const q of p.piles) if (q.footingId) (byFooting.get(q.footingId) ?? byFooting.set(q.footingId, []).get(q.footingId)!).push(q);
   const sampleNote = ' (เกณฑ์ตัวอย่าง ยังไม่ได้ตรวจกับมาตรฐาน)';
-  const EPS = 1e-6; // mm: a pile exactly at the limit (e.g. after rotating a cap) is not reported
+  const EPS = GEOM_EPS_MM; // a pile exactly at the limit (e.g. after rotating a cap) is not reported
   for (const f of p.footings) {
     const ref = [{ kind: 'footing' as const, id: f.id }];
     if (!mats.has(f.materialId)) push('error', 'INVALID_MATERIAL_REF', `ฐานราก ${f.id}: ไม่พบวัสดุ ${f.materialId}`, ref);

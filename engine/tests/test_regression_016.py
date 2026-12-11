@@ -91,3 +91,38 @@ def test_rotated_spread_footing_column_outside(raw):
     assert "FOOTING_COLUMN_OUTSIDE" not in _codes(doc)
     f["rotation"] = math.pi / 2
     assert "FOOTING_COLUMN_OUTSIDE" in _codes(doc)
+
+
+def _rot40_pair(raw, d):
+    """Two 220 mm squares d apart along the x axis of a cap rotated 40° (re-review N01)."""
+    from civilverse_engine.validate import GEOM_EPS_MM  # noqa: F401  (shared slack, same as TS)
+    doc = copy.deepcopy(raw)
+    f = doc["footings"][1]
+    r = math.radians(40)
+    f["rotation"] = r
+    ps = [q for q in doc["piles"] if q["footingId"] == f["id"]]
+    cx, cy = f["center"]["x"], f["center"]["y"]
+    for q, (lx, ly) in zip(ps, [(-330, -330), (330, -330), (-330, 330), (330, 330)]):
+        q["design"] = {"x": cx + lx * math.cos(r) - ly * math.sin(r), "y": cy + lx * math.sin(r) + ly * math.cos(r)}
+    a, b = ps[0], ps[1]
+    b["design"] = {"x": a["design"]["x"] + d * math.cos(r), "y": a["design"]["y"] + d * math.sin(r)}
+    return doc
+
+
+def test_geom_eps_matches_ts():
+    from civilverse_engine.validate import GEOM_EPS_MM
+    assert GEOM_EPS_MM == 1e-6
+
+
+def test_touching_squares_on_cap_rotated_40_deg(raw):
+    doc = _rot40_pair(raw, 220.0)
+    issues = validate(ProjectFile.model_validate(doc))
+    assert "PILE_OVERLAP" not in {i.code for i in issues}
+    assert not [i for i in issues if i.severity == "error"]
+    assert summary(ProjectFile.model_validate(doc))["quantityStatus"] == "provisional"
+
+
+def test_real_overlap_near_edge_on_cap_rotated_40_deg(raw):
+    doc = _rot40_pair(raw, 220.0 - 1e-3)
+    assert "PILE_OVERLAP" in _codes(doc)
+    assert summary(ProjectFile.model_validate(doc))["quantityStatus"] == "blocked"
