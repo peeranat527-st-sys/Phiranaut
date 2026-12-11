@@ -14,7 +14,12 @@
 
 export type Vec3 = readonly [number, number, number];
 
-/** mm per render unit */
+/**
+ * mm per render (scene) unit. This is a DRAWING scale for the 3D scene, not a unit conversion of
+ * model data: AGENTS.md rule 7 (all unit factors in units.ts/units.py) covers data that is entered,
+ * displayed, saved or used in quantities; nothing scaled by RENDER_SCALE is stored or shown as a
+ * number. Use it only inside the render layer (render/*), never for model data (ADR-003, re-review m06).
+ */
 export const RENDER_SCALE = 1000;
 
 export function engToRender(p: Vec3): [number, number, number] {

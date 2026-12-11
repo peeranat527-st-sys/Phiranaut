@@ -135,3 +135,12 @@ def test_m01_safe_integer_bound(raw):
         ProjectFile.model_validate(doc)
     doc["meta"]["projectVersion"] = 2**53 - 1
     ProjectFile.model_validate(doc)
+
+
+# ---------------------------------------------------------------- re-review (PR #5)
+def test_rr_c01_physical_end_coordinates_overflow(raw):
+    """z = 1e308 and level offsets 1e308 at both ends: length 4000 mm is finite, the ends are not."""
+    p = _one_beam(raw, (90000, 0, 1e308), (94000, 0, 1e308), levelOffsets={"start": 1e308, "end": 1e308})
+    assert "NON_FINITE_GEOMETRY" in _errors(p)
+    s = summary(p)
+    assert s["quantityStatus"] == "blocked" and s["grossVolume_m3"] is None

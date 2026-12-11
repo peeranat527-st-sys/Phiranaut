@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.5-r2] — 2026-12-11 — แก้ตาม Re-review (Codex, PR #5)
+- **C01** พิกัดปลายของชิ้นส่วนจริงต้องเป็นตัวเลข (`physicalEndsFinite`) ใน validation, integrity, ปริมาณและภาพ ทั้ง TS/Python
+- **C02** Merge Preview เทียบการจัดวางจริง (centroid line + ทิศหน้าตัด) แทนการเทียบเลข cardinal/|dot|
+- **M03** เลือกชั้นอ้างอิงได้ในหน้าต่าง Copy to Stories
+- **M04** เส้นทางรองรับต้องไม่ย้อนผ่านคานที่กำลังจำแนก
+- **m02** ภาพใช้เวกเตอร์ผลต่างพิกัดเดียวกับปริมาณ (`physicalVector`)
+- **m06** DATA_SCHEMA และ `transform.ts` ระบุขอบเขตกติกาหน่วยกับ `RENDER_SCALE`
+
 ## [0.1.5-r1] — 2026-12-11 — แก้ตาม Independent Review (Codex)
 ดูรายละเอียดทุกข้อใน `docs/handoff/FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md`
 - **C01** validation, integrity, reconcile และปริมาณใช้ physical line เดียวกัน (`physicalLength`) · error ใหม่ `ZERO_LENGTH_PHYSICAL`

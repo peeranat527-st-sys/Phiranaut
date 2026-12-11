@@ -19,18 +19,48 @@ import type { Member } from './schema';
  * Returns NaN/Infinity when out of numeric range — callers report NON_FINITE_GEOMETRY.
  */
 export function physicalLength(m: Member, a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): number {
-  const dz = (b.z - a.z) + (m.type === 'beam' ? m.levelOffsets.end - m.levelOffsets.start : 0);
-  return Math.hypot(b.x - a.x, b.y - a.y, dz);
+  const d = physicalVector(m, a, b);
+  return Math.hypot(d[0], d[1], d[2]);
+}
+
+type P3 = { x: number; y: number; z: number };
+/**
+ * Vector from the physical start to the physical end, mm, built from coordinate DIFFERENCES so it is
+ * exact even far from the origin: [xb − xa, yb − ya, (zb − za) + (end − start)]. Used for the length,
+ * the local axes and the drawing alike (re-review m02).
+ */
+export function physicalVector(m: Member, a: P3, b: P3): Vec3 {
+  return [b.x - a.x, b.y - a.y, (b.z - a.z) + (m.type === 'beam' ? m.levelOffsets.end - m.levelOffsets.start : 0)];
+}
+
+/**
+ * Are the physical end coordinates themselves numbers? (re-review C01) The length can be finite
+ * while z + levelOffset overflows at both ends (e.g. z = 1e308 and offset 1e308): such a member
+ * cannot be placed, so validation, integrity, the drawing and the quantities all reject it.
+ * Same rule as `_physical_ends_finite` in engine/validate.py.
+ */
+export function physicalEndsFinite(m: Member, a: P3, b: P3): boolean {
+  const ls = m.type === 'beam' ? m.levelOffsets.start : 0, le = m.type === 'beam' ? m.levelOffsets.end : 0;
+  return [a.x, a.y, b.x, b.y, a.z + ls, b.z + le].every(Number.isFinite);
 }
 
 export interface PhysicalLine {
   /** physical end points (mm) after level offsets and cardinal shift */
   start: Vec3;
   end: Vec3;
+  /** exact start → end vector and its length (from coordinate differences) */
+  dir: Vec3;
+  length: number;
   /** local axes of the physical member */
   axes: LocalAxes;
   /** centroid shift applied by the cardinal point, in local (y, z), mm */
   shift: [number, number];
+  /**
+   * Offset of the physical centroid line from the node line at each end, global mm:
+   * level offset (global Z) + cardinal shift. Independent of where the model sits, so it can be
+   * compared exactly far from the origin (PR #6 review: placement tolerance).
+   */
+  endOffsets: [Vec3, Vec3];
 }
 
 /**
@@ -63,13 +93,14 @@ export function cardinalPointPending(cardinalPoint: number, shape: string | unde
  * collapse) — callers treat that as invalid geometry.
  */
 export function physicalLine(m: Member, a: Vec3, b: Vec3, width: number, depth: number): PhysicalLine | null {
-  let s: Vec3 = a, e: Vec3 = b;
-  if (m.type === 'beam') {
-    s = [a[0], a[1], a[2] + m.levelOffsets.start];
-    e = [b[0], b[1], b[2] + m.levelOffsets.end];
-  }
-  if (!(Math.hypot(e[0] - s[0], e[1] - s[1], e[2] - s[2]) > 0) || ![...s, ...e].every(Number.isFinite)) return null;
-  const axes = memberLocalAxes(s, e, m.rotation);
+  const A = { x: a[0], y: a[1], z: a[2] }, B = { x: b[0], y: b[1], z: b[2] };
+  const dir = physicalVector(m, A, B);
+  const length = Math.hypot(dir[0], dir[1], dir[2]);
+  if (!(length > 0) || !Number.isFinite(length) || !physicalEndsFinite(m, A, B)) return null;
+  const s: Vec3 = [a[0], a[1], a[2] + (m.type === 'beam' ? m.levelOffsets.start : 0)];
+  const e: Vec3 = [s[0] + dir[0], s[1] + dir[1], s[2] + dir[2]];
+  // axes from the exact difference vector, not from rounded end coordinates (re-review m02)
+  const axes = memberLocalAxes([0, 0, 0], dir, m.rotation);
   const shift: [number, number] = m.type === 'beam' ? cardinalShift(m.cardinalPoint, width, depth) : [0, 0];
   const d: Vec3 = [
     axes.y[0] * shift[0] + axes.z[0] * shift[1],
@@ -79,7 +110,13 @@ export function physicalLine(m: Member, a: Vec3, b: Vec3, width: number, depth: 
   return {
     start: [s[0] + d[0], s[1] + d[1], s[2] + d[2]],
     end: [e[0] + d[0], e[1] + d[1], e[2] + d[2]],
+    dir,
+    length,
     axes,
     shift,
+    endOffsets: [
+      [d[0], d[1], d[2] + (m.type === 'beam' ? m.levelOffsets.start : 0)],
+      [d[0], d[1], d[2] + (m.type === 'beam' ? m.levelOffsets.end : 0)],
+    ],
   };
 }

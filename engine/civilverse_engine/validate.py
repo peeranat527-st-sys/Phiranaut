@@ -299,8 +299,8 @@ def validate(p: ProjectFile) -> list[Issue]:
             push("error", "NON_FINITE_GEOMETRY", f"{m.id}: length or local axes out of numeric range", ref)
         elif L <= tol:
             push("error", "ZERO_LENGTH_MEMBER", f"{m.id}: zero length", ref)
-        elif not math.isfinite(Lp):
-            push("error", "NON_FINITE_GEOMETRY", f"{m.id}: physical length (after level offsets) out of numeric range", ref)
+        elif not math.isfinite(Lp) or not _physical_ends_finite(m, a, b):
+            push("error", "NON_FINITE_GEOMETRY", f"{m.id}: physical length or end coordinates (after level offsets) out of numeric range", ref)
         elif Lp <= tol:
             push("error", "ZERO_LENGTH_PHYSICAL", f"{m.id}: level offsets collapse the physical member", ref)
         elif off_ok and m.offsets.start + m.offsets.end >= Lp:
@@ -382,6 +382,15 @@ def _physical_length(m, a, b) -> float:
         return math.inf
 
 
+def _physical_ends_finite(m, a, b) -> bool:
+    """re-review C01: z + level offset of both physical ends must be numbers (physicalEndsFinite in TS)."""
+    ls, le = (m.levelOffsets.start, m.levelOffsets.end) if m.type == "beam" else (0.0, 0.0)
+    try:
+        return all(math.isfinite(v) for v in (a.x, a.y, b.x, b.y, a.z + ls, b.z + le))
+    except OverflowError:
+        return False
+
+
 def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
     """Counts + model quantity. Never raises.
 
@@ -405,7 +414,7 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
             continue
         L = _physical_length(m, a, b) - m.offsets.start - m.offsets.end
         v = area * L if math.isfinite(L) else math.inf
-        if not (math.isfinite(v) and L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0):
+        if not (math.isfinite(v) and L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0 and _physical_ends_finite(m, a, b)):
             skipped += 1
             continue
         vol += v

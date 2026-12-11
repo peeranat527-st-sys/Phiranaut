@@ -37,12 +37,13 @@ export function memberRenderSpec(m: Member, a: ModelNode | undefined, b: ModelNo
   if (!Number.isFinite(m.rotation)) return { kind: 'invalid', reason: 'มุมหมุนไม่ถูกต้อง', start, end, L };
   const pl = physicalLine(m, start, end, width, depth);
   if (!pl) return { kind: 'invalid', reason: 'level offset ไม่ถูกต้อง', start, end, L };
-  const ps = pl.start, pe = pl.end;
-  const Lp = Math.hypot(pe[0] - ps[0], pe[1] - ps[1], pe[2] - ps[2]);
+  // re-review m02: length, axes and mid-point from the exact difference vector (pl.dir), the same
+  // numbers the quantities use, never from end coordinates that were rounded far from the origin
+  const ps = pl.start, dv = pl.dir, Lp = pl.length;
   const phys = Lp - o1 - o2;
   if (!(phys > 0)) return { kind: 'invalid', reason: 'end offset ไม่ถูกต้อง', start, end, L };
   const t = (o1 + phys / 2) / Lp;
-  const mid: Vec3 = [ps[0] + (pe[0] - ps[0]) * t, ps[1] + (pe[1] - ps[1]) * t, ps[2] + (pe[2] - ps[2]) * t];
+  const mid: Vec3 = [ps[0] + dv[0] * t, ps[1] + dv[1] * t, ps[2] + dv[2] * t];
   return {
     kind: r.status === 'ok' ? 'solid' : 'outline',
     start, end, L, phys, mid, width, depth,

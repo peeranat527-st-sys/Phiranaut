@@ -213,3 +213,14 @@ test('schema v4 beam fields in Properties; no React unmount error from 3D labels
   expect(errors.filter(e => /synchronously unmount/.test(e))).toEqual([]);
   expect(await page.locator('.grid-bubble, .member-label, .story-tag').count()).toBe(0);
 });
+
+test('Copy to Stories: the reference story can be chosen (re-review M03)', async ({ page }) => {
+  await page.evaluate(() => (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState().select([{ kind: 'member', id: 'B-020' }]));
+  await page.evaluate(() => (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState().openDialog('copyStories'));
+  const sel = page.getByTestId('copy-ref-story');
+  await expect(sel).toBeVisible();
+  await expect(sel.locator('option').first()).toContainText('อัตโนมัติ');
+  const stories = (await state(page, 's.project.stories.slice().sort((a, b) => a.elevation - b.elevation).map(x => x.id)')) as string[];
+  await sel.selectOption(stories[0]);
+  await expect(sel).toHaveValue(stories[0]);
+});

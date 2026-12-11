@@ -153,6 +153,8 @@ function validationCases(): { name: string; project: Project }[] {
   add('physical line longer than analytical', p => lone(p, [90000, 0, 0], [94000, 0, 0], { levelOffsets: { start: 0, end: 3000 }, offsets: { start: 4500, end: 0 } }));
   add('level offsets collapse physical line', p => lone(p, [90000, 0, 0], [90000, 0, 3000], { levelOffsets: { start: 0, end: -3000 } }));
   add('physical length out of range', p => lone(p, [90000, 0, 0], [94000, 0, 0], { levelOffsets: { start: -1.7e308, end: 1.7e308 } }));
+  // re-review C01: finite length, physical end coordinates overflow
+  add('physical end coordinates out of range', p => lone(p, [90000, 0, 1e308], [94000, 0, 1e308], { levelOffsets: { start: 1e308, end: 1e308 } }));
   // 01.5 review M02
   add('cardinal 11 on channel is pending', p => {
     p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id });

@@ -1,5 +1,17 @@
 # TEST_REPORT
 
+## Package 01.5 — แก้ตาม Re-review (2026-12-11)
+
+ตอบ PR #5 ดู [FIX_RESPONSE_RE_REVIEW_01_TO_01_5.md](handoff/FIX_RESPONSE_RE_REVIEW_01_TO_01_5.md) · Linux container, Node 22, Python 3.13
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 182 / 182 (เพิ่ม 8: C01 พิกัดล้น, C02 rotation 0/π และคู่ที่วางเท่ากัน, M03, M04, m02) |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน |
+| `cd web; npx playwright test` | ✅ 12 / 12 สองรอบติดกัน |
+| `cd engine; python -m pytest -q` | ✅ 136 / 136 (เพิ่ม 1 + contract case ใหม่) |
+
 ## Package 01.5 — แก้ตาม Independent Review (2026-12-11)
 
 ตอบรายงาน Codex (2 Critical, 6 Major, 6 Minor) ดู [FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md](handoff/FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md)

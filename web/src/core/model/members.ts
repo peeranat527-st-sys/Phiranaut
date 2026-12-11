@@ -2,7 +2,7 @@
 import { memberLocalAxes, VERTICAL_COS, type LocalAxes, type Vec3 } from '../coords/transform';
 import { computeSectionProps } from '../library/sections';
 import { assertMemberIntegrity, reconcileMembers } from './integrity';
-import { physicalLength } from './physical';
+import { physicalEndsFinite, physicalLength } from './physical';
 import { ensureNode, ensureNodeAtGrid, gridRefAt, nodeHasData } from './nodes';
 import { idAllocator, indexById, nextIds, NodeIndex } from './project';
 import { sortedStories, storyAt } from './story';
@@ -68,7 +68,7 @@ export function memberQuantityStatus(p: Project, m: Member, nodes = indexById(p.
   if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0)) return 'invalid';
   const L = memberLength(p, m, nodes), Lp = memberPhysicalLength(p, m, nodes);
   const tol = p.settings.mergeTolerance;
-  if (!(L > tol) || !(Lp > tol) || !(Lp - start - end > 0)) return 'invalid';
+  if (!(L > tol) || !(Lp > tol) || !Number.isFinite(Lp) || !physicalEndsFinite(m, a, b) || !(Lp - start - end > 0)) return 'invalid';
   const r = computeSectionProps(s);
   return r.status === 'ok' ? 'ok' : r.status === 'pending' ? 'pending' : 'invalid';
 }

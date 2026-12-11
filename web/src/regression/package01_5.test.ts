@@ -16,7 +16,7 @@ import { BEAM_V4_DEFAULTS, createBeamByCoords, memberClearLength, memberPhysical
 import { beamUsage, derivedBeamUsage, memberSchedule } from '../core/model/modeling';
 import { cardinalShift, physicalLine } from '../core/model/physical';
 import { createProject } from '../core/model/project';
-import type { Beam, Project } from '../core/model/schema';
+import type { Beam, Member, Project } from '../core/model/schema';
 import { SCHEMA_VERSION } from '../core/model/schema';
 import { parseProjectWithReport, serializeProject } from '../core/model/serialize';
 import { setStories } from '../core/model/story';
@@ -425,5 +425,121 @@ describe('review M06 / m01: unknown fields and integer bounds', () => {
     const doc = JSON.parse(serializeProject(buildDemoProject()));
     doc.meta.projectVersion = 9007199254740992;
     expect(() => parseProjectWithReport(JSON.stringify(doc))).toThrow();
+  });
+});
+
+// ---------------------------------------------------------------- Re-review (Codex, PR #5) fixes
+describe('re-review C01: physical end coordinates out of range', () => {
+  it('z = 1e308 with level offsets 1e308 at both ends: length is finite but the member cannot be placed', () => {
+    const p = oneBeam([0, 0, 1e308], [4000, 0, 1e308], { levelOffsets: { start: 1e308, end: 1e308 } });
+    expect(memberPhysicalLength(p, p.members[0])).toBe(4000); // the difference formula still works
+    expect(codes(p)).toContain('NON_FINITE_GEOMETRY');
+    expect(() => assertMemberIntegrity(p)).toThrow(/เกินช่วงตัวเลข/);
+    expect(memberQuantityStatus(p, p.members[0])).toBe('invalid');
+    expect(Number.isNaN(memberVolume(p, p.members[0]))).toBe(true);
+    expect(projectQuantities(p).status).toBe('blocked');
+    const n = new Map(p.nodes.map(q => [q.id, q]));
+    expect(memberRenderSpec(p.members[0], n.get('N-1'), n.get('N-2'), p.sections[0]).kind).toBe('invalid');
+  });
+  it('the fixed short / long cases are unchanged', () => {
+    expect(codes(oneBeam([0, 0, 0], [0, 0, 3000], { levelOffsets: { start: 0, end: -2500 }, offsets: { start: 1000, end: 0 } }))).toContain('INVALID_OFFSET');
+    const long = oneBeam([0, 0, 0], [4000, 0, 0], { levelOffsets: { start: 0, end: 3000 }, offsets: { start: 4500, end: 0 } });
+    expect(codes(long)).toEqual([]);
+    expect(memberVolume(long, long.members[0]) / 1e9).toBeCloseTo(0.0625, 9);
+  });
+});
+
+describe('re-review m02: the renderer uses the same difference vector as the quantities', () => {
+  it('far from the origin a 1 mm level difference is kept (z = 1e16)', () => {
+    const p = oneBeam([0, 0, 1e16], [4000, 0, 1e16], { levelOffsets: { start: 0, end: 1 } });
+    const n = new Map(p.nodes.map(q => [q.id, q]));
+    const spec = memberRenderSpec(p.members[0], n.get('N-1'), n.get('N-2'), p.sections[0]) as Any;
+    expect(spec.kind).toBe('solid');
+    expect(spec.phys).toBe(memberClearLength(p, p.members[0]));
+    expect(spec.axes.x[2]).toBeCloseTo(1 / Math.hypot(4000, 1), 12); // not horizontal
+  });
+});
+
+describe('re-review C02: placement on opposite sides of the node line is a conflict', () => {
+  function pair(r2: number, cp2: number, reversed = false): Project {
+    const p = oneBeam([0, 0, 0], [4000, 0, 0], { cardinalPoint: 8, rotation: 0 });
+    const n3 = { ...p.nodes[0], id: 'N-3', y: 0.5 };
+    const b = { ...p.members[0], id: 'B-2', startNode: reversed ? 'N-2' : 'N-3', endNode: reversed ? 'N-3' : 'N-2', rotation: r2, cardinalPoint: cp2 } as Beam;
+    return { ...p, settings: { ...p.settings, mergeTolerance: 1 }, nodes: [...p.nodes, n3], members: [...p.members, b] };
+  }
+  it('cardinal 8 with rotation 0 and π: centroids at z = −250 and +250 → conflict, merge needs a choice', () => {
+    const p = pair(Math.PI, 8);
+    const n = new Map(p.nodes.map(q => [q.id, q]));
+    const z = (m: Member) => (memberRenderSpec(m, n.get(m.startNode), n.get(m.endNode), p.sections[0]) as Any).mid[2];
+    expect(z(p.members[0])).toBeCloseTo(-250, 6);
+    expect(z(p.members[1])).toBeCloseTo(250, 6);
+    const pv = previewMerge(p);
+    expect(pv.memberConflicts).toHaveLength(1);
+    expect(pv.memberConflicts[0].differences).toContain('placement');
+    expect(() => mergeDuplicateNodes(p)).toThrow();
+  });
+  it('same physical placement is not a conflict: identical twin, reversed twin, and cardinal 2 at rotation π', () => {
+    expect(previewMerge(pair(0, 8)).memberConflicts).toEqual([]);
+    // reversed member, rotation 0: local z still up, so cardinal 8 (top centre) is the same place
+    expect(previewMerge(pair(0, 8, true)).memberConflicts).toEqual([]);
+    // rotation π flips local z: bottom centre (2) then means the top of the section is on the line
+    expect(previewMerge(pair(Math.PI, 2)).memberConflicts).toEqual([]);
+  });
+  it('reversed twin offset to one side mirrors correctly (cardinal 4 ↔ 6)', () => {
+    const p = oneBeam([0, 0, 0], [4000, 0, 0], { cardinalPoint: 4 });
+    const q = pair(0, 6, true);
+    const same = { ...q, members: [{ ...q.members[0], cardinalPoint: 4 } as Beam, q.members[1]] };
+    expect(previewMerge(same).memberConflicts).toEqual([]);
+    const diff = { ...q, members: [{ ...q.members[0], cardinalPoint: 4 } as Beam, { ...q.members[1], cardinalPoint: 4 } as Beam] };
+    expect(previewMerge(diff).memberConflicts[0].differences).toContain('placement');
+    expect(p.members).toHaveLength(1);
+  });
+});
+
+describe('re-review M04: a support path may not run back through the beam itself', () => {
+  it('A–B–C with a Uz restraint only at A: AB is a cantilever, BC is unsupported', () => {
+    let p = createProject({ name: 'm04' });
+    p = { ...p, materials: sampleMaterials() };
+    p = addSection(p, { id: 'SEC-B', name: 'B', shape: 'rect', dims: { b: 250, h: 500 }, materialId: 'MAT-C24' });
+    const n = (id: string, x: number, y: number, restraintId: string | null = null) => ({ id, x, y, z: 3000, storyId: null, grid: { x: null, y: null }, restraintId, metadata: {} });
+    const beam = (id: string, a: string, b: string) => ({ id, type: 'beam', startNode: a, endNode: b, sectionId: 'SEC-B', materialId: 'MAT-C24', rotation: 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {}, storyId: null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 8 });
+    const q = { ...p, nodes: [n('A', 0, 0, 'BC-1'), n('B', 4000, 0), n('C', 4000, 3000)], members: [beam('AB', 'A', 'B'), beam('BC', 'B', 'C')], future: { ...p.future, boundaryConditions: [{ id: 'BC-1', name: 'pin', dof: [true, true, true, false, false, false] }] } } as Project;
+    const u = Object.fromEntries(beams(q).map(b => [b.id, derivedBeamUsage(q, b)]));
+    expect(u.AB).toBe('cantilever'); // was 'secondary': BC is only grounded through AB itself
+    expect(u.BC).toBe('cantilever'); // carried by AB at B, free at C
+  });
+});
+
+describe('re-review M03: reference story chosen by the user', () => {
+  it('copyToStories uses the named reference story', () => {
+    let p = createProject({ name: 'm03' });
+    p = { ...p, materials: sampleMaterials() };
+    p = setStories(p, [{ name: 'Base', elevation: 0 }, { name: 'L1', elevation: 3000 }, { name: 'L2', elevation: 6000 }]);
+    p = addSection(p, { id: 'SEC-B', name: 'B', shape: 'rect', dims: { b: 250, h: 500 }, materialId: 'MAT-C24' });
+    const r0 = createBeamByCoords(p, [0, 0, -500], [4000, 0, 500], { sectionId: 'SEC-B', materialId: 'MAT-C24' });
+    const sid = (nm: string) => r0.project.stories.find(s => s.name === nm)!.id;
+    // reference L1 (3000) → target L2 (6000): +3000
+    const r = copyToStories(r0.project, [r0.id], [sid('L2')], sid('L1'));
+    const c = r.project.members.find(m => m.id === r.ids[0])!;
+    const zs = [c.startNode, c.endNode].map(id => r.project.nodes.find(x => x.id === id)!.z).sort((a, b) => a - b);
+    expect(zs).toEqual([2500, 3500]);
+    expect(r.report.fromStoryId).toBe(sid('L1'));
+  });
+});
+
+describe('PR #6 review: placement comparison does not depend on distance from the origin', () => {
+  it('cardinal 8 vs 2 at z = 1e12 (centroids 500 mm apart) is a conflict, same as at z = 0', () => {
+    for (const z0 of [0, 1e12]) {
+      const p = oneBeam([0, 0, z0], [4000, 0, z0], { cardinalPoint: 8 });
+      const n3 = { ...p.nodes[0], id: 'N-3', y: 0.5 };
+      const b2 = { ...p.members[0], id: 'B-2', startNode: 'N-3', cardinalPoint: 2 } as Beam;
+      const q = { ...p, settings: { ...p.settings, mergeTolerance: 1 }, nodes: [...p.nodes, n3], members: [...p.members, b2] };
+      const c = previewMerge(q).memberConflicts;
+      expect(c, `z0=${z0}`).toHaveLength(1);
+      expect(c[0].differences).toEqual(expect.arrayContaining(['placement', 'cardinalPoint']));
+      // identical twin far from the origin still merges
+      const same = { ...q, members: [q.members[0], { ...b2, cardinalPoint: 8 } as Beam] };
+      expect(previewMerge(same).memberConflicts, `twin z0=${z0}`).toEqual([]);
+    }
   });
 });
