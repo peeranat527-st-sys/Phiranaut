@@ -12,7 +12,7 @@ import { validateProject, type ValidationIssue } from '../core/validation/valida
 import { pushHistory, redo, undo, type HistoryState } from './history';
 
 export type Tool = 'select' | 'node' | 'column' | 'beam';
-export type SelKind = 'node' | 'member' | 'grid' | 'story' | 'material' | 'section' | 'project' | 'footing' | 'pile';
+export type SelKind = 'node' | 'member' | 'grid' | 'story' | 'material' | 'section' | 'project' | 'footing' | 'pile' | 'slab';
 export interface SelRef { kind: SelKind; id: string }
 export type LogLevel = 'info' | 'success' | 'warning' | 'error';
 export interface LogEntry { t: number; level: LogLevel; text: string }
@@ -81,7 +81,8 @@ export interface AppState {
 type ContentKey = unknown[];
 function contentKey(p: Project): ContentKey {
   const { modifiedAt: _m, projectVersion: _v, ...meta } = p.meta;
-  return [p.settings, p.grids, p.stories, p.nodes, p.materials, p.sections, p.members, p.future, JSON.stringify(meta)];
+  // PR #10 review: footings and piles (01.6) and slabs (01.7) are content too
+  return [p.settings, p.grids, p.stories, p.nodes, p.materials, p.sections, p.members, p.footings, p.piles, p.slabs, p.future, JSON.stringify(meta)];
 }
 const sameContent = (a: ContentKey | null, b: ContentKey) => !!a && a.length === b.length && a.every((v, i) => v === b[i]);
 
@@ -90,7 +91,7 @@ function consistent(s: AppState, p: Project): Partial<AppState> {
   const alive = new Set([
     ...p.nodes.map(n => 'node:' + n.id), ...p.members.map(m => 'member:' + m.id), ...p.materials.map(m => 'material:' + m.id),
     ...p.sections.map(q => 'section:' + q.id), ...p.stories.map(q => 'story:' + q.id), ...[...p.grids.x, ...p.grids.y].map(g => 'grid:' + g.id), 'project:meta',
-    ...p.footings.map(f => 'footing:' + f.id), ...p.piles.map(q => 'pile:' + q.id),
+    ...p.footings.map(f => 'footing:' + f.id), ...p.piles.map(q => 'pile:' + q.id), ...p.slabs.map(s => 'slab:' + s.id),
   ]);
   const ok = (r: SelRef | null) => !!r && alive.has(`${r.kind}:${r.id}`);
   const active = p.view.activeStoryId;

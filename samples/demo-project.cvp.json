@@ -1,6 +1,6 @@
 {
   "schema": "civilverse.project",
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "meta": {
     "projectId": "demo-0000-0000-0000-000000000001",
     "name": "Demo RC Frame (3 storeys)",
@@ -3552,6 +3552,622 @@
       "metadata": {}
     }
   ],
+  "slabs": [
+    {
+      "id": "SL-001",
+      "kind": "onGround",
+      "name": "Slab on ground",
+      "storyId": "ST-01",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 10000
+        },
+        {
+          "x": 0,
+          "y": 10000
+        }
+      ],
+      "thickness": 100,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-002",
+      "kind": "castInPlace",
+      "name": "A-B/1-2",
+      "storyId": "ST-02",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4000,
+          "y": 0
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 0,
+          "y": 5000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [
+        {
+          "id": "OP-001",
+          "kind": "stair",
+          "name": "บันได (DEMO)",
+          "boundary": [
+            {
+              "x": 1400,
+              "y": 1300
+            },
+            {
+              "x": 2600,
+              "y": 1300
+            },
+            {
+              "x": 2600,
+              "y": 3700
+            },
+            {
+              "x": 1400,
+              "y": 3700
+            }
+          ],
+          "metadata": {}
+        }
+      ],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-003",
+      "kind": "castInPlace",
+      "name": "B-C/1-2",
+      "storyId": "ST-02",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 4000,
+          "y": 0
+        },
+        {
+          "x": 8000,
+          "y": 0
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-004",
+      "kind": "castInPlace",
+      "name": "C-D/1-2",
+      "storyId": "ST-02",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 8000,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-005",
+      "kind": "castInPlace",
+      "name": "A-B/2-3",
+      "storyId": "ST-02",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 0,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 10000
+        },
+        {
+          "x": 0,
+          "y": 10000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-006",
+      "kind": "castInPlace",
+      "name": "B-C/2-3",
+      "storyId": "ST-02",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 10000
+        },
+        {
+          "x": 4000,
+          "y": 10000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-007",
+      "kind": "castInPlace",
+      "name": "C-D/2-3",
+      "storyId": "ST-02",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 12000,
+          "y": 5000
+        },
+        {
+          "x": 12000,
+          "y": 10000
+        },
+        {
+          "x": 8000,
+          "y": 10000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-008",
+      "kind": "castInPlace",
+      "name": "A-B/1-2",
+      "storyId": "ST-03",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4000,
+          "y": 0
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 0,
+          "y": 5000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-009",
+      "kind": "castInPlace",
+      "name": "B-C/1-2",
+      "storyId": "ST-03",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 4000,
+          "y": 0
+        },
+        {
+          "x": 8000,
+          "y": 0
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-010",
+      "kind": "castInPlace",
+      "name": "C-D/1-2",
+      "storyId": "ST-03",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 8000,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-011",
+      "kind": "castInPlace",
+      "name": "A-B/2-3",
+      "storyId": "ST-03",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 0,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 10000
+        },
+        {
+          "x": 0,
+          "y": 10000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-012",
+      "kind": "castInPlace",
+      "name": "B-C/2-3",
+      "storyId": "ST-03",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 10000
+        },
+        {
+          "x": 4000,
+          "y": 10000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-013",
+      "kind": "castInPlace",
+      "name": "C-D/2-3",
+      "storyId": "ST-03",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 12000,
+          "y": 5000
+        },
+        {
+          "x": 12000,
+          "y": 10000
+        },
+        {
+          "x": 8000,
+          "y": 10000
+        }
+      ],
+      "thickness": 120,
+      "topping": 0,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-014",
+      "kind": "precast",
+      "name": "A-B/1-2",
+      "storyId": "ST-04",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4000,
+          "y": 0
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 0,
+          "y": 5000
+        }
+      ],
+      "thickness": 50,
+      "topping": 50,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-015",
+      "kind": "precast",
+      "name": "B-C/1-2",
+      "storyId": "ST-04",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 4000,
+          "y": 0
+        },
+        {
+          "x": 8000,
+          "y": 0
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        }
+      ],
+      "thickness": 50,
+      "topping": 50,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-016",
+      "kind": "precast",
+      "name": "C-D/1-2",
+      "storyId": "ST-04",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 8000,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 0
+        },
+        {
+          "x": 12000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        }
+      ],
+      "thickness": 50,
+      "topping": 50,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-017",
+      "kind": "precast",
+      "name": "A-B/2-3",
+      "storyId": "ST-04",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 0,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 4000,
+          "y": 10000
+        },
+        {
+          "x": 0,
+          "y": 10000
+        }
+      ],
+      "thickness": 50,
+      "topping": 50,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-018",
+      "kind": "precast",
+      "name": "B-C/2-3",
+      "storyId": "ST-04",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 4000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 8000,
+          "y": 10000
+        },
+        {
+          "x": 4000,
+          "y": 10000
+        }
+      ],
+      "thickness": 50,
+      "topping": 50,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    },
+    {
+      "id": "SL-019",
+      "kind": "precast",
+      "name": "C-D/2-3",
+      "storyId": "ST-04",
+      "levelOffset": 0,
+      "boundary": [
+        {
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "x": 12000,
+          "y": 5000
+        },
+        {
+          "x": 12000,
+          "y": 10000
+        },
+        {
+          "x": 8000,
+          "y": 10000
+        }
+      ],
+      "thickness": 50,
+      "topping": 50,
+      "spanAngle": 0,
+      "openings": [],
+      "materialId": "MAT-C24",
+      "metadata": {}
+    }
+  ],
   "future": {
     "loadCases": [],
     "loadCombinations": [],
@@ -3586,6 +4202,7 @@
       "nodes": true,
       "columns": true,
       "beams": true,
+      "slabs": true,
       "stories": true,
       "labels": false,
       "globalAxes": true,

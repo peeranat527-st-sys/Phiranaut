@@ -16,6 +16,7 @@ import { materialValues } from '../core/library/materials';
 import { projectQuantities } from '../core/model/quantities';
 import { parseProjectWithReport } from '../core/model/serialize';
 import type { Member, Project } from '../core/model/schema';
+import { sortedStories } from '../core/model/story';
 import { validateProject } from '../core/validation/validate';
 
 const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../samples');
@@ -210,6 +211,45 @@ function validationCases(): { name: string; project: Project }[] {
   };
   add('square piles touching on a cap rotated 40°', rot40(220));
   add('square piles overlapping 1e-3 mm on a cap rotated 40°', rot40(220 - 1e-3));
+  // Package 01.7: slabs (demo: SL-001 on ground; SL-002…007 floor 2, SL-002 with OP-001; SL-008…013 floor 3; SL-014…019 precast roof)
+  const slab = (p: Project, id: string) => p.slabs.find(s => s.id === id)!;
+  const sq = (cx: number, cy: number, w: number, l = w) => [{ x: cx - w / 2, y: cy - l / 2 }, { x: cx + w / 2, y: cy - l / 2 }, { x: cx + w / 2, y: cy + l / 2 }, { x: cx - w / 2, y: cy + l / 2 }];
+  const twin = (p: Project, id: string, extra: Partial<Project['slabs'][number]> = {}) => { const s = structuredClone(slab(p, id)); p.slabs.push({ ...s, id: 'SL-900', openings: [], ...extra }); };
+  add('slab twin on one bay', p => twin(p, 'SL-003'));
+  add('no issue: slab stacked below a bay', p => twin(p, 'SL-003', { levelOffset: -120 }));
+  add('no issue: slab inside the opening of another', p => { slab(p, 'SL-003').openings.push({ id: 'OP-900', kind: 'stair', name: '', boundary: sq(6000, 2500, 2000), metadata: {} }); twin(p, 'SL-003', { boundary: sq(6000, 2500, 2000) }); });
+  add('no issue: slab in the notch of an L', p => {
+    slab(p, 'SL-003').boundary = [{ x: 4000, y: 0 }, { x: 8000, y: 0 }, { x: 8000, y: 2500 }, { x: 6000, y: 2500 }, { x: 6000, y: 5000 }, { x: 4000, y: 5000 }];
+    twin(p, 'SL-003', { boundary: sq(7000, 3750, 2000, 2500) });
+  });
+  add('slab overlapping the notch of an L', p => {
+    slab(p, 'SL-003').boundary = [{ x: 4000, y: 0 }, { x: 8000, y: 0 }, { x: 8000, y: 2500 }, { x: 6000, y: 2500 }, { x: 6000, y: 5000 }, { x: 4000, y: 5000 }];
+    twin(p, 'SL-003', { boundary: sq(6999, 3749, 2000, 2500) });
+  });
+  add('cast slab on the base story without beams', p => { twin(p, 'SL-003', { storyId: sortedStories(p)[0].id, boundary: sq(20000, 2500, 4000, 5000) }); });
+  add('precast span at 45 degrees', p => { slab(p, 'SL-014').spanAngle = Math.PI / 4; });
+  add('slab on ground above the base', p => { slab(p, 'SL-001').storyId = sortedStories(p)[1].id; slab(p, 'SL-001').boundary = sq(30000, 5000, 4000); });
+  add('slab topping ignored and thin', p => { slab(p, 'SL-001').topping = 30; slab(p, 'SL-001').thickness = 80; slab(p, 'SL-015').topping = 30; });
+  add('slab story missing', p => { slab(p, 'SL-004').storyId = 'ST-X'; });
+  add('slab bow tie', p => { slab(p, 'SL-004').boundary = [{ x: 8000, y: 0 }, { x: 12000, y: 3000 }, { x: 12000, y: 0 }, { x: 8000, y: 5000 }]; });
+  add('openings: outside, overlapping, invalid, duplicate id', p => {
+    slab(p, 'SL-005').openings.push({ id: 'OP-901', kind: 'shaft', name: '', boundary: sq(500, 7500, 1000), metadata: {} });
+    slab(p, 'SL-006').openings.push({ id: 'OP-902', kind: 'shaft', name: '', boundary: sq(5000, 7500, 600), metadata: {} }, { id: 'OP-903', kind: 'shaft', name: '', boundary: sq(5200, 7500, 600), metadata: {} });
+    slab(p, 'SL-007').openings.push({ id: 'OP-904', kind: 'shaft', name: '', boundary: [{ x: 9000, y: 7000 }, { x: 9600, y: 7600 }, { x: 9600, y: 7000 }, { x: 9000, y: 7800 }], metadata: {} });
+    slab(p, 'SL-008').openings.push({ id: 'OP-001', kind: 'shaft', name: '', boundary: sq(2000, 2500, 600), metadata: {} });
+  });
+  add('no issue: opening touching another opening', p => {
+    slab(p, 'SL-006').openings.push({ id: 'OP-902', kind: 'shaft', name: '', boundary: sq(5000, 7500, 600), metadata: {} }, { id: 'OP-903', kind: 'shaft', name: '', boundary: sq(5600, 7500, 600), metadata: {} });
+  });
+  // PR #10 review P2-1: an opening with a notch at a vertex; the slab's edge runs outside it there
+  add('slab across the notch of an opening', p => {
+    p.slabs = p.slabs.filter(s => s.storyId !== slab(p, 'SL-008').storyId || s.id === 'SL-008');
+    const big = slab(p, 'SL-008');
+    big.boundary = sq(5000, 1000, 12000, 4000);
+    big.openings = [{ id: 'OP-905', kind: 'stair', name: '', boundary: [{ x: 0, y: 0 }, { x: 10000, y: 0 }, { x: 10000, y: 2000 }, { x: 3000, y: 2000 }, { x: 2500, y: 1500 }, { x: 2000, y: 2000 }, { x: 0, y: 2000 }], metadata: {} }];
+    twin(p, 'SL-008', { boundary: sq(5000, 1500, 8000, 1000) });
+  });
+  add('slab level out of range', p => { const st = p.stories.find(s => s.id === slab(p, 'SL-009').storyId)!; st.elevation = 1.7e308; slab(p, 'SL-009').levelOffset = 1.7e308; });
   // 01.5 review M02
   add('cardinal 11 on channel is pending', p => {
     p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id });
@@ -254,11 +294,12 @@ describe('TS ↔ Python contract files', () => {
       const issues = all.map(i => `${i.severity}:${i.code}`).sort();
       // Package 01.2 (M01): quantity status and gross volume must match the engine summary
       const q = projectQuantities(c.project, all);
-      return { name: c.name, project: c.project, issues, quantity: { status: q.status, grossVolume_m3: q.grossVolume === null ? null : q.grossVolume / 1e9, errorCount: q.errorCount, footingVolume_m3: q.footingVolume === null ? null : q.footingVolume / 1e9, pileVolume_m3: q.pileVolume === null ? null : q.pileVolume / 1e9 } };
+      return { name: c.name, project: c.project, issues, quantity: { status: q.status, grossVolume_m3: q.grossVolume === null ? null : q.grossVolume / 1e9, errorCount: q.errorCount, footingVolume_m3: q.footingVolume === null ? null : q.footingVolume / 1e9, pileVolume_m3: q.pileVolume === null ? null : q.pileVolume / 1e9, slabVolume_m3: q.slabVolume === null ? null : q.slabVolume / 1e9, precastArea_m2: q.precastArea === null ? null : q.precastArea / 1e6 } };
     });
     // every case except the demo must produce at least one issue it was built for
     const demoIssues = new Set(out[0].issues);
-    for (const c of out.slice(1)) expect(c.issues.filter(i => !demoIssues.has(i)).length + Math.abs(c.issues.length - out[0].issues.length), c.name).toBeGreaterThan(0);
+    // cases named 'no issue: …' check that a valid layout is NOT reported (and its quantities match)
+    for (const c of out.slice(1).filter(x => !x.name.startsWith('no issue:'))) expect(c.issues.filter(i => !demoIssues.has(i)).length + Math.abs(c.issues.length - out[0].issues.length), c.name).toBeGreaterThan(0);
     writeOrCompare('validation-contract.json', { generatedBy: 'web/src/regression/contract.test.ts', cases: out });
   });
 });

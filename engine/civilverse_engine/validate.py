@@ -14,6 +14,10 @@ from typing import Optional
 
 from .schema import Material, ProjectFile, Section
 from .units import UNIT_TABLE
+from .slabs import (
+    SLAB_RULES, bearing_edges, opening_inside, polygon_problem, polygons_overlap, slab_concrete_volume,
+    slab_depth, slab_net_area, slabs_overlap, supported_edges,
+)
 
 SAMPLE_SOURCE = "SAMPLE DATA — for software testing only, not verified against a design standard"
 
@@ -168,6 +172,7 @@ def validate(p: ProjectFile) -> list[Issue]:
         ("grid", [g.id for g in [*p.grids.x, *p.grids.y]]),
         ("footing", [f.id for f in p.footings]),
         ("pile", [q.id for q in p.piles]),
+        ("slab", [s.id for s in p.slabs]),
     ):
         seen: set[str] = set()
         for i in ids:
@@ -359,6 +364,8 @@ def validate(p: ProjectFile) -> list[Issue]:
 
     # ---- foundations (schema v5, Package 01.6) — same rules as validateFoundations() in TS ----
     _validate_foundations(p, push)
+    # ---- slabs (schema v6, Package 01.7) — same rules as validateSlabs() in TS ----
+    _validate_slabs(p, push)
 
     rank = {"error": 0, "warning": 1, "info": 2}
     return sorted(out, key=lambda i: rank[i.severity])
@@ -417,6 +424,79 @@ def _piles_overlap(f, a, b) -> bool:
     h = sq.size / 2
     ex, ey = max(abs(sx) - h, 0.0), max(abs(sy) - h, 0.0)
     return math.hypot(ex, ey) < ci.size / 2 - GEOM_EPS_MM
+
+
+def _validate_slabs(p: ProjectFile, push) -> None:
+    tol = p.settings.mergeTolerance
+    mats = {m.id for m in p.materials}
+    stories = {s.id: s for s in p.stories}
+    lowest = min(p.stories, key=lambda s: s.elevation).id if p.stories else None
+    seen: set[str] = set()
+    for s in p.slabs:
+        for o in s.openings:
+            if o.id in seen:
+                push("error", "DUPLICATE_ID", f"opening id {o.id} duplicated (slab {s.id})", [{"kind": "slab", "id": s.id}])
+            seen.add(o.id)
+    valid = []
+    for s in p.slabs:
+        ref = [{"kind": "slab", "id": s.id}]
+        if s.materialId not in mats:
+            push("error", "INVALID_MATERIAL_REF", f"slab {s.id}: material {s.materialId} not found", ref)
+        st = stories.get(s.storyId)
+        if st is None:
+            push("error", "SLAB_STORY_MISSING", f"slab {s.id}: story {s.storyId} not found", ref)
+        elif not math.isfinite(st.elevation + s.levelOffset - slab_depth(s)):
+            push("error", "NON_FINITE_GEOMETRY", f"slab {s.id}: level out of numeric range", ref)
+        pr = polygon_problem(s.boundary, tol)
+        if pr:
+            push("error", "SLAB_INVALID_BOUNDARY", f"slab {s.id}: boundary {pr}", ref)
+            continue
+        openings_ok = True
+        for o in s.openings:
+            po = polygon_problem(o.boundary, tol)
+            if po:
+                push("error", "OPENING_INVALID_BOUNDARY", f"slab {s.id}: opening {o.id} {po}", ref)
+                openings_ok = False
+                continue
+            if not opening_inside(o.boundary, s.boundary):
+                push("error", "OPENING_OUTSIDE_SLAB", f"slab {s.id}: opening {o.id} not inside the slab", ref)
+                openings_ok = False
+        good = [o for o in s.openings if polygon_problem(o.boundary, tol) is None]
+        for i in range(len(good)):
+            for j in range(i + 1, len(good)):
+                if polygons_overlap(good[i].boundary, good[j].boundary):
+                    push("error", "OPENING_OVERLAP", f"slab {s.id}: openings {good[i].id} and {good[j].id} overlap", ref)
+                    openings_ok = False
+        if s.kind != "precast" and s.topping > 0:
+            push("warning", "SLAB_TOPPING_IGNORED", f"slab {s.id}: topping only applies to precast slabs", ref)
+        if s.thickness < SLAB_RULES["minThickness"][s.kind]:
+            push("warning", "SLAB_THIN", f"slab {s.id}: thickness below the sample minimum", ref)
+        if s.kind == "precast" and s.topping < SLAB_RULES["minTopping"]:
+            push("warning", "SLAB_THIN", f"slab {s.id}: topping below the sample minimum", ref)
+        if st is not None and s.kind == "onGround" and s.storyId != lowest:
+            push("warning", "SLAB_ON_GROUND_ABOVE_BASE", f"slab {s.id}: slab on ground above the lowest story", ref)
+        if st is not None and s.kind == "castInPlace":
+            n = sum(1 for x in supported_edges(p, s.storyId, s.boundary) if not x)
+            if n:
+                push("warning", "SLAB_EDGE_UNSUPPORTED", f"slab {s.id}: {n} edge(s) without a beam", ref)
+        if st is not None and s.kind == "precast":
+            sup, bear = supported_edges(p, s.storyId, s.boundary), bearing_edges(s)
+            n = sum(1 for b, u in zip(bear, sup) if b and u)
+            if n < 2:
+                push("warning", "SLAB_PRECAST_BEARING", f"slab {s.id}: precast planks bear on {n} edge(s)", ref)
+        if st is not None and openings_ok:
+            valid.append(s)
+    for i in range(len(valid)):
+        for j in range(i + 1, len(valid)):
+            a, b = valid[i], valid[j]
+            if a.storyId != b.storyId:
+                continue
+            e = stories[a.storyId].elevation
+            ta, tb = e + a.levelOffset, e + b.levelOffset
+            if not (min(ta, tb) - max(ta - slab_depth(a), tb - slab_depth(b)) > GEOM_EPS_MM):
+                continue
+            if slabs_overlap(a, b):
+                push("error", "SLAB_OVERLAP", f"slabs {a.id} and {b.id} overlap", [{"kind": "slab", "id": a.id}, {"kind": "slab", "id": b.id}])
 
 
 def _validate_foundations(p: ProjectFile, push) -> None:
@@ -553,9 +633,15 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
     # Package 01.6: foundation volumes, same rule as projectQuantities() in TS (withheld when blocked)
     f_vol = sum(f.size.B * f.size.L * f.size.H for f in p.footings)
     p_vol = sum((math.pi * q.size**2 / 4 if q.type == "bored" else q.size**2) * q.length for q in p.piles)
-    blocked = errors > 0 or not math.isfinite(vol) or not math.isfinite(f_vol + p_vol)
+    # Package 01.7: slabs — cast concrete (precast: topping only) and precast plank area
+    s_vol = sum(slab_concrete_volume(s) for s in p.slabs)
+    s_area = sum(slab_net_area(s) for s in p.slabs if s.kind == "precast")
+    blocked = errors > 0 or not math.isfinite(vol) or not math.isfinite(f_vol + p_vol) or not math.isfinite(s_vol + s_area)
     m3 = UNIT_TABLE["volume"]["m³"]
     return {
+        "slabs": len(p.slabs),
+        "slabVolume_m3": None if blocked else s_vol / m3,
+        "precastArea_m2": None if blocked else s_area / UNIT_TABLE["area"]["m²"],
         "footings": len(p.footings),
         "piles": len(p.piles),
         "footingVolume_m3": None if blocked else f_vol / m3,

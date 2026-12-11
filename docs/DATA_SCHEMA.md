@@ -1,4 +1,4 @@
-# DATA_SCHEMA — Project file `.cvp.json` (schema v5)
+# DATA_SCHEMA — Project file `.cvp.json` (schema v6)
 
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
@@ -23,6 +23,7 @@
 | `members` | Member[] | 6–8. Structural / Analytical / Physical (ข้อมูลชุดเดียว) |
 | `footings` | Footing[] | ฐานราก (v5, Package 01.6) |
 | `piles` | Pile[] | เสาเข็ม (v5, Package 01.6) |
+| `slabs` | Slab[] | พื้นและช่องเปิด (v6, Package 01.7) |
 | `future` | Future | schema สำรองสำหรับโมดูลอนาคต |
 | `view` | ViewSettings | 9. View Settings |
 
@@ -157,6 +158,22 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
 - migration v4 → v5: เพิ่ม `footings: []`, `piles: []` เท่านั้น
 - validation ที่เพิ่ม: `PILE_HEAD_LEVEL`, `PILE_OUTSIDE_FOOTING`, `PILE_OVERLAP`, `PILE_FOOTING_MISSING`, `PILE_IN_SPREAD_FOOTING` (error) · `PILE_EDGE_DISTANCE`, `PILE_SPACING`, `PILE_AS_BUILT_DEVIATION`, `PILE_AS_BUILT_OUTSIDE_FOOTING`, `FOOTING_ECCENTRICITY`, `PILECAP_WITHOUT_PILES`, `FOOTING_TOP_MISMATCH` (warning) — เกณฑ์ระยะและค่ายอมให้เป็นค่าตัวอย่าง (ADR-025) · `FOOTING_COLUMN_OUTSIDE` (error) เมื่อโคนเสาอยู่นอกขอบฐานราก · `PILE_OVERLAP` ตรวจจากรูปหน้าตัดจริง (สี่เหลี่ยมตามแกนฐานราก, วงกลม)
 
+## Slab (schema v6 · Package 01.7)
+```json
+{ "id": "SL-002", "kind": "castInPlace", "name": "A-B/1-2", "storyId": "ST-002", "levelOffset": 0,
+  "boundary": [{ "x": 0, "y": 0 }, { "x": 4000, "y": 0 }, { "x": 4000, "y": 5000 }, { "x": 0, "y": 5000 }],
+  "thickness": 120, "topping": 0, "spanAngle": 0,
+  "openings": [{ "id": "OP-001", "kind": "stair", "name": "", "boundary": [ … ], "metadata": {} }],
+  "materialId": "MAT-C24", "metadata": {} }
+```
+- `kind`: `onGround` (พื้นวางบนดิน) | `castInPlace` (พื้นหล่อในที่บนคาน) | `precast` (แผ่นพื้นสำเร็จรูป + topping)
+- หลังพื้น = ระดับชั้น `storyId` + `levelOffset` (มม., + ขึ้น) · ความหนารวม = `thickness` (+ `topping` สำหรับ precast)
+- `boundary`: รูปหลายเหลี่ยมธรรมดา 3–1000 จุด (มม., เก็บทวนเข็มนาฬิกา) · `openings[].boundary` ต้องอยู่ภายในพื้นทั้งหมดและไม่แตะขอบ
+- `topping` ≥ 0 ใช้กับ precast เท่านั้น · `spanAngle` (rad รอบแกน Z) = ทิศทางพาดของแผ่นพื้น
+- ปริมาณ: พื้นที่สุทธิ = พื้นที่ขอบ − ช่องเปิด · คอนกรีตหล่อในที่ = พื้นที่สุทธิ × thickness (precast: × topping) · พื้นที่แผ่นพื้นสำเร็จรูปรายงานแยก
+- migration v5 → v6: เพิ่ม `slabs: []` และ `view.show.slabs = true` เท่านั้น
+- validation ที่เพิ่ม: `SLAB_INVALID_BOUNDARY`, `SLAB_STORY_MISSING`, `OPENING_INVALID_BOUNDARY`, `OPENING_OUTSIDE_SLAB`, `OPENING_OVERLAP`, `SLAB_OVERLAP` (error) · `SLAB_EDGE_UNSUPPORTED`, `SLAB_PRECAST_BEARING`, `SLAB_ON_GROUND_ABOVE_BASE`, `SLAB_TOPPING_IGNORED`, `SLAB_THIN` (warning, เกณฑ์ความหนาเป็นค่าตัวอย่าง) · ใช้ `DUPLICATE_ID`, `INVALID_MATERIAL_REF`, `NON_FINITE_GEOMETRY` เดิม (ADR-026)
+
 ## Future (Package 02+)
 `loadCases`, `loadCombinations`, `nodalLoads` (`F[6]`), `memberLoads`, `boundaryConditions` (`dof[6]`), `endReleases` (`start[6]`, `end[6]`), `analysisResults: null`, `designResults: null`, `reinforcement`, `quantities: null`, `drawingRefs`
 
@@ -211,10 +228,10 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - เพิ่ม `metadata: {}` และ `verification: null` เฉพาะที่ยังไม่มี
   - ไม่แก้ค่าอื่นและไม่ลบ unknown fields
   - แจ้งผู้ใช้ว่าไฟล์ถูกแปลง และไฟล์จะถูกบันทึกเป็น v2 ในครั้งถัดไป
-- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (5) จะถูกปฏิเสธ
+- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (6) จะถูกปฏิเสธ
 - **ตัวอย่าง:**
   - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
-  - ไฟล์ v5 (ปัจจุบัน): `samples/demo-project.cvp.json`
+  - ไฟล์ v6 (ปัจจุบัน): `samples/demo-project.cvp.json`
 - **กติกาที่ validation เปลี่ยนใน v2:**
   - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
   - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข

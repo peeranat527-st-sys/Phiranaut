@@ -1,5 +1,21 @@
 # TEST_REPORT
 
+## Package 01.7 — แก้ตาม Codex review ของ PR #10 (2026-12-11)
+ดู [FIX_RESPONSE_PACKAGE_01_7.md](handoff/FIX_RESPONSE_PACKAGE_01_7.md) · tsc ✅ · vitest 236/236 · build ✅ · Playwright 14/14 (สองรอบ) · pytest 195/195
+
+## Package 01.7 — พื้นและช่องเปิด (2026-12-11)
+Linux container, Node 22, Python 3.13 · ผล CI ดูที่ PR ของ Package 01.7
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 231 / 231 (เพิ่ม `package01_7.test.ts` 18 ข้อ + contract 15 เคสพื้น) |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน |
+| `cd web; npx playwright test` | ✅ 14 / 14 สองรอบติดกัน (เพิ่ม e2e พื้น: คลิกช่องกริด, วางรูปตัว L, ช่องบันได, คลิกพื้นในภาพ 3D) |
+| `cd engine; python -m pytest -q` | ✅ 193 / 193 (เพิ่ม `test_regression_017.py` 4 ข้อ; contract TS↔Python รวมเคสพื้นและปริมาณพื้น) |
+
+ค่าตรวจมือ (โมเดลตัวอย่าง 12 × 10 ม.): พื้นบนดิน 120 × 0.10 = 12.0 ม³ · ชั้น 2 (120 − 1.2 × 2.4) × 0.12 = 14.0544 ม³ · ชั้น 3 120 × 0.12 = 14.4 ม³ · หลังคาแผ่นพื้น 120 ม², topping 120 × 0.05 = 6.0 ม³ · รวมคอนกรีตหล่อในที่ 46.4544 ม³ — โปรแกรมได้ 46.4544 ม³ และ 120 ม² ทั้ง TS และ Python
+
 ## Package 01.6 — แก้รอบ 2 ตามรายงานตรวจซ้ำ PR #9 (2026-12-11)
 N01, N02 + P2 หมายเหตุมีตัวเลข · tsc ✅ · vitest 213/213 · build ✅ · Playwright 13/13 (สองรอบ) · pytest 175/175 · ดู FIX_RESPONSE_PACKAGE_01_6.md
 

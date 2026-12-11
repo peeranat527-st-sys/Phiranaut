@@ -75,6 +75,11 @@ export default function Explorer() {
         <Branch label="Piles" count={p.piles.length}>
           {p.piles.slice(0, LIMIT).map(q => <Item key={q.id} r={{ kind: 'pile', id: q.id }}>{q.id}{q.asBuilt ? ' ⌖' : ''}</Item>)}
         </Branch>
+        {/* Package 01.7 */}
+        <Branch label="Slabs" count={p.slabs.length}>
+          {p.slabs.slice(0, LIMIT).map(s => <Item key={s.id} r={{ kind: 'slab', id: s.id }}>{s.id} <small>{s.name}{s.openings.length ? ` · ช่องเปิด ${s.openings.length}` : ''}</small></Item>)}
+          {p.slabs.length > LIMIT && <li className="more">… อีก {p.slabs.length - LIMIT} แผ่น</li>}
+        </Branch>
         <li><button className="leaf" onClick={() => openDialog('validation')}>✔ Validation <span className="sev error">{c.error}</span> <span className="sev warning">{c.warning}</span> <span className="sev info">{c.info}</span></button></li>
         <Branch label="Future modules">
           {['Load Cases', 'Load Combinations', 'Boundary Conditions', 'Analysis Results', 'Design Results', 'Quantities', 'Drawings'].map(t => <li key={t} className="more">{t} — Coming Soon</li>)}
@@ -90,7 +95,7 @@ function VisibilityPanel() {
   const gridsVisible = useApp(s => s.project.grids.visible);
   const setView = useApp(s => s.setView);
   const show = v.show;
-  const T: [keyof typeof show, string][] = [['grid', 'Grid'], ['nodes', 'Nodes'], ['columns', 'Columns'], ['beams', 'Beams'], ['stories', 'Story Levels'], ['labels', 'Member Labels'], ['globalAxes', 'Global Axes'], ['localAxes', 'Local Axes (selected)']];
+  const T: [keyof typeof show, string][] = [['grid', 'Grid'], ['nodes', 'Nodes'], ['columns', 'Columns'], ['beams', 'Beams'], ['slabs', 'Slabs'], ['stories', 'Story Levels'], ['labels', 'Member Labels'], ['globalAxes', 'Global Axes'], ['localAxes', 'Local Axes (selected)']];
   return (
     <div className="visibility">
       <div className="panel-title">Visibility</div>

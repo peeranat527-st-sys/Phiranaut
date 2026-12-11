@@ -25,7 +25,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 # Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
 MAX_OBJECTS = 200_000
 MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
@@ -35,6 +35,13 @@ MAX_JSON_DEPTH = 64
 def _finite(v: float) -> float:
     if not math.isfinite(v):
         raise ValueError("must be a finite number")
+    return v
+
+
+def _non_negative(v: float) -> float:
+    _finite(v)
+    if not v >= 0:
+        raise ValueError("must be >= 0")
     return v
 
 
@@ -62,6 +69,7 @@ def _int_like(v: Any) -> Any:
 SFloat = Annotated[float, StrictMark()]
 Finite = Annotated[float, StrictMark(), AfterValidator(_finite)]
 Positive = Annotated[float, StrictMark(), AfterValidator(_positive)]
+NonNegative = Annotated[float, StrictMark(), AfterValidator(_non_negative)]
 Poisson = Annotated[float, StrictMark(), AfterValidator(_poisson)]
 Str = Annotated[str, StrictMark()]
 NonEmpty = Annotated[str, StrictMark(), Field(min_length=1)]
@@ -348,6 +356,7 @@ class ViewShow(Model):
     nodes: Bool
     columns: Bool
     beams: Bool
+    slabs: Bool  # v6
     stories: Bool
     labels: Bool
     globalAxes: Bool
@@ -415,6 +424,31 @@ class Pile(Model):
     metadata: dict[str, Any]
 
 
+class SlabOpening(Model):
+    """schema v6 (Package 01.7) — see SlabOpeningSchema in schema.ts"""
+    id: Id
+    kind: Literal["stair", "shaft", "other"]
+    name: Str
+    boundary: Annotated[list[XY], Field(min_length=3, max_length=1000)]
+    metadata: dict[str, Any]
+
+
+class Slab(Model):
+    """schema v6 (Package 01.7) — see SlabSchema in schema.ts"""
+    id: Id
+    kind: Literal["onGround", "castInPlace", "precast"]
+    name: Str
+    storyId: Id
+    levelOffset: Finite
+    boundary: Annotated[list[XY], Field(min_length=3, max_length=1000)]
+    thickness: Positive
+    topping: NonNegative
+    spanAngle: Finite
+    openings: Annotated[list[SlabOpening], Field(max_length=1000)]
+    materialId: Id
+    metadata: dict[str, Any]
+
+
 def _many(t):
     return Annotated[list[t], Field(max_length=MAX_OBJECTS)]
 
@@ -433,6 +467,7 @@ class ProjectFile(Model):
     members: _many(Member)
     footings: _many(Footing)
     piles: _many(Pile)
+    slabs: _many(Slab)
     future: Future
     view: ViewSettings
 
@@ -485,6 +520,7 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
     v2 -> v3: settings.units becomes {unit, digits} per quantity kind (migrate_display_units_v2).
     v3 -> v4: beams get usageOverride None, levelOffsets {0, 0}, cardinalPoint 10 (geometry kept).
     v4 -> v5: adds footings [] and piles [] (Package 01.6).
+    v5 -> v6: adds slabs [] and view.show.slabs = True (Package 01.7).
     """
     if not isinstance(raw, dict):
         raise ProjectFileError("not an object")
@@ -520,6 +556,11 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
             ]
     if doc.get("schemaVersion") == 4:
         doc = {"footings": [], "piles": [], **doc, "schemaVersion": 5}
+    if doc.get("schemaVersion") == 5:
+        view = doc.get("view")
+        if isinstance(view, dict) and isinstance(view.get("show"), dict):
+            view = dict(view, show={"slabs": True, **view["show"]})
+        doc = {"slabs": [], **doc, "view": view, "schemaVersion": 6} if "view" in doc else {"slabs": [], **doc, "schemaVersion": 6}
     return doc, (None if src == SCHEMA_VERSION else src)
 
 

@@ -4,6 +4,7 @@
  * disabled — they never pretend to work.
  */
 import { deleteFootings } from '../core/model/foundations';
+import { deleteSlabs } from '../core/model/slabs';
 import { buildDemoProject } from '../core/demo/demoModel';
 import { deleteMembers } from '../core/model/members';
 import { selectSimilar, type SimilarScope } from '../core/model/modeling';
@@ -27,22 +28,28 @@ export function deleteSelection() {
   const st = S();
   const mids = st.selection.filter(r => r.kind === 'member').map(r => r.id);
   const nids = st.selection.filter(r => r.kind === 'node').map(r => r.id);
-  // Package 01.6: footings (with their piles) and single piles
+  // Package 01.6: footings (with their piles) and single piles · 01.7: slabs (with their openings)
   const fids = st.selection.filter(r => r.kind === 'footing').map(r => r.id);
   const pids = st.selection.filter(r => r.kind === 'pile').map(r => r.id);
-  if ((fids.length || pids.length) && !mids.length && !nids.length) {
-    if (st.apply(`ลบฐานราก ${fids.length} / เสาเข็ม ${pids.length}`, q => { const r = deleteFootings(q, fids); return { ...r, piles: r.piles.filter(x => !pids.includes(x.id)) }; })) {
-      st.message('success', `ลบฐานราก ${fids.length} ตัว (รวมเสาเข็มของฐานราก) และเสาเข็ม ${pids.length} ต้น`);
-      st.select([]);
-    }
-    return;
-  }
-  if (!mids.length && !nids.length) return st.message('info', 'เลือกจุดต่อหรือชิ้นส่วนก่อนลบ');
+  const sids = st.selection.filter(r => r.kind === 'slab').map(r => r.id);
+  if (!mids.length && !nids.length && !fids.length && !pids.length && !sids.length) return st.message('info', 'เลือกจุดต่อ ชิ้นส่วน ฐานราก เสาเข็ม หรือพื้นก่อนลบ');
   const p = st.project;
   const affected = p.members.filter(m => !mids.includes(m.id) && (nids.includes(m.startNode) || nids.includes(m.endNode)));
   if (affected.length && !window.confirm(`จุดต่อที่เลือกมีชิ้นส่วนเชื่อมอยู่อีก ${affected.length} ชิ้น (${affected.slice(0, 8).map(m => m.id).join(', ')}${affected.length > 8 ? ' …' : ''})\nลบชิ้นส่วนเหล่านั้นด้วยหรือไม่?`)) return;
-  if (st.apply(`ลบ ${mids.length + nids.length} รายการ`, q => deleteNodes(deleteMembers(q, mids), nids, true))) {
-    st.message('success', `ลบชิ้นส่วน ${mids.length + affected.length} ชิ้น, จุดต่อ ${nids.length} จุด`);
+  // PR #10 review: one transaction for every selected kind (a slab selected with a beam is deleted too)
+  const ok = st.apply(`ลบ ${st.selection.length} รายการ`, q => {
+    let r = mids.length || nids.length ? deleteNodes(deleteMembers(q, mids), nids, true) : q;
+    if (fids.length) r = deleteFootings(r, fids);
+    if (pids.length) r = { ...r, piles: r.piles.filter(x => !pids.includes(x.id)) };
+    if (sids.length) r = deleteSlabs(r, sids);
+    return r;
+  });
+  if (ok) {
+    const parts = [
+      mids.length || nids.length ? `ชิ้นส่วน ${mids.length + affected.length} ชิ้น, จุดต่อ ${nids.length} จุด` : '',
+      fids.length ? `ฐานราก ${fids.length} ตัว (รวมเสาเข็มของฐานราก)` : '', pids.length ? `เสาเข็ม ${pids.length} ต้น` : '', sids.length ? `พื้น ${sids.length} แผ่น (รวมช่องเปิด)` : '',
+    ].filter(Boolean);
+    st.message('success', `ลบ${parts.join(', ')}`);
     st.select([]);
   }
 }
@@ -94,7 +101,8 @@ export const ACTIONS: Record<string, Action> = {
   column: { id: 'column', label: 'Column', icon: '▮', run: () => S().setTool('column'), isActive: () => S().tool === 'column' },
   beam: { id: 'beam', label: 'Beam', icon: '▬', run: () => S().setTool('beam'), isActive: () => S().tool === 'beam' },
   memberDialog: { id: 'memberDialog', label: 'Column / Beam by Coordinates', icon: '⌗', run: () => S().openDialog('member') },
-  slab: { id: 'slab', label: 'Slab', icon: '▭', comingSoon: true },
+  // Package 01.7
+  slab: { id: 'slab', label: 'Slab', icon: '▭', run: () => S().openDialog('slab') },
   wall: { id: 'wall', label: 'Wall', icon: '▯', comingSoon: true },
   // Package 01.6
   foundation: { id: 'foundation', label: 'Foundation', icon: '▃', run: () => S().openDialog('foundation') },

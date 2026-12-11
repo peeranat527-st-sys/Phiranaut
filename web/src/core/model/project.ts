@@ -101,6 +101,7 @@ export function createProject(input: NewProjectInput = {}, now = new Date()): Pr
     members: [],
     footings: [],
     piles: [],
+    slabs: [],
     future: {
       loadCases: [],
       loadCombinations: [],
@@ -117,7 +118,7 @@ export function createProject(input: NewProjectInput = {}, now = new Date()): Pr
     view: {
       displayMode: 'solid',
       projection: 'perspective',
-      show: { grid: true, nodes: true, columns: true, beams: true, stories: true, labels: false, globalAxes: true, localAxes: false },
+      show: { grid: true, nodes: true, columns: true, beams: true, slabs: true, stories: true, labels: false, globalAxes: true, localAxes: false },
       activeStoryId: null,
       storyFilter: 'all',
     },

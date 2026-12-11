@@ -8,6 +8,7 @@ import { addSection } from '../library/sections';
 import { setGrid } from '../model/grid';
 import { generateBeams, generateColumns } from '../model/members';
 import { createProject } from '../model/project';
+import { addOpening, createSlabs, createSlabsFromBays, rectPolygon, slabBays } from '../model/slabs';
 import { setStories, sortedStories } from '../model/story';
 import type { Project } from '../model/schema';
 
@@ -56,5 +57,15 @@ export function buildDemoProject(now = new Date()): Project {
     { pileId: q1.id, mode: 'offset', x: 60, y: -40, surveyedAt: '2026-12-11', note: 'ตัวอย่าง (DEMO)' },
     { pileId: q2.id, mode: 'offset', x: 120, y: 0, surveyedAt: '2026-12-11', note: 'ตัวอย่าง (DEMO)' },
   ]);
+  // Package 01.7 (SAMPLE thicknesses): slab on ground 100 mm on the base story, cast-in-place 120 mm on
+  // floors 2–3 (every bay framed by beams), precast planks 50 mm + topping 50 mm on the roof spanning X,
+  // and a stair opening 1200 × 2400 in bay A-B/1-2 of floor 2
+  const [base, f2, f3, roof] = sortedStories(p);
+  p = createSlabs(p, base.id, [rectPolygon(6000, 5000, 12000, 10000)], { kind: 'onGround', thickness: 100, materialId: 'MAT-C24' }).project;
+  p = { ...p, slabs: p.slabs.map(s => ({ ...s, name: 'Slab on ground' })) };
+  for (const s of [f2, f3]) p = createSlabsFromBays(p, s.id, slabBays(p, s.id).filter(b => b.supported).map(b => b.key), { kind: 'castInPlace', thickness: 120, materialId: 'MAT-C24' }).project;
+  p = createSlabsFromBays(p, roof.id, slabBays(p, roof.id).filter(b => b.supported).map(b => b.key), { kind: 'precast', thickness: 50, topping: 50, spanAngle: 0, materialId: 'MAT-C24' }).project;
+  const stairBay = p.slabs.find(s => s.storyId === f2.id && s.name === 'A-B/1-2')!;
+  p = addOpening(p, stairBay.id, { kind: 'stair', name: 'บันได (DEMO)', boundary: rectPolygon(2000, 2500, 1200, 2400) }).project;
   return p;
 }

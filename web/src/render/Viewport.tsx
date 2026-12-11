@@ -21,6 +21,7 @@ import { memberRenderSpec } from './memberSpec';
 import { buildMemberBatches } from './memberBatches';
 import { gridBubbleSize, ScreenLabel, WorldLabel } from './labels';
 import { FoundationsView } from './FoundationsView';
+import { SlabsView } from './SlabsView';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode, findNodeAt } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
@@ -466,13 +467,24 @@ function Scene() {
     for (const g of p.grids.x) b.expandByPoint(new THREE.Vector3(...engToRender([g.coord, 0, zWork])));
     for (const g of p.grids.y) b.expandByPoint(new THREE.Vector3(...engToRender([0, g.coord, zWork])));
     for (const q of p.piles) b.expandByPoint(new THREE.Vector3(...engToRender([q.design.x, q.design.y, q.headZ - q.length])));
+    for (const s of p.slabs) for (const q of s.boundary) if (Number.isFinite(q.x) && Number.isFinite(q.y)) b.expandByPoint(new THREE.Vector3(...engToRender([q.x, q.y, zWork])));
     if (b.isEmpty()) b.set(new THREE.Vector3(-5, 0, -5), new THREE.Vector3(5, 3, 5));
     return b;
-  }, [p.nodes, p.grids, p.piles, zWork]);
+  }, [p.nodes, p.grids, p.piles, p.slabs, zWork]);
   const extent = bounds.getSize(new THREE.Vector3()).length();
   const selNodes = useMemo(() => new Set(selection.filter(r => r.kind === 'node').map(r => r.id)), [selection]);
   // Package 01.6: foundations belong to the lowest story (shown with 'all' or when that story is active)
   const selFoundation = useMemo(() => new Set(selection.filter(r => r.kind === 'footing' || r.kind === 'pile').map(r => `${r.kind}:${r.id}`)), [selection]);
+  // Package 01.7: slabs of visible stories (with 'active', only the active story)
+  const visSlabs = useMemo(() => {
+    if (!v.show.slabs) return [];
+    const st = new Map(p.stories.map(s => [s.id, s]));
+    return p.slabs
+      .filter(s => { const t = st.get(s.storyId); return t && t.visible && (v.storyFilter !== 'active' || !active || t.id === active.id); })
+      .map(s => ({ slab: s, top: st.get(s.storyId)!.elevation + s.levelOffset }))
+      .filter(x => Number.isFinite(x.top) && x.slab.boundary.every(q => Number.isFinite(q.x) && Number.isFinite(q.y)));
+  }, [p.slabs, p.stories, v.show.slabs, v.storyFilter, active]);
+  const selSlabs = useMemo(() => new Set(selection.filter(r => r.kind === 'slab').map(r => r.id)), [selection]);
   const showFoundations = v.show.columns && (v.storyFilter !== 'active' || !active || sortedStories(p)[0]?.id === active.id);
 
   return (
@@ -492,6 +504,7 @@ function Scene() {
         <FoundationsView footings={p.footings} piles={p.piles} wireframe={v.displayMode !== 'solid'}
           selected={selFoundation} hovered={hover && (hover.kind === 'footing' || hover.kind === 'pile') ? `${hover.kind}:${hover.id}` : null} />
       )}
+      {visSlabs.length > 0 && <SlabsView slabs={visSlabs} selected={selSlabs} hovered={hover?.kind === 'slab' ? hover.id : null} wireframe={v.displayMode !== 'solid'} />}
       {visNodes.length > 0 && <NodesView nodes={visNodes} selected={selNodes} hovered={hover?.kind === 'node' ? hover.id : null} pending={pending} radius={Math.max(0.05, extent * 0.004)} />}
       {v.show.labels && visibleMembers.length > MAX_LABELS && (
         <ScreenLabel position={engToRender([0, 0, zWork])} anchor="left" style="member" text={`ป้ายชื่อซ่อนอยู่: ชิ้นส่วนที่แสดง ${visibleMembers.length} ชิ้น เกิน ${MAX_LABELS} — ใช้ตัวกรองชั้นเพื่อดูป้ายชื่อ`} />
@@ -533,12 +546,23 @@ function CursorMark() {
 
 /** Resolve a pick from an intersection list → model reference. */
 function refFromHits(hits: THREE.Intersection[]): SelRef | null {
+  // Package 01.7: slabs cover the beams they sit on; a member/node just behind the slab surface
+  // (within 0.6 scene units ≈ 600 mm) wins, otherwise the slab is picked
+  const slab = hits.find(h => (h.object.userData as { kind?: string }).kind === 'slab');
+  const other = refFromHitsNoSlab(hits.filter(h => (h.object.userData as { kind?: string }).kind !== 'slab'));
+  if (other && (!slab || other.distance <= slab.distance + 0.6)) return other.ref;
+  if (slab) return { kind: 'slab', id: (slab.object.userData as { id: string }).id };
+  return null;
+}
+
+function refFromHitsNoSlab(hits: THREE.Intersection[]): { ref: SelRef; distance: number } | null {
+  const r = (h: THREE.Intersection, ref: SelRef) => ({ ref, distance: h.distance });
   for (const h of hits) {
     const ud = h.object.userData as { kind?: string; id?: string; ids?: string[] };
-    if (ud.kind === 'node-instances' && h.instanceId !== undefined && ud.ids) return { kind: 'node', id: ud.ids[h.instanceId] };
-    if (ud.kind === 'member-instances' && h.instanceId !== undefined && ud.ids?.[h.instanceId]) return { kind: 'member', id: ud.ids[h.instanceId] };
-    if (ud.kind === 'member' && ud.id) return { kind: 'member', id: ud.id };
-    if ((ud.kind === 'footing' || ud.kind === 'pile') && ud.id) return { kind: ud.kind, id: ud.id };
+    if (ud.kind === 'node-instances' && h.instanceId !== undefined && ud.ids) return r(h, { kind: 'node', id: ud.ids[h.instanceId] });
+    if (ud.kind === 'member-instances' && h.instanceId !== undefined && ud.ids?.[h.instanceId]) return r(h, { kind: 'member', id: ud.ids[h.instanceId] });
+    if (ud.kind === 'member' && ud.id) return r(h, { kind: 'member', id: ud.id });
+    if ((ud.kind === 'footing' || ud.kind === 'pile') && ud.id) return r(h, { kind: ud.kind, id: ud.id });
   }
   return null;
 }

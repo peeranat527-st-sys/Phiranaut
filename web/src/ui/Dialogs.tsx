@@ -1,6 +1,6 @@
 /** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
 import { useState, type ReactNode } from 'react';
-import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE } from '../core/library/materials';
+import { addMaterial, copyMaterial, deleteMaterial, materialUsage, materialUseCount, SAMPLE_SOURCE } from '../core/library/materials';
 import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/library/sections';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
@@ -8,9 +8,10 @@ import { projectQuantities } from '../core/model/quantities';
 import { columnBaseNodes, createFootings, FOOTING_KIND_LABEL, footingVolume, foundationQuantities, FOUNDATION_RULES, asBuiltRangeErrors, parseAsBuiltList, pileDeviation, PILE_TYPE_LABEL, pileVolume, setPilesAsBuilt } from '../core/model/foundations';
 import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USAGE_LABEL, type ScheduleRow } from '../core/model/modeling';
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
-import { SECTION_SHAPES, type FootingKind, type Material, type PileType, type SectionShape } from '../core/model/schema';
+import { SECTION_SHAPES, type FootingKind, type Material, type OpeningKind, type PileType, type SectionShape, type SlabKind } from '../core/model/schema';
+import { addOpening, createSlabs, createSlabsFromBays, OPENING_KIND_LABEL, parsePointList, rectPolygon, slabBays, slabConcreteVolume, SLAB_DEFAULTS, SLAB_KIND_LABEL, slabNetArea, SLAB_RULES, slabTopZ } from '../core/model/slabs';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
-import { applyUnitPreset, defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
+import { UNIT_TABLE, applyUnitPreset, defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
 import { download, forgetFileHandle } from '../io/fileio';
 import { useApp } from '../store/store';
 import { du, fmt, fromInput, toInput, secSize } from './format';
@@ -170,14 +171,14 @@ function StoryDialog() {
   const [mem, setMem] = useState<string>(p.sections[0]?.id ?? '');
   return (
     <Modal title="Story Levels" wide>
-      <table className="tbl"><thead><tr><th>Name</th><th>Elevation ({L})</th><th>Height</th><th>Visible</th><th>Objects</th><th /></tr></thead><tbody>
+      <table className="tbl"><thead><tr><th>Name</th><th>Elevation ({L})</th><th>Height</th><th>Visible</th><th title="จุดต่อ / ชิ้นส่วน / พื้น">Objects</th><th /></tr></thead><tbody>
         {sortedStories(p).reverse().map(s => {
           const h = storyHeight(p, s.id), imp = storyImpact(p, s.id);
           return (
             <tr key={s.id} className={s.id === p.view.activeStoryId ? 'active' : ''}>
               <td>{s.name}</td><td className="num">{toInput('structureLength', s.elevation)}</td><td className="num">{h === null ? '—' : fmt('structureLength', h)}</td>
               <td><input type="checkbox" checked={s.visible} onChange={e => apply('แสดงชั้น', q => ({ ...q, stories: q.stories.map(x => x.id === s.id ? { ...x, visible: e.target.checked } : x) }))} /></td>
-              <td className="num">{imp.nodeIds.length} / {imp.memberIds.length}</td>
+              <td className="num">{imp.nodeIds.length} / {imp.memberIds.length} / {imp.slabIds.length}</td>
               <td className="nowrap">
                 <button className="mini" title="Activate" onClick={() => setView({ activeStoryId: s.id })}>◉</button>
                 <button className="mini" title="Duplicate (nodes + beams)" onClick={() => {
@@ -187,7 +188,7 @@ function StoryDialog() {
                   apply('ทำซ้ำชั้น', q => duplicateStory(q, s.id, nm, v));
                 }}>⧉</button>
                 <button className="mini" title="Delete" onClick={() => {
-                  if ((imp.nodeIds.length || imp.memberIds.length) && !window.confirm(`ชั้น ${s.name} มีจุดต่อ ${imp.nodeIds.length} จุด และชิ้นส่วน ${imp.memberIds.length} ชิ้น ซึ่งจะถูกลบด้วย ยืนยัน?`)) return;
+                  if ((imp.nodeIds.length || imp.memberIds.length || imp.slabIds.length) && !window.confirm(`ชั้น ${s.name} มีจุดต่อ ${imp.nodeIds.length} จุด, ชิ้นส่วน ${imp.memberIds.length} ชิ้น และพื้น ${imp.slabIds.length} แผ่น ซึ่งจะถูกลบด้วย ยืนยัน?`)) return;
                   apply('ลบชั้น', q => deleteStory(q, s.id, true));
                 }}>✕</button>
               </td>
@@ -396,6 +397,7 @@ function ScheduleDialog() {
         ))}
       </tbody></table></div>
       {(p.footings.length > 0 || p.piles.length > 0) && <FoundationSchedule blocked={q.status === 'blocked'} />}
+      {p.slabs.length > 0 && <SlabSchedule blocked={q.status === 'blocked'} />}
       {q.status === 'blocked' && <p className="note" data-testid="schedule-blocked">⚠ โมเดลมี Validation Error {q.errorCount} รายการ — ยอดรวมถูกระงับจนกว่าจะแก้ (ชิ้นที่ Invalid ไม่แสดงปริมาตร)</p>}
       <p className="note">Length = ความยาว analytical (จุดต่อถึงจุดต่อ) · ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิของชิ้นส่วนจริง (รวม level offset หัก end offset) เป็นปริมาณจากโมเดลแบบ provisional ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
     </Modal>
@@ -428,7 +430,7 @@ function MaterialDialog() {
           return (
             <tr key={m.id}><td>{m.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'material', id: m.id }]); useApp.getState().openDialog(null); }}>{m.name}</button></td><td>{m.kind}</td>
               <td className="num">{m.kind === 'concrete' ? `fc′ ${fmt('stress', m.fc)}` : `fy ${fmt('stress', m.fy)}`}</td><td className="num">{fmt('stress', m.E)}</td><td>{m.sample ? <em className="tag">sample</em> : <small>{m.source}</small>}</td>
-              <td className="num">{u.sections.length + u.members.length}</td>
+              <td className="num">{materialUseCount(u)}</td>
               <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกวัสดุ', q => copyMaterial(q, m.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบวัสดุ', q => deleteMaterial(q, m.id))}>✕</button></td></tr>
           );
         })}
@@ -498,7 +500,7 @@ function ValidationDialog() {
         {shown.length === 0 && <p className="note">ไม่พบปัญหา</p>}
         {shown.map(i => (
           <button key={i.key} className={'vitem ' + i.severity} onClick={() => {
-            const refs = i.refs.filter(r => r.kind === 'node' || r.kind === 'member' || r.kind === 'material' || r.kind === 'section' || r.kind === 'story' || r.kind === 'grid' || r.kind === 'footing' || r.kind === 'pile') as never[];
+            const refs = i.refs.filter(r => r.kind === 'node' || r.kind === 'member' || r.kind === 'material' || r.kind === 'section' || r.kind === 'story' || r.kind === 'grid' || r.kind === 'footing' || r.kind === 'pile' || r.kind === 'slab') as never[];
             if (refs.length) { select(refs); useApp.getState().openDialog(null); useApp.getState().message('info', `เลือก ${refs.length} รายการจาก ${i.code}`); }
           }}>
             <b>{i.severity.toUpperCase()}</b> <code>{i.code}</code> {i.message}
@@ -539,6 +541,8 @@ export default function Dialogs() {
     case 'schedule': return <ScheduleDialog />;
     case 'foundation': return <FoundationDialog />;
     case 'asBuilt': return <AsBuiltDialog />;
+    case 'slab': return <SlabDialog />;
+    case 'opening': return <OpeningDialog />;
     default: return null;
   }
 }
@@ -725,6 +729,174 @@ function FoundationSchedule({ blocked }: { blocked: boolean }) {
         <tr><td><button className="linkish" onClick={() => { select(p.footings.map(f => ({ kind: 'footing' as const, id: f.id }))); useApp.getState().openDialog(null); }}>ฐานราก</button></td><td className="num">{p.footings.length}</td><td></td><td className="num">{vol(fq.footingVolume)}</td></tr>
         <tr><td><button className="linkish" onClick={() => { select(p.piles.map(x => ({ kind: 'pile' as const, id: x.id }))); useApp.getState().openDialog(null); }}>เสาเข็ม</button></td><td className="num">{p.piles.length}</td><td className="num">{fmt('structureLength', fq.pileLength)}</td><td className="num">{vol(fq.pileVolume)}</td></tr>
       </tbody></table>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ slabs (Package 01.7)
+const m2 = (mm2: number) => `${(mm2 / UNIT_TABLE.area['m²']).toFixed(2)} m²`;
+
+/**
+ * Create slabs on a story: click grid bays on the plan (bays with beams on all four sides are
+ * marked), or paste a polygon. Kinds: on ground, cast-in-place, precast planks + topping.
+ */
+function SlabDialog() {
+  const p = useApp(s => s.project);
+  const apply = useApp(s => s.apply);
+  const stories = sortedStories(p);
+  const [storyId, setStoryId] = useState(p.view.activeStoryId && stories.some(s => s.id === p.view.activeStoryId) ? p.view.activeStoryId : stories[0]?.id ?? '');
+  const [kind, setKind] = useState<SlabKind>(storyId === stories[0]?.id ? 'onGround' : 'castInPlace');
+  const [mode, setMode] = useState<'bays' | 'polygon'>('bays');
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [f, setF] = useState(() => ({ thickness: toInput('sectionLength', SLAB_DEFAULTS[kind].thickness), topping: toInput('sectionLength', SLAB_DEFAULTS.precast.topping), offset: toInput('sectionLength', 0), span: 'x' as 'x' | 'y', poly: '' }));
+  const concrete = p.materials.filter(m => m.kind === 'concrete');
+  const [mat, setMat] = useState(concrete[0]?.id ?? '');
+  const SL = du('sectionLength'), L = du('structureLength');
+  const bays = storyId ? slabBays(p, storyId) : [];
+  const poly = parsePointList(f.poly, v => fromInput('structureLength', String(v), L) ?? NaN);
+  const numS = (v: string) => fromInput('sectionLength', v, SL) ?? NaN;
+  const setK = (k: SlabKind) => { setKind(k); setF({ ...f, thickness: toInput('sectionLength', SLAB_DEFAULTS[k].thickness) }); };
+  const toggle = (k: string) => { const n = new Set(picked); if (n.has(k)) n.delete(k); else n.add(k); setPicked(n); };
+  const opts = () => ({ kind, thickness: numS(f.thickness), topping: kind === 'precast' ? numS(f.topping) : 0, levelOffset: numS(f.offset), spanAngle: f.span === 'x' ? 0 : Math.PI / 2, materialId: mat });
+  const run = () => {
+    if (!canCreate) return;
+    let made: string[] = [], skipped: string[] = [];
+    const ok = apply(`สร้างพื้น`, q => {
+      if (mode === 'bays') { const r = createSlabsFromBays(q, storyId, [...picked], opts()); made = r.slabIds; skipped = r.skipped; return r.project; }
+      const r = createSlabs(q, storyId, [poly.points], opts()); made = r.slabIds; return r.project;
+    });
+    if (!ok) return;
+    const msg = useApp.getState().message;
+    if (skipped.length) msg('warning', `ข้าม ${skipped.length} ช่องที่มีพื้นอยู่แล้ว: ${skipped.join(', ')}`);
+    msg('success', `สร้างพื้น ${made.length} แผ่น`);
+    if (made.length) useApp.getState().select(made.map(id => ({ kind: 'slab' as const, id })));
+    useApp.getState().openDialog(null);
+  };
+  // plan picker (SVG, plan Y up)
+  const xs = bays.flatMap(b => b.polygon.map(q => q.x)), ys = bays.flatMap(b => b.polygon.map(q => q.y));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const W = 420, H = bays.length ? Math.max(120, Math.min(320, (W * (y1 - y0)) / Math.max(1, x1 - x0))) : 120, pad = 8;
+  const sx = (x: number) => pad + ((x - x0) / Math.max(1, x1 - x0)) * (W - 2 * pad), sy = (y: number) => H - pad - ((y - y0) / Math.max(1, y1 - y0)) * (H - 2 * pad);
+  const canCreate = !!storyId && !!mat && (mode === 'bays' ? picked.size > 0 : poly.points.length >= 3 && !poly.errors.length);
+  return (
+    <Modal title="Slab — พื้น" wide>
+      <div className="row">
+        <label>ชั้น <select className="pedit" data-testid="slab-story" value={storyId} onChange={e => { setStoryId(e.target.value); setPicked(new Set()); }}>{stories.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        {(Object.keys(SLAB_KIND_LABEL) as SlabKind[]).map(k => <label key={k}><input type="radio" data-testid={'slab-kind-' + k} checked={kind === k} onChange={() => setK(k)} /> {SLAB_KIND_LABEL[k]}</label>)}
+      </div>
+      <div className="row">
+        <label>{kind === 'precast' ? 'แผ่นพื้นหนา' : 'หนา'} <input className="pedit" data-testid="slab-thickness" style={{ width: 70 }} value={f.thickness} onChange={e => setF({ ...f, thickness: e.target.value })} /> {SL}</label>
+        {kind === 'precast' && <label>Topping <input className="pedit" data-testid="slab-topping" style={{ width: 70 }} value={f.topping} onChange={e => setF({ ...f, topping: e.target.value })} /> {SL}</label>}
+        {kind === 'precast' && <label>ทิศทางพาด <select className="pedit" data-testid="slab-span" value={f.span} onChange={e => setF({ ...f, span: e.target.value as 'x' | 'y' })}><option value="x">ตามแกน X</option><option value="y">ตามแกน Y</option></select></label>}
+        <label>ระดับหลังพื้นจากชั้น <input className="pedit" style={{ width: 70 }} value={f.offset} onChange={e => setF({ ...f, offset: e.target.value })} /> {SL}</label>
+        <label>วัสดุ <select className="pedit" value={mat} onChange={e => setMat(e.target.value)}>{concrete.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+      </div>
+      <div className="row">
+        <label><input type="radio" checked={mode === 'bays'} onChange={() => setMode('bays')} /> คลิกเลือกช่องกริด</label>
+        <label><input type="radio" data-testid="slab-mode-polygon" checked={mode === 'polygon'} onChange={() => setMode('polygon')} /> พิกัดรูปหลายเหลี่ยม</label>
+      </div>
+      {mode === 'bays' && (!bays.length ? <p className="note warn">ต้องมีเส้นกริดอย่างน้อย 2 เส้นในแต่ละแกน</p> : <>
+        <svg width={W} height={H} className="bay-picker" data-testid="slab-bays" style={{ background: '#fff', border: '1px solid #ccd', display: 'block' }}>
+          {bays.map(b => {
+            const on = picked.has(b.key);
+            const fill = b.occupied ? '#c8d8ec' : on ? '#7fb3e6' : b.supported ? '#e4f2e1' : '#f1f1f1';
+            const pts = b.polygon.map(q => `${sx(q.x)},${sy(q.y)}`).join(' ');
+            return (
+              <g key={b.key} data-testid={'slab-bay-' + b.label} onClick={() => !b.occupied && toggle(b.key)} style={{ cursor: b.occupied ? 'not-allowed' : 'pointer' }}>
+                <polygon points={pts} fill={fill} stroke="#889" strokeDasharray={b.supported ? undefined : '4 3'} />
+                <text x={(sx(b.polygon[0].x) + sx(b.polygon[2].x)) / 2} y={(sy(b.polygon[0].y) + sy(b.polygon[2].y)) / 2} fontSize={10} textAnchor="middle" fill="#334">{b.label}{b.occupied ? ' ▣' : on ? ' ✓' : ''}</text>
+              </g>
+            );
+          })}
+        </svg>
+        <div className="row">
+          <button className="btn" data-testid="slab-pick-supported" onClick={() => setPicked(new Set(bays.filter(b => b.supported && !b.occupied).map(b => b.key)))}>เลือกทุกช่องที่มีคานครบ 4 ด้าน ({bays.filter(b => b.supported && !b.occupied).length})</button>
+          <button className="btn" onClick={() => setPicked(new Set(bays.filter(b => !b.occupied).map(b => b.key)))}>เลือกทุกช่องที่ว่าง</button>
+          <button className="btn" onClick={() => setPicked(new Set())}>ล้าง</button>
+        </div>
+        <p className="note">เขียว = มีคานครบ 4 ด้าน · เส้นประ = ยังมีด้านที่ไม่มีคาน · ฟ้า = มีพื้นอยู่แล้ว · เลือกแล้ว {picked.size} ช่อง</p>
+      </>)}
+      {mode === 'polygon' && <>
+        <textarea className="pedit" data-testid="slab-poly-text" rows={6} style={{ width: '100%', fontFamily: 'monospace' }} value={f.poly} placeholder={'0, 0\n6, 0\n6, 3\n3, 3\n3, 6\n0, 6'} onChange={e => setF({ ...f, poly: e.target.value })} />
+        <p className="note">จุดละบรรทัด <code>x, y</code> หน่วย {L} ตามลำดับรอบรูป (ทิศใดก็ได้) · อ่านได้ {poly.points.length} จุด</p>
+        {poly.errors.map(e => <p key={e} className="note warn">{e}</p>)}
+      </>}
+      <p className="note">ความหนาเริ่มต้นและเกณฑ์ความหนาขั้นต่ำเป็น<b>ค่าตัวอย่าง</b> ({SLAB_RULES.source}) · ปริมาตรพื้นคิดจากขอบที่วาด (แนวกริด) ยังไม่หักส่วนที่ซ้อนกับคาน/เสา · ยังไม่มีการคำนวณน้ำหนัก/เหล็กเสริม</p>
+      <div className="actions"><button className="btn pri" data-testid="slab-create" disabled={!canCreate} onClick={run}>สร้างพื้น</button></div>
+    </Modal>
+  );
+}
+
+/** Add an opening (stair, shaft …) to the selected slab: a rectangle by centre and size, or a polygon. */
+function OpeningDialog() {
+  const p = useApp(s => s.project);
+  const sel = useApp(s => s.selection);
+  const apply = useApp(s => s.apply);
+  const slab = sel.length === 1 && sel[0].kind === 'slab' ? p.slabs.find(s => s.id === sel[0].id) : undefined;
+  const L = du('structureLength');
+  const c0 = slab ? { x: slab.boundary.reduce((a, q) => a + q.x, 0) / slab.boundary.length, y: slab.boundary.reduce((a, q) => a + q.y, 0) / slab.boundary.length } : { x: 0, y: 0 };
+  const [kind, setKind] = useState<OpeningKind>('stair');
+  const [mode, setMode] = useState<'rect' | 'polygon'>('rect');
+  const [f, setF] = useState(() => ({ name: '', cx: toInput('structureLength', c0.x), cy: toInput('structureLength', c0.y), w: toInput('structureLength', 1200), l: toInput('structureLength', 2400), poly: '' }));
+  const n = (v: string) => fromInput('structureLength', v, L) ?? NaN;
+  const poly = parsePointList(f.poly, v => fromInput('structureLength', String(v), L) ?? NaN);
+  if (!slab) return <Modal title="Opening — ช่องเปิด"><p className="note warn">เลือกพื้น 1 แผ่นก่อน</p></Modal>;
+  const boundary = mode === 'rect' ? rectPolygon(n(f.cx), n(f.cy), n(f.w), n(f.l)) : poly.points;
+  // PR #10 review: a polygon with unreadable lines is never created from the lines that were read
+  const blocked = boundary.length < 3 || (mode === 'polygon' && poly.errors.length > 0);
+  const run = () => {
+    if (blocked) return;
+    let id = '';
+    const ok = apply(`เพิ่มช่องเปิดในพื้น ${slab.id}`, q => { const r = addOpening(q, slab.id, { kind, name: f.name, boundary }); id = r.openingId; return r.project; });
+    if (!ok) return;
+    useApp.getState().message('success', `เพิ่มช่องเปิด ${id} ในพื้น ${slab.id}`);
+    useApp.getState().openDialog(null);
+  };
+  const T = (k: 'cx' | 'cy' | 'w' | 'l', label: string) => <label>{label} <input className="pedit" data-testid={'op-' + k} style={{ width: 70 }} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /> {L}</label>;
+  return (
+    <Modal title={`Opening — ช่องเปิดในพื้น ${slab.id}`}>
+      <div className="row">
+        <label>ชนิด <select className="pedit" value={kind} onChange={e => setKind(e.target.value as OpeningKind)}>{(Object.keys(OPENING_KIND_LABEL) as OpeningKind[]).map(k => <option key={k} value={k}>{OPENING_KIND_LABEL[k]}</option>)}</select></label>
+        <label>ชื่อ <input className="pedit" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
+      </div>
+      <div className="row">
+        <label><input type="radio" checked={mode === 'rect'} onChange={() => setMode('rect')} /> สี่เหลี่ยม (ศูนย์กลาง + ขนาด)</label>
+        <label><input type="radio" checked={mode === 'polygon'} onChange={() => setMode('polygon')} /> พิกัดรูปหลายเหลี่ยม</label>
+      </div>
+      {mode === 'rect' ? <div className="row">{T('cx', 'x')}{T('cy', 'y')}{T('w', 'กว้าง (X)')}{T('l', 'ยาว (Y)')}</div> : <>
+        <textarea className="pedit" data-testid="op-poly-text" rows={5} style={{ width: '100%', fontFamily: 'monospace' }} value={f.poly} onChange={e => setF({ ...f, poly: e.target.value })} />
+        {poly.errors.map(e => <p key={e} className="note warn">{e}</p>)}
+      </>}
+      <p className="note">ช่องเปิดต้องอยู่ภายในพื้นทั้งหมด ไม่แตะขอบพื้น และไม่ซ้อนกับช่องเปิดอื่น · ช่องชิดขอบให้แก้รูปพื้นแทน</p>
+      <div className="actions"><button className="btn pri" data-testid="op-create" disabled={blocked} onClick={run}>เพิ่มช่องเปิด</button></div>
+    </Modal>
+  );
+}
+
+function SlabSchedule({ blocked }: { blocked: boolean }) {
+  const p = useApp(s => s.project);
+  const select = useApp(s => s.select);
+  const V = du('volume'), SL = du('sectionLength');
+  const story = new Map(p.stories.map(s => [s.id, s.name]));
+  const kinds = (Object.keys(SLAB_KIND_LABEL) as SlabKind[]).filter(k => p.slabs.some(s => s.kind === k));
+  const csv = () => {
+    const rows = p.slabs.map(s => [s.id, s.name, s.kind, story.get(s.storyId) ?? s.storyId, toInput('structureLength', slabTopZ(p, s)), toInput('sectionLength', s.thickness), s.kind === 'precast' ? toInput('sectionLength', s.topping) : '', s.openings.length,
+      blocked ? '' : (slabNetArea(s) / UNIT_TABLE.area['m²']).toFixed(4), blocked ? '' : toInput('volume', slabConcreteVolume(s))]);
+    const text = toCsv(['ID', 'Name', 'Kind', 'Story', `Top (${du('structureLength')})`, `Thickness (${SL})`, `Topping (${SL})`, 'Openings', 'Net area (m²)', `Cast concrete (${V})`], rows)
+      + '\r\n' + toCsv(['# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ. Slab boundary as drawn; overlap with beams/columns not deducted. Precast: concrete = topping only.' + (blocked ? ' Model has validation errors: quantities withheld.' : '')], []);
+    download('\ufeff' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-slab-schedule.csv', 'text/csv');
+  };
+  return (
+    <>
+      <h4>พื้น <button className="btn" onClick={csv}>Export CSV</button></h4>
+      <table className="tbl" data-testid="schedule-slabs"><thead><tr><th>ชนิด</th><th>จำนวน</th><th>พื้นที่สุทธิ</th><th>คอนกรีตหล่อในที่ ({V})</th></tr></thead><tbody>
+        {kinds.map(k => {
+          const ss = p.slabs.filter(s => s.kind === k);
+          return <tr key={k}><td><button className="linkish" onClick={() => { select(ss.map(s => ({ kind: 'slab' as const, id: s.id }))); useApp.getState().openDialog(null); }}>{SLAB_KIND_LABEL[k]}</button></td><td className="num">{ss.length}</td>
+            <td className="num">{blocked ? 'Blocked' : m2(ss.reduce((a, s) => a + slabNetArea(s), 0))}</td><td className="num">{blocked ? 'Blocked' : fmt('volume', ss.reduce((a, s) => a + slabConcreteVolume(s), 0))}</td></tr>;
+        })}
+      </tbody></table>
+      <p className="note">พื้นสำเร็จรูป: คอนกรีตหล่อในที่ = topping เท่านั้น · พื้นที่แผ่นพื้น = พื้นที่สุทธิ · ขอบพื้นตามที่วาด ยังไม่หักส่วนที่ซ้อนกับคาน/เสา</p>
     </>
   );
 }

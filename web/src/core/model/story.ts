@@ -57,6 +57,8 @@ export function addStory(p: Project, name: string, elevation: number, descriptio
 export interface StoryImpact {
   nodeIds: string[];
   memberIds: string[];
+  /** Package 01.7: slabs placed on the story */
+  slabIds: string[];
 }
 
 export function storyImpact(p: Project, storyId: string): StoryImpact {
@@ -65,7 +67,7 @@ export function storyImpact(p: Project, storyId: string): StoryImpact {
   const memberIds = p.members
     .filter(m => ns.has(m.startNode) || ns.has(m.endNode) || (m.type === 'beam' ? m.storyId === storyId : m.baseStoryId === storyId || m.topStoryId === storyId))
     .map(m => m.id);
-  return { nodeIds, memberIds };
+  return { nodeIds, memberIds, slabIds: p.slabs.filter(s => s.storyId === storyId).map(s => s.id) };
 }
 
 /**
@@ -96,22 +98,23 @@ export function updateStory(p: Project, storyId: string, patch: Partial<Pick<Sto
 /** Delete a story. With objects present, `cascade` deletes its nodes and connected members. */
 export function deleteStory(p: Project, storyId: string, cascade = false): Project {
   const imp = storyImpact(p, storyId);
-  if ((imp.nodeIds.length || imp.memberIds.length) && !cascade) {
-    throw new Error(`ชั้นนี้มีจุดต่อ ${imp.nodeIds.length} จุด และชิ้นส่วน ${imp.memberIds.length} ชิ้น`);
+  if ((imp.nodeIds.length || imp.memberIds.length || imp.slabIds.length) && !cascade) {
+    throw new Error(`ชั้นนี้มีจุดต่อ ${imp.nodeIds.length} จุด, ชิ้นส่วน ${imp.memberIds.length} ชิ้น และพื้น ${imp.slabIds.length} แผ่น`);
   }
-  const ns = new Set(imp.nodeIds), ms = new Set(imp.memberIds);
+  const ns = new Set(imp.nodeIds), ms = new Set(imp.memberIds), ss = new Set(imp.slabIds);
   return {
     ...p,
     stories: p.stories.filter(s => s.id !== storyId),
     nodes: p.nodes.filter(n => !ns.has(n.id)),
     members: p.members.filter(m => !ms.has(m.id)),
+    slabs: p.slabs.filter(s => !ss.has(s.id)),
     view: p.view.activeStoryId === storyId ? { ...p.view, activeStoryId: null } : p.view,
   };
 }
 
 /**
  * Duplicate a story: new level at `elevation` with copies of the source story's
- * nodes and beams. Columns are not copied (they span between stories).
+ * nodes, beams and slabs (with their openings, new ids). Columns are not copied (they span between stories).
  */
 export function duplicateStory(p: Project, storyId: string, name: string, elevation: number): Project {
   const src = p.stories.find(s => s.id === storyId);
@@ -125,7 +128,12 @@ export function duplicateStory(p: Project, storyId: string, name: string, elevat
   const beams = p.members.filter(m => m.type === 'beam' && map.has(m.startNode) && map.has(m.endNode));
   const bIds = nextIds('B', q.members.map(m => m.id), beams.length);
   const copies = beams.map((m, i) => ({ ...m, id: bIds[i], startNode: map.get(m.startNode)!, endNode: map.get(m.endNode)!, storyId: newStory.id }));
-  q = { ...q, nodes: [...q.nodes, ...nodes], members: [...q.members, ...copies] };
+  const srcSlabs = p.slabs.filter(s => s.storyId === storyId);
+  const sIds = nextIds('SL', q.slabs.map(s => s.id), srcSlabs.length);
+  const oIds = nextIds('OP', q.slabs.flatMap(s => s.openings.map(o => o.id)), srcSlabs.reduce((a, s) => a + s.openings.length, 0));
+  let k = 0;
+  const slabs = srcSlabs.map((s, i) => ({ ...structuredClone(s), id: sIds[i], storyId: newStory.id, openings: s.openings.map(o => ({ ...structuredClone(o), id: oIds[k++] })) }));
+  q = { ...q, nodes: [...q.nodes, ...nodes], members: [...q.members, ...copies], slabs: [...q.slabs, ...slabs] };
   return q;
 }
 
