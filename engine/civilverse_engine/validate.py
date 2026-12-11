@@ -365,6 +365,9 @@ def validate(p: ProjectFile) -> list[Issue]:
             push("error", "INVALID_SECTION_REF", f"{m.id}: section {m.sectionId} not found", ref)
         if m.materialId not in mats:
             push("error", "INVALID_MATERIAL_REF", f"{m.id}: material {m.materialId} not found", ref)
+        # Package 01.9: end releases are referenced by roof-framing webs, purlins, braces and posts
+        if m.releaseId is not None and not any(r.id == m.releaseId for r in p.future.endReleases):
+            push("error", "INVALID_RELEASE_REF", f"{m.id}: end release {m.releaseId} not found", ref)
         sec = secs.get(m.sectionId)
         if sec is not None and sec.materialId != m.materialId:
             push("info", "MATERIAL_DIFFERS_FROM_SECTION", f"{m.id}: material differs from section {sec.name}", ref)
@@ -404,7 +407,8 @@ def validate(p: ProjectFile) -> list[Issue]:
             vertical = abs(b.z - a.z) / L >= 0.999999
             if m.type == "column" and not vertical:
                 push("warning", "INCLINED_COLUMN", f"{m.id}: inclined column", ref)
-            if m.type == "beam" and vertical:
+            # a vertical web of a truss is framing, not a mis-drawn beam (Package 01.9)
+            if m.type == "beam" and vertical and not isinstance(m.metadata.get("trussRole"), str):
                 push("warning", "VERTICAL_BEAM", f"{m.id}: vertical beam", ref)
         sig = "|".join(sorted((m.startNode, m.endNode)))
         prev = pair_seen.get(sig)

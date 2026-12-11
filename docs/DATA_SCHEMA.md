@@ -267,6 +267,13 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - เป็นขั้น migration แรกที่เปลี่ยนรูปแบบค่าเดิม (ขั้น v1 → v2 เพิ่ม field อย่างเดียว)
 - (สถานะเมื่อออก v3 — Package 01.3) ไฟล์ที่ `schemaVersion` มากกว่า 3 ถูกปฏิเสธ · **ปัจจุบัน** รุ่นสูงสุดคือ 4 ดูหัวข้อ Top level
 
+## End releases และ metadata ของโครงหลังคา (Package 01.9 · ไม่แก้ schema)
+- `future.endReleases[]`: `{ id, name, start[6], end[6] }` ลำดับ DOF `ux, uy, uz, rx, ry, rz` และ `true` = ปล่อย · `R-PIN` = `[F,F,F,F,T,T]` ทั้งสองปลาย
+- `Member.releaseId` ต้องอ้างถึง release ที่มีอยู่ ไม่เช่นนั้นเป็น `INVALID_RELEASE_REF` (error)
+- โครงถัก: `metadata.roofFraming: true`, `trussRole` (`top|bottom|vertical|diagonal|purlin|brace`), `truss` (`T1`…), `bay`
+- โครงจันทัน: `metadata.roofFraming: true`, `framingRole` (`ridge|hip|valley|rafter|jack|tie|post|strut|purlin|brace`), `roof` (`gable|hip|shed`)
+- คานที่ถูกแบ่งอัตโนมัติ: `metadata.splitFrom` = id คานเดิม
+
 ## Versioning
 เมื่อแก้ schema ให้:
 1. bump `SCHEMA_VERSION` ทั้งใน TypeScript และ Python

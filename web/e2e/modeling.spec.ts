@@ -322,3 +322,84 @@ test('steel sections: pick from the sample table, properties computed, beam weig
   await expect(page.getByTestId('member-weight')).toContainText(kg.toFixed(1).slice(0, -2)); // e.g. "82.0" → "82"
   expect(await state(page, 's.issues.filter(i => i.code === "SECTION_PROPS_PENDING").length')).toBe(0);
 });
+
+test('2D plan and elevation views beside the 3D view; picking selects the member (01.9c)', async ({ page }) => {
+  await page.getByRole('button', { name: 'View' }).click();
+  await page.getByRole('menuitem', { name: /Plan View \(2D\)/ }).click();
+  const panel = page.getByTestId('view2d');
+  await expect(panel).toContainText('Plan View — Floor 2');
+  await expect(panel.locator('g.v2-member')).toHaveCount(41); // 17 beams + 12 columns below + 12 above
+  await expect(page.locator('canvas')).toBeVisible(); // 3D stays beside it
+  await panel.locator('g.v2-member[data-member="B-001"]').click();
+  expect(await state(page, 's.selection')).toEqual([{ kind: 'member', id: 'B-001' }]);
+  await expect(page.locator('.properties h3')).toHaveText('BEAM B-001');
+  await expect(panel.locator('g.v2-member.sel')).toHaveCount(1);
+  await panel.getByLabel('plan story').selectOption({ label: 'Roof' });
+  await expect(panel.locator('g.v2-member')).toHaveCount(29); // 17 beams + 12 columns below, none above
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: '../docs/screenshots/package01-9c-plan.png' });
+  await panel.getByRole('button', { name: 'Elevation' }).click();
+  await panel.getByLabel('elevation grid').selectOption({ label: 'Grid A' });
+  await expect(panel).toContainText('Elevation — Grid A');
+  await expect(panel.locator('g.v2-member')).toHaveCount(15); // 9 columns + 6 beams
+  await expect(panel.locator('.v2-level')).toHaveCount(4);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: '../docs/screenshots/package01-9c-elevation.png' });
+  await panel.getByRole('button', { name: 'close 2D view' }).click();
+  await expect(page.getByTestId('view2d')).toHaveCount(0);
+});
+
+
+test('steel roof framing: Howe trusses, purlins and bracing on the Roof level (01.9a)', async ({ page }) => {
+  await page.getByRole('button', { name: '△ Roof Truss', exact: true }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('button', { name: '＋ หน้าตัดเหล็กตัวอย่าง' }).click();
+  await expect(dlg.getByLabel('section purlin')).toHaveValue(/.+/);
+  await expect(dlg.getByTestId('truss-summary')).toContainText('โครงถัก 5 ชุด');
+  await expect(dlg.getByTestId('truss-summary')).toContainText('10 ช่อง');
+  await expect(dlg.getByTestId('truss-preview').locator('line')).toHaveCount(39); // 12 top + 10 bottom + 9 verticals + 8 diagonals
+  await dlg.getByRole('button', { name: 'สร้างโครงหลังคาเหล็ก' }).click();
+  await page.keyboard.press('Escape');
+  expect(await state(page, 's.project.members.filter(m => m.metadata.trussRole === "purlin").length')).toBe(44);
+  expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);
+  expect(await state(page, 's.issues.map(i => i.code).includes("DISCONNECTED_GROUPS")')).toBe(false);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: '../docs/screenshots/package01-9a-roof-truss.png' });
+});
+
+test('steel rafter roof: gable of box rafters and C purlins with posts (01.9b)', async ({ page }) => {
+  await page.getByRole('button', { name: '⋀ Steel Roof', exact: true }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('button', { name: '＋ หน้าตัดเหล็กกล่อง/ตัวซี ตัวอย่าง' }).click();
+  await expect(dlg.getByLabel('rafter section purlin')).toHaveValue(/.+/);
+  await expect(dlg.getByTestId('rafter-summary')).toContainText('จันทัน @ 1.200 m');
+  await expect(dlg.getByTestId('rafter-preview').locator('line')).toHaveCount(37); // 1 ridge + 11 × 2 rafters + 7 × 2 purlin rows
+  await dlg.getByRole('button', { name: 'สร้างโครงหลังคาเหล็ก' }).click();
+  await page.keyboard.press('Escape');
+  expect(await state(page, 's.project.members.filter(m => m.metadata.framingRole === "post" && m.type === "column").length')).toBe(4);
+  expect(await state(page, 's.project.sections.some(x => x.shape === "lippedChannel")')).toBe(true);
+  expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);
+  expect(await state(page, 's.issues.map(i => i.code).includes("DISCONNECTED_GROUPS")')).toBe(false);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: '../docs/screenshots/package01-9b-rafter-roof.png' });
+});
+
+test('steel rafter roof: L-shaped hip with valley, ties and struts (01.9b)', async ({ page }) => {
+  await page.getByRole('button', { name: '⋀ Steel Roof', exact: true }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('button', { name: '＋ หน้าตัดเหล็กกล่อง/ตัวซี ตัวอย่าง' }).click();
+  await dlg.getByLabel('rafter shape').selectOption('hip');
+  await dlg.getByLabel('rafter grid y2').selectOption({ index: 1 }); // main: A–D × 1–2 (12 × 5 m)
+  await dlg.getByLabel('rafter wing').check(); // wing: A–B × 1–3 (4 × 10 m)
+  await dlg.getByLabel('rafter ties').check();
+  await dlg.getByLabel('rafter struts').check();
+  await expect(dlg.getByTestId('rafter-preview').locator('line[data-role="valley"]')).toHaveCount(1);
+  await dlg.getByRole('button', { name: 'สร้างโครงหลังคาเหล็ก' }).click();
+  await page.keyboard.press('Escape');
+  for (const role of ['valley', 'tie', 'strut', 'brace']) expect(await state(page, `s.project.members.filter(m => m.metadata.framingRole === "${role}").length`)).toBeGreaterThan(0);
+  expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);
+  expect(await state(page, 's.issues.map(i => i.code).includes("DISCONNECTED_GROUPS")')).toBe(false);
+  expect(await state(page, 's.issues.map(i => i.code).includes("SECTION_PROPS_PENDING")')).toBe(false);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: '../docs/screenshots/package01-9b-l-roof.png' });
+});

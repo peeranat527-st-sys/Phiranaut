@@ -268,6 +268,21 @@
   - ตารางขนาด (`steelTable.ts`) เก็บเฉพาะชื่อและขนาด เป็น **ค่าตัวอย่าง** จนกว่า Founder ตรวจกับ มอก. 1227 / 1228 / 107
 - **แทนที่:** สถานะ Pending ของหน้าตัดเหล็ก (Package 01) และ CARDINAL_POINT_PENDING ของ cardinal 10
 
+### ADR-028 โครงหลังคาเหล็กจากคานเดิม + end release (Package 01.9 · ไม่แก้ schema)
+- **บริบท:** ผู้ใช้ต้องการโครงหลังคาเหล็กรูปพรรณ ทั้งแบบโครงถักและแบบเหล็กกล่อง + แปตัวซี ศึกษาแนวคิดจาก Revit/Robot ([ROOF_FRAMING_STUDY.md](ROOF_FRAMING_STUDY.md))
+- **การตัดสินใจ:**
+  - ทุกชิ้นเป็น beam (ดั้งเป็น column) มี `metadata.trussRole` (โครงถัก) หรือ `metadata.framingRole` (โครงจันทัน) ไม่เพิ่มชนิดวัตถุ จึงไม่แก้ schema
+  - `trussLayout()` / `rafterRoofLayout()` / `roofGeometry()` เป็นฟังก์ชันบริสุทธิ์ ตัวสร้างจะตัดทุกเส้นที่จุดตัดกับเส้นโครงอื่น จุดต่อเดิม และคานเดิม จึงต่อกันเป็นโมเดลวิเคราะห์เดียว
+  - เพิ่ม `splitBeamsAt()` แบ่งคานเดิมที่จุดรองรับ (กระจาย `levelOffsets` และ end offset ไม่แบ่งคานที่มี release)
+  - end release ใช้ `future.endReleases` เดิม ลำดับ DOF `ux, uy, uz, rx, ry, rz`, `true` = ปล่อย · `R-PIN` = ปล่อย ry, rz สองปลาย
+  - ชิ้นส่วนโครงหลังคาใช้ `cardinalPoint: 10` แทนค่าเริ่มต้น 8 ของคาน เพราะจุดต่อคือแนวศูนย์กลางของโครง
+  - ผืนหลังคาไม่สร้างเป็น Slab เพราะ Slab ของ 01.7 เป็นรูปหลายเหลี่ยมราบ (งานแผ่นพื้นลาดเอียงที่ทำในเครื่องไม่ได้นำมา)
+- **ผลต่อฟังก์ชันเดิม:** `validateProject` (TS/Python) เพิ่ม `INVALID_RELEASE_REF` และยกเว้น `VERTICAL_BEAM` เมื่อมี `metadata.trussRole` ไม่มีฟังก์ชันใดถูกแทนที่
+
+### ADR-029 มุมมอง 2D จาก spec เดียวกับ 3D (Package 01.9c · ไม่แก้ schema)
+- `render/views2d.ts` ฉายกล่องของชิ้นส่วนจาก `memberRenderSpec` (ตัวเดียวกับภาพ 3D รวม cardinal point และ level offset) แล้วใช้ convex hull เป็นรูปตัด จึงตรงกับ 3D เสมอ
+- แปลนแสดงพื้นของชั้น (ช่องเปิดเป็นรู) และฐานรากบนชั้นล่างสุด · สถานะการเปิดมุมมอง 2D เป็น UI state ไม่บันทึกลงไฟล์
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```

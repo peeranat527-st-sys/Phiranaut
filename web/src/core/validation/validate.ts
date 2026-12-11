@@ -126,6 +126,8 @@ export function validateProject(p: Project): ValidationIssue[] {
     if (!b) push('error', 'MISSING_NODE_REF', `${m.id}: ไม่พบจุดปลาย ${m.endNode}`, ref);
     if (!secs.has(m.sectionId)) push('error', 'INVALID_SECTION_REF', `${m.id}: ไม่พบหน้าตัด ${m.sectionId}`, ref);
     if (!mats.has(m.materialId)) push('error', 'INVALID_MATERIAL_REF', `${m.id}: ไม่พบวัสดุ ${m.materialId}`, ref);
+    // Package 01.9: end releases are referenced by roof-framing webs, purlins, braces and posts
+    if (m.releaseId !== null && !p.future.endReleases.some(r => r.id === m.releaseId)) push('error', 'INVALID_RELEASE_REF', `${m.id}: ไม่พบ end release ${m.releaseId}`, ref);
     const sec = secs.get(m.sectionId);
     if (sec && sec.materialId !== m.materialId) push('info', 'MATERIAL_DIFFERS_FROM_SECTION', `${m.id}: วัสดุของชิ้นส่วนต่างจากวัสดุของหน้าตัด ${sec.name}`, ref);
     if (m.type === 'beam' && cardinalPointPending(m.cardinalPoint, sec?.shape)) push('warning', 'CARDINAL_POINT_PENDING', `${m.id}: cardinal point ${m.cardinalPoint} ของหน้าตัด ${sec!.shape} ยัง Pending (ยังไม่คำนวณ shear center ของหน้าตัดไม่สมมาตร) — วางที่ centroid แทน`, ref);
@@ -153,7 +155,8 @@ export function validateProject(p: Project): ValidationIssue[] {
       if (Number.isFinite(L) && L > tol) {
         const vertical = Math.abs(b.z - a.z) / L >= 0.999999;
         if (m.type === 'column' && !vertical) push('warning', 'INCLINED_COLUMN', `${m.id}: เสาไม่ตั้งฉาก (เอียง)`, ref);
-        if (m.type === 'beam' && vertical) push('warning', 'VERTICAL_BEAM', `${m.id}: คานอยู่ในแนวดิ่ง`, ref);
+        // a vertical web of a truss is framing, not a mis-drawn beam (Package 01.9)
+        if (m.type === 'beam' && vertical && typeof m.metadata.trussRole !== 'string') push('warning', 'VERTICAL_BEAM', `${m.id}: คานอยู่ในแนวดิ่ง`, ref);
       }
       const sig = [m.startNode, m.endNode].sort().join('|');
       const prev = pairSeen.get(sig);

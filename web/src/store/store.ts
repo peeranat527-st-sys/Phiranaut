@@ -18,6 +18,9 @@ export type LogLevel = 'info' | 'success' | 'warning' | 'error';
 export interface LogEntry { t: number; level: LogLevel; text: string }
 export type CameraView = 'iso' | 'top' | 'front' | 'side' | 'fit';
 
+/** Package 01.9c: 2D view beside the 3D view (UI state only, not saved). Plan = the active story. */
+export type View2DState = { kind: 'plan' } | { kind: 'elevation'; axis: 'x' | 'y'; gridId: string } | null;
+
 export interface AppState {
   project: Project;
   history: HistoryState;
@@ -49,9 +52,11 @@ export interface AppState {
   log: LogEntry[];
   cameraRequest: { view: CameraView; n: number };
   dialog: string | null;
+  view2d: View2DState;
 
   apply: (label: string, fn: (p: Project) => Project) => boolean;
   setView: (patch: Partial<ViewSettings>) => void;
+  setView2d: (v: View2DState) => void;
   undo: () => void;
   redo: () => void;
   load: (p: Project, fileName: string | null, label: string) => void;
@@ -151,6 +156,7 @@ export const useApp = create<AppState>((set, get) => ({
   savedContent: contentKey(initial),
   fileName: null,
   selection: [],
+  view2d: null,
   hover: null,
   tool: 'select',
   pendingNode: null,
@@ -191,6 +197,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   // view settings are part of the file but are not undoable edits; they have their own flag (M06)
+  setView2d: v => set({ view2d: v }),
   setView: patch => set(s => ({ project: { ...s.project, view: { ...s.project.view, ...patch } }, viewDirty: true })),
 
   undo: () => step(get, set, 'undo'),

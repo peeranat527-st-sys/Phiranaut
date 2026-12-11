@@ -18,6 +18,8 @@ import { parseProjectWithReport } from '../core/model/serialize';
 import type { Member, Project } from '../core/model/schema';
 import { sortedStories } from '../core/model/story';
 import { validateProject } from '../core/validation/validate';
+import { ensureSampleRoofSections, generateRoofFraming } from '../core/model/trusses';
+import { ensureSampleRafterSections, generateRafterRoof } from '../core/model/rafters';
 
 const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../samples');
 const FIXED = new Date('2026-12-10T00:00:00.000Z');
@@ -263,6 +265,41 @@ function validationCases(): { name: string; project: Project }[] {
   add('cardinal 11 on channel is pending', p => {
     p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id });
     lone(p, [90000, 0, 0], [94000, 0, 0], { sectionId: 'SEC-CH', cardinalPoint: 11 });
+  });
+  // Package 01.9a: steel roof trusses on the Roof level (webs pinned, verticals are framing)
+  add('no issue: steel roof trusses', p => {
+    const steel = p.materials.find(m => m.kind === 'steel')!.id;
+    const s = ensureSampleRoofSections(p, steel);
+    const roof = s.project.stories.find(x => x.name === 'Roof')!;
+    const r = generateRoofFraming(s.project, {
+      footprint: { x0: 0, x1: Math.max(...p.grids.x.map(g => g.coord)), y0: 0, y1: Math.max(...p.grids.y.map(g => g.coord)) },
+      eaveZ: roof.elevation, ridgeAxis: 'x', maxTrussSpacing: 4000, materialId: steel, bracing: true,
+      layout: { type: 'howe', profile: 'duo', pitchDeg: 20, heel: 300, panels: 0, maxPurlinSpacing: 1500, overhang: 600 },
+      sections: { top: s.ids.chord, bottom: s.ids.chord, web: s.ids.web, purlin: s.ids.purlin, brace: s.ids.brace },
+    });
+    Object.assign(p, r.project);
+  });
+  // Package 01.9b: steel hip rafter roof with ties and struts over one 8 × 5 m part of the roof (keeps the file small)
+  add('no issue: steel hip rafter roof with ties and struts', p => {
+    const steel = p.materials.find(m => m.kind === 'steel')!.id;
+    const s = ensureSampleRafterSections(p, steel);
+    const roof = s.project.stories.find(x => x.name === 'Roof')!;
+    const r = generateRafterRoof(s.project, {
+      shape: 'hip', footprint: { x0: 0, x1: 8000, y0: 0, y1: 5000 }, eaveZ: roof.elevation, pitchDeg: 30, overhang: 600, ridgeAxis: 'x',
+      maxRafterSpacing: 2000, maxPurlinSpacing: 1500, materialId: steel, posts: true, bracing: false, ties: true, struts: true,
+      sections: { rafter: s.ids.rafter, ridge: s.ids.ridge, hip: s.ids.ridge, purlin: s.ids.purlin, post: s.ids.post, brace: null },
+    });
+    Object.assign(p, r.project);
+  });
+  add('release refs and vertical beams', p => {
+    const b = p.members.filter(m => m.type === 'beam');
+    b[0].releaseId = 'R-404';
+    p.future.endReleases.push({ id: 'R-OK', name: 'pinned', start: [false, false, false, false, true, true], end: [false, false, false, false, true, true] });
+    b[1].releaseId = 'R-OK';
+    const n1 = p.nodes[0];
+    p.nodes.push({ ...n1, id: 'N-V1', z: n1.z + 20000, storyId: null }, { ...n1, id: 'N-V2', z: n1.z + 21000, storyId: null }, { ...n1, id: 'N-V3', z: n1.z + 22000, storyId: null });
+    p.members.push({ ...b[2], id: 'B-VTRUSS', startNode: 'N-V1', endNode: 'N-V2', storyId: null, metadata: { trussRole: 'vertical' } } as Member,
+      { ...b[2], id: 'B-VPLAIN', startNode: 'N-V2', endNode: 'N-V3', storyId: null, metadata: {} } as Member);
   });
   return cases;
 }
