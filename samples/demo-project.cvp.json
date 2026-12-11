@@ -1,6 +1,6 @@
 {
   "schema": "civilverse.project",
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "meta": {
     "projectId": "demo-0000-0000-0000-000000000001",
     "name": "Demo RC Frame (3 storeys)",

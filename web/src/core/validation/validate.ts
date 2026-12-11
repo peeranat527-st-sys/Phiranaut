@@ -1,6 +1,6 @@
 /** Model validation engine. */
 import { materialProblems, verificationProblem } from '../library/materials';
-import { computeSectionProps } from '../library/sections';
+import { computeSectionProps, STEEL_SHAPES } from '../library/sections';
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
 import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
@@ -108,6 +108,9 @@ export function validateProject(p: Project): ValidationIssue[] {
     const r = computeSectionProps(s);
     if (r.status === 'invalid') push('error', 'INVALID_SECTION_DIMENSION', `หน้าตัด ${s.id}: ${r.errors.join(', ')}`, [{ kind: 'section', id: s.id }]);
     if (r.status === 'pending') push('warning', 'SECTION_PROPS_PENDING', `หน้าตัด ${s.id}: ${r.message}`, [{ kind: 'section', id: s.id }]);
+    // Package 01.8a: a steel shape made of a non-steel material is almost certainly a mistake
+    const mk = mats.get(s.materialId)?.kind;
+    if (STEEL_SHAPES.has(s.shape) && mk && mk !== 'steel') push('warning', 'SECTION_MATERIAL_MISMATCH', `หน้าตัด ${s.id}: รูปหน้าตัดเหล็ก (${s.shape}) แต่วัสดุเป็น ${mk}`, [{ kind: 'section', id: s.id }]);
   }
 
   // ---- members ----
@@ -125,7 +128,7 @@ export function validateProject(p: Project): ValidationIssue[] {
     if (!mats.has(m.materialId)) push('error', 'INVALID_MATERIAL_REF', `${m.id}: ไม่พบวัสดุ ${m.materialId}`, ref);
     const sec = secs.get(m.sectionId);
     if (sec && sec.materialId !== m.materialId) push('info', 'MATERIAL_DIFFERS_FROM_SECTION', `${m.id}: วัสดุของชิ้นส่วนต่างจากวัสดุของหน้าตัด ${sec.name}`, ref);
-    if (m.type === 'beam' && cardinalPointPending(m.cardinalPoint, sec?.shape)) push('warning', 'CARDINAL_POINT_PENDING', `${m.id}: cardinal point ${m.cardinalPoint} ของหน้าตัด ${sec!.shape} ยัง Pending (ยังไม่คำนวณ centroid/shear center) — ภาพวางที่กึ่งกลางกรอบหน้าตัด`, ref);
+    if (m.type === 'beam' && cardinalPointPending(m.cardinalPoint, sec?.shape)) push('warning', 'CARDINAL_POINT_PENDING', `${m.id}: cardinal point ${m.cardinalPoint} ของหน้าตัด ${sec!.shape} ยัง Pending (ยังไม่คำนวณ shear center ของหน้าตัดไม่สมมาตร) — วางที่ centroid แทน`, ref);
     const offOk = [m.offsets.start, m.offsets.end].every(v => Number.isFinite(v) && v >= 0);
     if (!offOk) push('error', 'INVALID_OFFSET', `${m.id}: end offset ต้องเป็นตัวเลขที่ไม่ติดลบ`, ref);
     // story references of the member must exist and agree with its nodes

@@ -249,6 +249,15 @@ function validationCases(): { name: string; project: Project }[] {
     big.openings = [{ id: 'OP-905', kind: 'stair', name: '', boundary: [{ x: 0, y: 0 }, { x: 10000, y: 0 }, { x: 10000, y: 2000 }, { x: 3000, y: 2000 }, { x: 2500, y: 1500 }, { x: 2000, y: 2000 }, { x: 0, y: 2000 }], metadata: {} }];
     twin(p, 'SL-008', { boundary: sq(5000, 1500, 8000, 1000) });
   });
+  // Package 01.8a: steel sections (properties, invalid proportions, weight, material mismatch)
+  const steelBeam = (p: Project, sec: Record<string, unknown>, mat = 'MAT-S245') => {
+    p.sections.push({ id: 'SEC-ST', name: 'steel', materialId: mat, ...sec } as Project['sections'][number]);
+    lone(p, [90000, 0, 0], [96000, 0, 0], { sectionId: 'SEC-ST', materialId: mat, cardinalPoint: 8 });
+  };
+  add('steel H beam measured by weight', p => steelBeam(p, { shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } }));
+  add('steel lipped channel and tube', p => { steelBeam(p, { shape: 'lippedChannel', dims: { h: 100, b: 50, c: 20, t: 3.2 } }); p.sections.push({ id: 'SEC-T', name: 'tube', shape: 'CHS', dims: { d: 89.1, t: 3.2 }, materialId: 'MAT-S245' }); });
+  add('steel angle web too thick', p => steelBeam(p, { shape: 'angle', dims: { h: 50, b: 50, t: 50 } }));
+  add('steel channel with concrete material', p => steelBeam(p, { shape: 'channel', dims: { h: 150, b: 75, tw: 6.5, tf: 10 } }, 'MAT-C24'));
   add('slab level out of range', p => { const st = p.stories.find(s => s.id === slab(p, 'SL-009').storyId)!; st.elevation = 1.7e308; slab(p, 'SL-009').levelOffset = 1.7e308; });
   // 01.5 review M02
   add('cardinal 11 on channel is pending', p => {
@@ -294,7 +303,7 @@ describe('TS ↔ Python contract files', () => {
       const issues = all.map(i => `${i.severity}:${i.code}`).sort();
       // Package 01.2 (M01): quantity status and gross volume must match the engine summary
       const q = projectQuantities(c.project, all);
-      return { name: c.name, project: c.project, issues, quantity: { status: q.status, grossVolume_m3: q.grossVolume === null ? null : q.grossVolume / 1e9, errorCount: q.errorCount, footingVolume_m3: q.footingVolume === null ? null : q.footingVolume / 1e9, pileVolume_m3: q.pileVolume === null ? null : q.pileVolume / 1e9, slabVolume_m3: q.slabVolume === null ? null : q.slabVolume / 1e9, precastArea_m2: q.precastArea === null ? null : q.precastArea / 1e6 } };
+      return { name: c.name, project: c.project, issues, quantity: { status: q.status, grossVolume_m3: q.grossVolume === null ? null : q.grossVolume / 1e9, errorCount: q.errorCount, footingVolume_m3: q.footingVolume === null ? null : q.footingVolume / 1e9, pileVolume_m3: q.pileVolume === null ? null : q.pileVolume / 1e9, slabVolume_m3: q.slabVolume === null ? null : q.slabVolume / 1e9, steelWeight_kg: q.steelWeight, precastArea_m2: q.precastArea === null ? null : q.precastArea / 1e6 } };
     });
     // every case except the demo must produce at least one issue it was built for
     const demoIssues = new Set(out[0].issues);

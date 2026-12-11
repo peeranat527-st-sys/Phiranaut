@@ -3,7 +3,7 @@ import { memberLocalAxes } from '../coords/transform';
 import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import { storyAt } from './story';
-import { sectionEnvelope } from '../library/sections';
+import { computeSectionProps, sectionEnvelope } from '../library/sections';
 import { physicalLine } from './physical';
 import type { Member, ModelNode, Project, Section } from './schema';
 
@@ -200,7 +200,8 @@ function memberDifferences(ref: Member, m: Member, to: (id: string) => string, p
     const a = pos.get(to(q.startNode)), b = pos.get(to(q.endNode)), sec = secs.get(q.sectionId);
     if (!a || !b) return null;
     const [w, h] = sec ? sectionEnvelope(sec) : [0, 0];
-    return physicalLine(q, [a.x, a.y, a.z], [b.x, b.y, b.z], Number.isFinite(w) ? w : 0, Number.isFinite(h) ? h : 0);
+    const r = sec ? computeSectionProps(sec) : null;
+    return physicalLine(q, [a.x, a.y, a.z], [b.x, b.y, b.z], Number.isFinite(w) ? w : 0, Number.isFinite(h) ? h : 0, r?.status === 'ok' ? [r.props.cy, r.props.cz] : undefined);
   };
   const p1 = P(ref), p2 = P(m);
   if (p1 && p2) {

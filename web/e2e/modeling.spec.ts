@@ -302,3 +302,23 @@ test('slabs: pick framed bays, paste a polygon, add a stair opening, click a sla
   expect(await state(page, `s.project.slabs.find(x => x.id === '${picked!.id}').name`)).toBe('B-C/2-3');
   await page.screenshot({ path: '../docs/screenshots/package01-7-slabs.png' });
 });
+
+test('steel sections: pick from the sample table, properties computed, beam weight shown (01.8a)', async ({ page }) => {
+  const g = 'window.__civilverse.getState()';
+  await page.locator('.ribbon button[title="Section"]').click();
+  await page.getByTestId('sec-table').selectOption('H-200×100×5.5×8');
+  await expect(page.getByTestId('sec-name')).toHaveValue('H-200×100×5.5×8');
+  await page.getByTestId('sec-add').click();
+  const sec = (await state(page, `s.project.sections.find(x => x.name === 'H-200×100×5.5×8')`)) as { id: string; shape: string; materialId: string; dims: Record<string, number> };
+  expect(sec.shape).toBe('H');
+  expect(sec.dims).toEqual({ h: 200, b: 100, tw: 5.5, tf: 8 });
+  expect(sec.materialId).toBe('MAT-S245');
+  await page.keyboard.press('Escape');
+  // assign to one beam (section + steel material) and read its weight in Properties
+  const bid = (await state(page, `s.project.members.find(m => m.type === 'beam').id`)) as string;
+  await page.evaluate(`(() => { const s = ${g}; s.apply('steel', p => ({ ...p, members: p.members.map(m => m.id === '${bid}' ? { ...m, sectionId: '${sec.id}', materialId: 'MAT-S245' } : m) })); s.select([{ kind: 'member', id: '${bid}' }]); })()`);
+  await expect(page.getByTestId('member-weight')).toBeVisible();
+  const kg = (await state(page, `(() => { const m = s.project.members.find(x => x.id === '${bid}'); const n = id => s.project.nodes.find(q => q.id === id); const a = n(m.startNode), b = n(m.endNode); return 2612 * Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 1e9 * 7850; })()`)) as number;
+  await expect(page.getByTestId('member-weight')).toContainText(kg.toFixed(1).slice(0, -2)); // e.g. "82.0" → "82"
+  expect(await state(page, 's.issues.filter(i => i.code === "SECTION_PROPS_PENDING").length')).toBe(0);
+});

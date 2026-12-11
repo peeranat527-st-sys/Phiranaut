@@ -1,9 +1,15 @@
 /**
  * Parametric section library.
  *
- * Package 01 computes properties only for solid rectangle (incl. square) and solid circle.
- * Steel shapes are stored with their dimensions but report status "pending" — no
- * property values are invented for them.
+ * Package 01 computed properties only for solid rectangle (incl. square) and solid circle.
+ * Package 01.8a (ADR-027): steel shapes are computed from their dimensions:
+ *  - open shapes (H, I, channel, angle, lipped channel) as a set of rectangles (flanges, web,
+ *    legs, lips) — fillets/root radii and tapered flanges are NOT included;
+ *  - hollow shapes (RHS, SHS) with SHARP corners (corner radii not included), CHS exact;
+ *  - torsion J: open shapes Σ a·c³/3 over the plates (thin-walled approximation), closed shapes
+ *    Bredt 4·Am²·t/pm (mid-line), CHS exact polar.
+ * Values are therefore slightly different from manufacturers' tables (which include radii).
+ * Iy/Iz of an angle are about its GEOMETRIC axes through the centroid (not principal axes).
  *
  * Local axes (see core/coords/transform.ts): width b along local y, depth h along local z.
  *   Iy = b·h³/12  (bending about local y — strong axis when h > b)
@@ -34,14 +40,35 @@ export type SectionPropsResult =
 export const SHAPE_INFO: Record<SectionShape, { label: string; dims: string[]; supported: boolean }> = {
   rect: { label: 'สี่เหลี่ยมผืนผ้า / จัตุรัส (ตัน)', dims: ['b', 'h'], supported: true },
   circle: { label: 'วงกลม (ตัน)', dims: ['d'], supported: true },
-  H: { label: 'H-Section', dims: ['h', 'b', 'tw', 'tf'], supported: false },
-  I: { label: 'I-Section', dims: ['h', 'b', 'tw', 'tf'], supported: false },
-  channel: { label: 'Channel', dims: ['h', 'b', 'tw', 'tf'], supported: false },
-  angle: { label: 'Angle', dims: ['h', 'b', 't'], supported: false },
-  RHS: { label: 'Rectangular Hollow', dims: ['h', 'b', 't'], supported: false },
-  SHS: { label: 'Square Hollow', dims: ['b', 't'], supported: false },
-  CHS: { label: 'Circular Hollow', dims: ['d', 't'], supported: false },
+  H: { label: 'H-Section (เหล็กรีดร้อน)', dims: ['h', 'b', 'tw', 'tf'], supported: true },
+  I: { label: 'I-Section (เหล็กรีดร้อน, ปีกขนาน)', dims: ['h', 'b', 'tw', 'tf'], supported: true },
+  channel: { label: 'Channel รางน้ำ (เหล็กรีดร้อน)', dims: ['h', 'b', 'tw', 'tf'], supported: true },
+  angle: { label: 'Angle ฉาก', dims: ['h', 'b', 't'], supported: true },
+  lippedChannel: { label: 'Lipped Channel ตัวซี (เหล็กรีดเย็น)', dims: ['h', 'b', 'c', 't'], supported: true },
+  RHS: { label: 'Rectangular Hollow กล่องสี่เหลี่ยม', dims: ['h', 'b', 't'], supported: true },
+  SHS: { label: 'Square Hollow กล่องจัตุรัส', dims: ['b', 't'], supported: true },
+  CHS: { label: 'Circular Hollow ท่อกลม', dims: ['d', 't'], supported: true },
 };
+
+/** Steel shapes (drawn as their outer envelope; quantities as weight when the member is steel). */
+export const STEEL_SHAPES: ReadonlySet<SectionShape> = new Set(['H', 'I', 'channel', 'angle', 'lippedChannel', 'RHS', 'SHS', 'CHS']);
+
+/** Plate [y0, z0, width along y, height along z] measured from the −y / −z edges of the envelope. */
+type Plate = [number, number, number, number];
+/** Area, centroid and centroidal second moments of a set of non-overlapping plates. */
+function plates(ps: readonly Plate[], w: number, d: number): Omit<SectionProperties, 'J' | 'jMethod'> & { Jopen: number } {
+  let A = 0, Sy = 0, Sz = 0;
+  for (const [y0, z0, bw, bh] of ps) { const a = bw * bh; A += a; Sy += a * (y0 + bw / 2); Sz += a * (z0 + bh / 2); }
+  const cy = Sy / A, cz = Sz / A;
+  let Iy = 0, Iz = 0, Jopen = 0;
+  for (const [y0, z0, bw, bh] of ps) {
+    const a = bw * bh, dy = y0 + bw / 2 - cy, dz = z0 + bh / 2 - cz;
+    Iy += (bw * bh ** 3) / 12 + a * dz * dz; // about local y (bending in z)
+    Iz += (bh * bw ** 3) / 12 + a * dy * dy;
+    Jopen += (Math.max(bw, bh) * Math.min(bw, bh) ** 3) / 3;
+  }
+  return { A, cy, cz, Iy, Iz, Sy: Iy / Math.max(cz, d - cz), Sz: Iz / Math.max(cy, w - cy), Jopen };
+}
 
 /**
  * Torsion constant of a solid rectangle (long side a, short side c):
@@ -81,7 +108,53 @@ function computeRaw(s: Pick<Section, 'shape' | 'dims'>): SectionPropsResult {
     const D = d.d, I = (Math.PI * D ** 4) / 64;
     return { status: 'ok', props: { A: (Math.PI * D ** 2) / 4, cy: D / 2, cz: D / 2, Iy: I, Iz: I, Sy: I / (D / 2), Sz: I / (D / 2), J: (Math.PI * D ** 4) / 32, jMethod: 'exact (polar, circle)' } };
   }
-  return { status: 'pending', message: `${info.label}: ยังไม่ได้พัฒนาสูตรคุณสมบัติหน้าตัด (Pending Implementation)` };
+  return steelProps(s.shape, d);
+}
+
+/** Package 01.8a: steel shapes from their dimensions (see the file header for what is included). */
+function steelProps(shape: SectionShape, d: Record<string, number>): SectionPropsResult {
+  const bad = (msg: string): SectionPropsResult => ({ status: 'invalid', errors: [msg] });
+  const open = (ps: Plate[], w: number, h: number): SectionPropsResult => {
+    const { Jopen, ...r } = plates(ps, w, h);
+    return { status: 'ok', props: { ...r, J: Jopen, jMethod: 'thin-walled open Σ a·c³/3 (no fillets)' } };
+  };
+  switch (shape) {
+    case 'H': case 'I': case 'channel': {
+      const { h, b, tw, tf } = d;
+      if (!(tw < b)) return bad('tw ต้องน้อยกว่า b');
+      if (!(2 * tf < h)) return bad('2·tf ต้องน้อยกว่า h');
+      const hw = h - 2 * tf, yw = shape === 'channel' ? 0 : (b - tw) / 2; // channel: web at the −y edge
+      return open([[0, 0, b, tf], [0, h - tf, b, tf], [yw, tf, tw, hw]], b, h);
+    }
+    case 'angle': {
+      const { h, b, t } = d; // vertical leg (h) at −y, horizontal leg (b) at −z
+      if (!(t < Math.min(b, h))) return bad('t ต้องน้อยกว่า b และ h');
+      return open([[0, 0, t, h], [t, 0, b - t, t]], b, h);
+    }
+    case 'lippedChannel': {
+      const { h, b, c, t } = d; // web at −y, flanges top/bottom, lips at +y turned inwards
+      if (!(2 * t < h)) return bad('2·t ต้องน้อยกว่า h');
+      if (!(2 * t < b)) return bad('2·t ต้องน้อยกว่า b');
+      if (!(c > t && 2 * c < h)) return bad('c ต้องมากกว่า t และน้อยกว่า h/2');
+      return open([[0, 0, t, h], [t, 0, b - t, t], [t, h - t, b - t, t], [b - t, t, t, c - t], [b - t, h - c, t, c - t]], b, h);
+    }
+    case 'RHS': case 'SHS': {
+      const b = d.b, h = shape === 'SHS' ? d.b : d.h, t = d.t;
+      if (!(2 * t < Math.min(b, h))) return bad('2·t ต้องน้อยกว่าขนาดด้านที่เล็กกว่า');
+      const bi = b - 2 * t, hi = h - 2 * t;
+      const Iy = (b * h ** 3 - bi * hi ** 3) / 12, Iz = (h * b ** 3 - hi * bi ** 3) / 12;
+      const J = (2 * t * (b - t) ** 2 * (h - t) ** 2) / (b + h - 2 * t);
+      return { status: 'ok', props: { A: b * h - bi * hi, cy: b / 2, cz: h / 2, Iy, Iz, Sy: Iy / (h / 2), Sz: Iz / (b / 2), J, jMethod: 'Bredt thin-walled closed (sharp corners)' } };
+    }
+    case 'CHS': {
+      const D = d.d, t = d.t;
+      if (!(2 * t < D)) return bad('2·t ต้องน้อยกว่า d');
+      const di = D - 2 * t, I = (Math.PI * (D ** 4 - di ** 4)) / 64;
+      return { status: 'ok', props: { A: (Math.PI * (D ** 2 - di ** 2)) / 4, cy: D / 2, cz: D / 2, Iy: I, Iz: I, Sy: I / (D / 2), Sz: I / (D / 2), J: 2 * I, jMethod: 'exact (polar, circular tube)' } };
+    }
+    default:
+      return { status: 'invalid', errors: [`ไม่รู้จักรูปหน้าตัด ${shape}`] };
+  }
 }
 
 /** Outer bounding size for drawing, mm: [width along local y, depth along local z]. */
@@ -109,6 +182,7 @@ export function describeSection(s: Pick<Section, 'shape' | 'dims'>, u: { unit: s
   };
   if (s.shape === 'rect') return `${f(d.b)} × ${f(d.h)} ${u.unit}`;
   if (s.shape === 'circle') return `Ø${f(d.d)} ${u.unit}`;
+  if (s.shape === 'CHS') return `Ø${f(d.d)}×${f(d.t)} ${u.unit}`;
   return `${s.shape} ${SHAPE_INFO[s.shape].dims.map(k => f(d[k])).join('×')} ${u.unit}`;
 }
 

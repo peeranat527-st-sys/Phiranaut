@@ -25,7 +25,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 # Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
 MAX_OBJECTS = 200_000
 MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
@@ -245,7 +245,7 @@ class Steel(_MaterialBase):
 
 Material = Annotated[Union[Concrete, Rebar, Steel], Field(discriminator="kind")]
 
-SectionShape = Literal["rect", "circle", "H", "I", "channel", "angle", "RHS", "SHS", "CHS"]
+SectionShape = Literal["rect", "circle", "H", "I", "channel", "angle", "lippedChannel", "RHS", "SHS", "CHS"]  # lippedChannel: v7
 
 
 class Section(Model):
@@ -521,6 +521,7 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
     v3 -> v4: beams get usageOverride None, levelOffsets {0, 0}, cardinalPoint 10 (geometry kept).
     v4 -> v5: adds footings [] and piles [] (Package 01.6).
     v5 -> v6: adds slabs [] and view.show.slabs = True (Package 01.7).
+    v6 -> v7: nothing changes (Package 01.8a adds the section shape lippedChannel).
     """
     if not isinstance(raw, dict):
         raise ProjectFileError("not an object")
@@ -561,6 +562,8 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
         if isinstance(view, dict) and isinstance(view.get("show"), dict):
             view = dict(view, show={"slabs": True, **view["show"]})
         doc = {"slabs": [], **doc, "view": view, "schemaVersion": 6} if "view" in doc else {"slabs": [], **doc, "schemaVersion": 6}
+    if doc.get("schemaVersion") == 6:
+        doc = {**doc, "schemaVersion": 7}
     return doc, (None if src == SCHEMA_VERSION else src)
 
 

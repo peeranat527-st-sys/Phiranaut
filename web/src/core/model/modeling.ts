@@ -10,6 +10,7 @@
  */
 import { copyMembers, memberLength, memberQuantityStatus, memberVolume, type CopyReport, type QuantityStatus } from './members';
 import { indexById } from './project';
+import { UNIT_TABLE } from '../units/units';
 import { ownerStory, sortedStories, storyAt } from './story';
 import type { Beam, Member, ModelNode, Project, Story } from './schema';
 
@@ -212,6 +213,8 @@ export interface ScheduleRow {
   length: number;
   /** mm³; NaN unless status is 'ok' */
   volume: number;
+  /** kg for steel members (volume × density, Package 01.8a); NaN for other materials or when not 'ok' */
+  weight: number;
   /** review M01: 'invalid' = geometry validation rejects (no number is shown), 'pending' = section props pending */
   status: QuantityStatus;
 }
@@ -224,6 +227,8 @@ export interface ScheduleGroup {
   length: number;
   /** NaN when any member of the group is not 'ok' */
   volume: number;
+  /** kg; sum over the steel members of the group (0 when none) */
+  weight: number;
   /** worst status in the group: invalid > pending > ok */
   status: QuantityStatus;
 }
@@ -233,6 +238,7 @@ export function memberSchedule(p: Project): { rows: ScheduleRow[]; groups: Sched
   const ctx = usageContext(p);
   const storyName = (id: string | null) => p.stories.find(s => s.id === id)?.name ?? '—';
   const secName = (id: string) => p.sections.find(s => s.id === id)?.name ?? `${id} (ไม่พบ)`;
+  const mats = indexById(p.materials);
   const rows: ScheduleRow[] = p.members.map(m => ({
     id: m.id,
     type: m.type,
@@ -243,14 +249,18 @@ export function memberSchedule(p: Project): { rows: ScheduleRow[]; groups: Sched
     section: secName(m.sectionId),
     length: memberLength(p, m, nodes),
     volume: memberVolume(p, m, nodes),
+    weight: (() => { const mat = mats.get(m.materialId); return mat?.kind === 'steel' ? (memberVolume(p, m, nodes) / UNIT_TABLE.volume['m³']) * mat.density : NaN; })(),
     status: memberQuantityStatus(p, m, nodes),
   }));
   rows.sort((a, b) => (a.type === b.type ? a.id.localeCompare(b.id, undefined, { numeric: true }) : a.type === 'column' ? -1 : 1));
   const map = new Map<string, ScheduleGroup>();
+  const byId = indexById(p.members);
   for (const r of rows) {
     const k = `${r.type}|${r.sectionId}`;
-    const g = map.get(k) ?? { type: r.type, sectionId: r.sectionId, section: r.section, count: 0, length: 0, volume: 0, status: 'ok' as QuantityStatus };
+    const g = map.get(k) ?? { type: r.type, sectionId: r.sectionId, section: r.section, count: 0, length: 0, volume: 0, weight: 0, status: 'ok' as QuantityStatus };
     g.count++; g.length += r.length; g.volume += r.volume; // NaN propagates
+    const isSteel = mats.get(byId.get(r.id)?.materialId ?? '')?.kind === 'steel';
+    if (isSteel) g.weight += r.weight;
     if (r.status === 'invalid' || (r.status === 'pending' && g.status === 'ok')) g.status = r.status;
     map.set(k, g);
   }

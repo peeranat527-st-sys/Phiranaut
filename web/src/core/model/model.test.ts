@@ -18,7 +18,7 @@ describe('project creation', () => {
     const p = createProject({ name: 'Test', engineer: 'Eng' }, new Date('2026-01-01T00:00:00Z'));
     expect(p.meta.name).toBe('Test');
     expect(p.meta.createdAt).toBe('2026-01-01T00:00:00.000Z');
-    expect(p.schemaVersion).toBe(6); // Package 01.7: schema v6 (slabs)
+    expect(p.schemaVersion).toBe(7); // Package 01.8a: schema v7 (lippedChannel)
     expect(p.settings.coordinateSystem).toBe('global-rh-z-up');
     expect(p.nodes).toEqual([]);
   });
@@ -173,9 +173,10 @@ describe('materials and sections', () => {
     expect(c.props.J).toBeCloseTo(2 * c.props.Iy, 6);
   });
 
-  it('invalid dimensions and pending steel shapes', () => {
+  it('invalid dimensions; steel shapes are computed (Package 01.8a)', () => {
     expect(computeSectionProps({ shape: 'rect', dims: { b: 0, h: 500 } }).status).toBe('invalid');
-    expect(computeSectionProps({ shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } }).status).toBe('pending');
+    expect(computeSectionProps({ shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } }).status).toBe('ok');
+    expect(computeSectionProps({ shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 100 } }).status).toBe('invalid');
   });
 
   it('material validation and usage protection', () => {
