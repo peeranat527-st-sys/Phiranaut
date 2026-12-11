@@ -55,6 +55,12 @@ export interface PhysicalLine {
   axes: LocalAxes;
   /** centroid shift applied by the cardinal point, in local (y, z), mm */
   shift: [number, number];
+  /**
+   * Offset of the physical centroid line from the node line at each end, global mm:
+   * level offset (global Z) + cardinal shift. Independent of where the model sits, so it can be
+   * compared exactly far from the origin (PR #6 review: placement tolerance).
+   */
+  endOffsets: [Vec3, Vec3];
 }
 
 /**
@@ -108,5 +114,9 @@ export function physicalLine(m: Member, a: Vec3, b: Vec3, width: number, depth: 
     length,
     axes,
     shift,
+    endOffsets: [
+      [d[0], d[1], d[2] + (m.type === 'beam' ? m.levelOffsets.start : 0)],
+      [d[0], d[1], d[2] + (m.type === 'beam' ? m.levelOffsets.end : 0)],
+    ],
   };
 }

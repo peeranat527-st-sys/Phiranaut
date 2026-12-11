@@ -204,11 +204,14 @@ function memberDifferences(ref: Member, m: Member, to: (id: string) => string, p
   };
   const p1 = P(ref), p2 = P(m);
   if (p1 && p2) {
-    // ends of m in ref's direction
-    const [s2, e2] = same ? [p2.start, p2.end] : [p2.end, p2.start];
-    const scale = Math.max(1, ...[...p1.start, ...p1.end].map(Math.abs));
-    const near = (u: readonly number[], v: readonly number[]) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) <= 1e-9 * scale;
-    const placed = near(p1.start, s2) && near(p1.end, e2);
+    // Both members run between the same merged nodes, so they are placed alike exactly when the
+    // offsets of their centroid lines from those nodes agree. Comparing the offsets (not absolute
+    // coordinates) keeps the test independent of where the model sits (PR #6 review); the tolerance
+    // scales only with the size of the offsets themselves (floating-point rounding).
+    const [s2, e2] = same ? p2.endOffsets : [p2.endOffsets[1], p2.endOffsets[0]];
+    const near = (u: readonly number[], v: readonly number[]) =>
+      Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) <= 1e-6 + 1e-12 * Math.max(...u.map(Math.abs), ...v.map(Math.abs));
+    const placed = near(p1.endOffsets[0], s2) && near(p1.endOffsets[1], e2);
     if (!placed) {
       d.push('placement');
       if (ref.type === 'beam' && m.type === 'beam' && cardinalInDirection(m.cardinalPoint, same) !== ref.cardinalPoint) d.push('cardinalPoint');

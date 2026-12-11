@@ -14,6 +14,8 @@ Branch: `feature/package-01-5-re-review-fixes` แตกจาก `feature/packa
 | **m02** | ✅ แก้แล้ว | `physicalVector()` = ผลต่างพิกัด `[xb−xa, yb−ya, (zb−za)+(end−start)]` ใช้ร่วมกันทั้งความยาว, แกน local (`memberLocalAxes([0,0,0], dir)`) และจุดกึ่งกลางของภาพ | z = 1e16 offset 0/+1: แกน x ของภาพไม่เป็นแนวราบ และความยาวภาพ = clear length ของปริมาณ |
 | **m06** | ✅ แก้แล้ว | DATA_SCHEMA: ข้อความ "มากกว่า 3 ถูกปฏิเสธ" กำกับว่าเป็นสถานะตอนออก v3 · ระบุขอบเขตกติกาหน่วย: ครอบคลุมข้อมูลที่กรอก/แสดง/บันทึก/ปริมาณ, `RENDER_SCALE` เป็นมาตราส่วนฉาก 3D ใช้ได้เฉพาะ render layer (คอมเมนต์ใน `transform.ts` เช่นกัน) | — (เอกสาร) |
 
+**ตามคอมเมนต์ Codex ใน PR #6 (P2):** การเทียบตำแหน่งเดิมใช้ค่าคลาดเคลื่อนตามขนาดพิกัดสัมบูรณ์ ที่ z = 1e12 จึงยอมให้ต่างได้ 1,000 มม. แก้เป็นเทียบ **ระยะเยื้องของ centroid line จากจุดต่อ** (`PhysicalLine.endOffsets` = level offset + cardinal shift) ด้วยค่าคลาดเคลื่อน 1e-6 มม. + 1e-12 × ขนาดของ offset เอง ไม่ขึ้นกับตำแหน่งโมเดล · regression: cardinal 8 กับ 2 ที่ z = 0 และ 1e12 เป็น conflict ทั้งคู่ และคู่เหมือนกันที่ z = 1e12 ยังรวมได้
+
 ข้อที่รายงานว่าผ่านแล้ว (M01, M02, M05, M06, m01, m03, m04, m05) ไม่ได้แก้เพิ่ม และเทสต์เดิมยังผ่าน
 
 ## ข้อจำกัดที่ทราบ
@@ -24,7 +26,7 @@ Branch: `feature/package-01-5-re-review-fixes` แตกจาก `feature/packa
 | คำสั่ง | ผล |
 |---|---|
 | `cd web; npx tsc -b` | ✅ exit 0 |
-| `cd web; npx vitest run` | ✅ 182 / 182 |
+| `cd web; npx vitest run` | ✅ 183 / 183 (รวมเทสต์ตามคอมเมนต์ PR #6) |
 | `cd web; npm run build` | ✅ ไม่มีคำเตือน |
 | `cd web; npx playwright test` | ✅ 12 / 12 สองรอบติดกัน (เพิ่มเทสต์ชั้นอ้างอิง) |
 | `cd engine; python -m pytest -q` | ✅ 136 / 136 |

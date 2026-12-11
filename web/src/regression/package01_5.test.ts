@@ -526,3 +526,20 @@ describe('re-review M03: reference story chosen by the user', () => {
     expect(r.report.fromStoryId).toBe(sid('L1'));
   });
 });
+
+describe('PR #6 review: placement comparison does not depend on distance from the origin', () => {
+  it('cardinal 8 vs 2 at z = 1e12 (centroids 500 mm apart) is a conflict, same as at z = 0', () => {
+    for (const z0 of [0, 1e12]) {
+      const p = oneBeam([0, 0, z0], [4000, 0, z0], { cardinalPoint: 8 });
+      const n3 = { ...p.nodes[0], id: 'N-3', y: 0.5 };
+      const b2 = { ...p.members[0], id: 'B-2', startNode: 'N-3', cardinalPoint: 2 } as Beam;
+      const q = { ...p, settings: { ...p.settings, mergeTolerance: 1 }, nodes: [...p.nodes, n3], members: [...p.members, b2] };
+      const c = previewMerge(q).memberConflicts;
+      expect(c, `z0=${z0}`).toHaveLength(1);
+      expect(c[0].differences).toEqual(expect.arrayContaining(['placement', 'cardinalPoint']));
+      // identical twin far from the origin still merges
+      const same = { ...q, members: [q.members[0], { ...b2, cardinalPoint: 8 } as Beam] };
+      expect(previewMerge(same).memberConflicts, `twin z0=${z0}`).toEqual([]);
+    }
+  });
+});
