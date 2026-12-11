@@ -72,20 +72,20 @@ export async function saveProject(saveAs = false): Promise<void> {
     let name: string;
     if (w.showSaveFilePicker) {
       let handle = saveAs ? null : handleFor(sessionId);
-      if (!handle?.createWritable) {
-        handle = await w.showSaveFilePicker({ suggestedName: safeName(stamped), types });
-        // bind the new handle only if the project is still the one being saved
-        if (useApp.getState().sessionId === sessionId) currentHandle = { sessionId, handle };
-      }
-      const wr = await handle.createWritable!();
+      const picked = !handle?.createWritable;
+      if (picked) handle = await w.showSaveFilePicker({ suggestedName: safeName(stamped), types });
+      const wr = await handle!.createWritable!();
       try {
         await wr.write(text);
         await wr.close();
       } catch (e) {
         await wr.abort?.().catch(() => {});
-        throw e;
+        throw e; // review M05: a failed Save As keeps the previous file as the Save target
       }
-      name = handle.name;
+      // bind a newly picked file only after it was written and closed, and only if the project
+      // is still the one being saved (review M05)
+      if (picked && useApp.getState().sessionId === sessionId) currentHandle = { sessionId, handle: handle! };
+      name = handle!.name;
     } else {
       name = safeName(stamped);
       download(text, name);

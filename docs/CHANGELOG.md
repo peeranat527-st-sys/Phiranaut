@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.1.5-r1] — 2026-12-11 — แก้ตาม Independent Review (Codex)
+ดูรายละเอียดทุกข้อใน `docs/handoff/FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md`
+- **C01** validation, integrity, reconcile และปริมาณใช้ physical line เดียวกัน (`physicalLength`) · error ใหม่ `ZERO_LENGTH_PHYSICAL`
+- **C02** Merge Preview เทียบ level offset, cardinal point (กลับซ้าย/ขวาเมื่อทิศกลับ) และ usage override
+- **M01** สถานะปริมาณ ok/pending/invalid ใน Properties, Schedule และ CSV (คอลัมน์ Quantity status + หมายเหตุ provisional)
+- **M02** warning `CARDINAL_POINT_PENDING` สำหรับ cardinal 10/11 ของ Channel/Angle
+- **M03** กติกา owner story สำหรับ Copy to Stories และตัวกรอง Active Story · ระบุชั้นอ้างอิงเองได้
+- **M04** Structural Usage ต้องเชื่อมถึงเสาหรือ boundary condition ที่ยึด Uz
+- **M05** Save As ที่เขียนไม่สำเร็จไม่เปลี่ยนไฟล์ปลายทางของ Save
+- **M06** นโยบาย unknown fields ร่วม TS/Python (ลบเฉพาะ `__proto__`) · ชุดหน่วยไม่ทิ้ง extension
+- m01–m06: ขอบเขตจำนวนเต็ม, ป้าย analytical/physical, ขนาดป้าย perspective, e2e รอ scene และคลิกตำแหน่งจริง, autosave ค่าวิว, factor หน่วยและ DATA_SCHEMA v4
+
 ## [0.1.5] — 2026-12-11 — Development Package 01.5 (ปิดงานค้าง 01.1–01.4 · schema v4)
 Founder อนุมัติ schema v4 เมื่อ 2026-12-11 ดู ADR-022 ถึง ADR-024
 

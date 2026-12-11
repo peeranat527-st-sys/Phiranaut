@@ -7,6 +7,16 @@ const state = (page: Page, expr: string) =>
     return new Function('s', `return (${e});`)(s);
   }, expr);
 
+/** Wait until the 3D scene has drawn `n` more frames (camera moves and React updates applied). */
+async function settle(page: Page, n = 5) {
+  await page.waitForFunction(() => typeof (window as unknown as { __cvFrames?: number }).__cvFrames === 'number');
+  const f0 = await page.evaluate(() => (window as unknown as { __cvFrames: number }).__cvFrames);
+  await page.waitForFunction(target => (window as unknown as { __cvFrames: number }).__cvFrames >= target, f0 + n);
+}
+/** Screen position of a model point (mm), from the live camera. */
+const toScreen = (page: Page, p: [number, number, number]) =>
+  page.evaluate(q => (window as unknown as { __cvToScreen: (p: [number, number, number]) => [number, number] }).__cvToScreen(q), p);
+
 test.beforeEach(async ({ page }) => {
   page.on('dialog', d => d.dismiss()); // no autosave restore prompt
   await page.goto('/');
@@ -31,15 +41,14 @@ test('coming-soon menus are disabled and labelled', async ({ page }) => {
 });
 
 test('select a member in the 3D viewport and edit its section', async ({ page }) => {
-  // pick by clicking the viewport centre repeatedly until a member is hit
-  const box = (await page.locator('canvas').boundingBox())!;
-  let picked: unknown = null;
-  for (const [fx, fy] of [[0.5, 0.5], [0.45, 0.55], [0.55, 0.45], [0.5, 0.6], [0.4, 0.5]]) {
-    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-    picked = await state(page, 's.selection[0] ?? null');
-    if (picked) break;
-  }
+  // review m04: wait for the scene, then click the projected mid-point of a known column
+  await settle(page);
+  const mid = (await state(page, `(() => { const c = s.project.members.find(m => m.type === 'column'); const n = id => s.project.nodes.find(q => q.id === id); const a = n(c.startNode), b = n(c.endNode); return { id: c.id, p: [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2] }; })()`)) as { id: string; p: [number, number, number] };
+  const [sx, sy] = await toScreen(page, mid.p);
+  await page.mouse.click(sx, sy);
+  const picked = (await state(page, 's.selection[0] ?? null')) as { kind: string; id: string } | null;
   expect(picked).not.toBeNull();
+  expect(picked!.kind).toBe('member');
   await expect(page.locator('.properties h3')).toBeVisible();
   // select a beam through the explorer, then change its section in the properties panel
   await page.getByRole('button', { name: /^▸ Beams/ }).click();
@@ -69,10 +78,14 @@ test('command line creates a node, a column and a beam', async ({ page }) => {
 test('modelling tool: click the work plane to draw a beam', async ({ page }) => {
   await page.locator('.ribbon button[title="Top View"]').click();
   await page.locator('.ribbon button[title="Beam"]').click();
-  const box = (await page.locator('canvas').boundingBox())!;
+  await settle(page); // review m04: the camera has moved to Top View before clicking
+  const z = (await state(page, '(s.project.stories.find(q => q.id === s.project.view.activeStoryId) ?? s.project.stories[0]).elevation')) as number;
   const before = (await state(page, 's.project.members.length')) as number;
-  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
-  await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.7);
+  // two points on the work plane between grid lines (not on existing nodes)
+  for (const p of [[1300, 1700, z], [6700, 3300, z]] as [number, number, number][]) {
+    const [sx, sy] = await toScreen(page, p);
+    await page.mouse.click(sx, sy);
+  }
   const after = (await state(page, 's.project.members.length')) as number;
   expect(after).toBe(before + 1);
 });

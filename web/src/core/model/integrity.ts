@@ -16,6 +16,7 @@
  *     This changes no engineering formula — only the stored rotation angle.
  */
 import { dot, memberLocalAxes, norm, scale, sub, type Vec3 } from '../coords/transform';
+import { physicalLength } from './physical';
 import { indexById } from './project';
 import type { Member, ModelNode, Project } from './schema';
 
@@ -71,10 +72,12 @@ function reconcileOne(m: Member, old: Member, nb: Map<string, ModelNode>, na: Ma
   } else if (a.storyId && a.storyId === b.storyId && out.storyId !== a.storyId) {
     out = { ...out, storyId: a.storyId };
   }
-  // 3. offsets vs. new length
+  // 3. offsets vs. new length — on the physical line (schema v4 level offsets, review C01)
   const L = norm(sub(pos(b), pos(a)));
   if (L <= tol) throw new Error(`${m.id}: ความยาวเป็นศูนย์หลังย้ายจุดต่อ`);
-  if (out.offsets.start + out.offsets.end >= L) throw new Error(`${m.id}: end offset รวม (${out.offsets.start + out.offsets.end} มม.) ยาวกว่าชิ้นส่วนใหม่ (${L.toFixed(1)} มม.)`);
+  const Lp = physicalLength(out, a, b);
+  if (!(Lp > tol)) throw new Error(`${m.id}: level offset ทำให้ชิ้นส่วนจริงยาวเป็นศูนย์หลังย้ายจุดต่อ`);
+  if (out.offsets.start + out.offsets.end >= Lp) throw new Error(`${m.id}: end offset รวม (${out.offsets.start + out.offsets.end} มม.) ยาวกว่าชิ้นส่วนใหม่ (${Lp.toFixed(1)} มม.)`);
   // 4. local-axis continuity
   const oa = nb.get(old.startNode), ob = nb.get(old.endNode);
   if (oa && ob && norm(sub(pos(ob), pos(oa))) > tol) {
@@ -103,11 +106,14 @@ export function memberIntegrityProblems(p: Project, m: Member, nodes: Map<string
   if (!a || !b) return [`${m.id}: ไม่พบจุดต่อ ${!a ? m.startNode : m.endNode}`];
   const tol = p.settings.mergeTolerance;
   const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  const Lp = physicalLength(m, a, b); // review C01: same rules as validate()
   if (!Number.isFinite(L)) out.push(`${m.id}: ความยาวเกินช่วงตัวเลข`);
   else if (L <= tol) out.push(`${m.id}: ความยาวเป็นศูนย์`);
+  else if (!Number.isFinite(Lp)) out.push(`${m.id}: ความยาวของชิ้นส่วนจริง (หลัง level offset) เกินช่วงตัวเลข`);
+  else if (Lp <= tol) out.push(`${m.id}: level offset ทำให้ชิ้นส่วนจริงยาวเป็นศูนย์`);
   const { start, end } = m.offsets;
   if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0)) out.push(`${m.id}: end offset ต้องเป็นตัวเลขที่ไม่ติดลบ`);
-  else if (Number.isFinite(L) && start + end >= L) out.push(`${m.id}: end offset รวมยาวกว่าชิ้นส่วน`);
+  else if (Number.isFinite(Lp) && start + end >= Lp) out.push(`${m.id}: end offset รวมยาวกว่าชิ้นส่วน`);
   if (Number.isFinite(L) && L > tol) {
     const ax = memberLocalAxes(pos(a), pos(b), m.rotation);
     if (![...ax.x, ...ax.y, ...ax.z].every(Number.isFinite)) out.push(`${m.id}: แกนท้องถิ่นคำนวณไม่ได้`);
@@ -163,7 +169,8 @@ export function geometryChangedMembers(before: Project, after: Project): string[
   for (const m of after.members) {
     const o = mb.get(m.id);
     if (o === m && !movedNodes.has(m.startNode) && !movedNodes.has(m.endNode) && !storiesChanged) continue;
-    if (!o || o.startNode !== m.startNode || o.endNode !== m.endNode || o.offsets !== m.offsets || o.rotation !== m.rotation || movedNodes.has(m.startNode) || movedNodes.has(m.endNode)
+    if (!o || o.startNode !== m.startNode || o.endNode !== m.endNode || o.offsets !== m.offsets || o.rotation !== m.rotation
+      || (o as Record<string, unknown>).levelOffsets !== (m as Record<string, unknown>).levelOffsets || movedNodes.has(m.startNode) || movedNodes.has(m.endNode)
       || (o as Record<string, unknown>).storyId !== (m as Record<string, unknown>).storyId || (o as Record<string, unknown>).baseStoryId !== (m as Record<string, unknown>).baseStoryId
       || (o as Record<string, unknown>).topStoryId !== (m as Record<string, unknown>).topStoryId
       || (storiesChanged && m.type === 'column' ? [m.baseStoryId, m.topStoryId] : storiesChanged ? [(m as { storyId: string | null }).storyId] : []).some(s => s && !after.stories.some(q => q.id === s))) out.push(m.id);

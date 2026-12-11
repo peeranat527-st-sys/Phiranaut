@@ -1,15 +1,17 @@
-# DATA_SCHEMA — Project file `.cvp.json` (schema v2)
+# DATA_SCHEMA — Project file `.cvp.json` (schema v4)
 
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
 - **ตัวเลขทุกตัวในไฟล์ใช้หน่วย canonical:** mm, N, MPa, kg, rad, kg/m³
+- **จำนวนเต็ม** (เช่น `projectVersion`) ต้องไม่เกิน 2⁵³ − 1 (9,007,199,254,740,991) ทั้ง TS และ Python
+- **Unknown fields:** key ที่ไม่อยู่ใน schema ถูกเก็บไว้และเขียนกลับตอนบันทึก ยกเว้น `__proto__` ซึ่งถูกลบและรายงานเป็น `<path> (ignored)` ทั้ง TS และ Python (Package 01.5 review M06)
 
 ## Top level
 
 | key | type | หมายเหตุ |
 |---|---|---|
 | `schema` | `"civilverse.project"` | ตัวระบุรูปแบบไฟล์ |
-| `schemaVersion` | `1` | ไฟล์รุ่นใหม่กว่าจะถูกปฏิเสธ |
+| `schemaVersion` | `4` | ไฟล์ v1–v3 migrate อัตโนมัติ ไฟล์รุ่นใหม่กว่าจะถูกปฏิเสธ |
 | `meta` | ProjectMeta | 1. Project Metadata |
 | `settings` | Settings | หน่วยแสดงผล, ระบบพิกัด, merge tolerance |
 | `grids` | Grids | 2. Grid |
@@ -183,10 +185,10 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - เพิ่ม `metadata: {}` และ `verification: null` เฉพาะที่ยังไม่มี
   - ไม่แก้ค่าอื่นและไม่ลบ unknown fields
   - แจ้งผู้ใช้ว่าไฟล์ถูกแปลง และไฟล์จะถูกบันทึกเป็น v2 ในครั้งถัดไป
-- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่า 2 จะถูกปฏิเสธ
+- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (4) จะถูกปฏิเสธ
 - **ตัวอย่าง:**
   - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
-  - ไฟล์ v3 (ปัจจุบัน): `samples/demo-project.cvp.json`
+  - ไฟล์ v4 (ปัจจุบัน): `samples/demo-project.cvp.json`
 - **กติกาที่ validation เปลี่ยนใน v2:**
   - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
   - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข

@@ -66,10 +66,10 @@ describe('Package 01.4: structural usage (derived from topology, Revit-style)', 
     expect(usage(p, ids.free)).toBe('unsupported');
   });
 
-  it('a restraint counts as a primary support', () => {
+  it('a restraint counts as a primary support (01.5 review M04: it must reference a boundary condition fixing Uz)', () => {
     const { p, ids } = bay();
     const b = p.members.find(m => m.id === ids.free)!;
-    const q = { ...p, nodes: p.nodes.map(n => (n.id === b.startNode || n.id === b.endNode ? { ...n, restraintId: 'BC-FIX' } : n)) };
+    const q = { ...p, future: { ...p.future, boundaryConditions: [{ id: 'BC-FIX', name: 'fixed', dof: [true, true, true, true, true, true] }] }, nodes: p.nodes.map(n => (n.id === b.startNode || n.id === b.endNode ? { ...n, restraintId: 'BC-FIX' } : n)) };
     expect(usage(q, ids.free)).toBe('girder');
   });
 });
@@ -131,10 +131,19 @@ describe('Package 01.4: copy to stories (Paste Aligned to Selected Levels)', () 
     expect(n.storyId).toBeNull();
   });
 
-  it('nothing at or below the selection is a story → error', () => {
+  it('below the lowest story: the lowest story is the reference; a named reference story is used as given (01.5 review M03)', () => {
     const { p } = bay();
-    const q = createBeamByCoords(p, [0, 0, -1500], [8000, 0, -1500], D);
-    expect(() => copyToStories(q.project, [q.id], [sid(p, 'L1')])).toThrow(/ไม่มีระดับชั้นที่หรือต่ำกว่า/);
+    // pile-like member from −500 to +500 below/through Base (0)
+    const q = createBeamByCoords(p, [0, 0, -500], [8000, 0, 500], D);
+    const r = copyToStories(q.project, [q.id], [sid(p, 'L1')]);
+    expect(r.report.fromStoryId).toBe(sid(p, 'Base'));
+    const c = r.project.members.find(m => m.id === r.ids[0])!;
+    const zs = [c.startNode, c.endNode].map(id => r.project.nodes.find(n => n.id === id)!.z).sort((x, y) => x - y);
+    expect(zs).toEqual([2500, 3500]);
+    // explicit reference story: L1 → Base would move by −3000; unknown id → error
+    const r2 = copyToStories(q.project, [q.id], [sid(p, 'Base')], sid(p, 'L1'));
+    expect(r2.report.refused).toEqual([]);
+    expect(() => copyToStories(q.project, [q.id], [sid(p, 'L1')], 'NOPE')).toThrow(/ไม่พบชั้นอ้างอิง/);
   });
 });
 

@@ -2,6 +2,7 @@
 import { materialProblems, verificationProblem } from '../library/materials';
 import { computeSectionProps } from '../library/sections';
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
+import { cardinalPointPending, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
 import type { Project } from '../model/schema';
 
@@ -119,6 +120,7 @@ export function validateProject(p: Project): ValidationIssue[] {
     if (!mats.has(m.materialId)) push('error', 'INVALID_MATERIAL_REF', `${m.id}: ไม่พบวัสดุ ${m.materialId}`, ref);
     const sec = secs.get(m.sectionId);
     if (sec && sec.materialId !== m.materialId) push('info', 'MATERIAL_DIFFERS_FROM_SECTION', `${m.id}: วัสดุของชิ้นส่วนต่างจากวัสดุของหน้าตัด ${sec.name}`, ref);
+    if (m.type === 'beam' && cardinalPointPending(m.cardinalPoint, sec?.shape)) push('warning', 'CARDINAL_POINT_PENDING', `${m.id}: cardinal point ${m.cardinalPoint} ของหน้าตัด ${sec!.shape} ยัง Pending (ยังไม่คำนวณ centroid/shear center) — ภาพวางที่กึ่งกลางกรอบหน้าตัด`, ref);
     const offOk = [m.offsets.start, m.offsets.end].every(v => Number.isFinite(v) && v >= 0);
     if (!offOk) push('error', 'INVALID_OFFSET', `${m.id}: end offset ต้องเป็นตัวเลขที่ไม่ติดลบ`, ref);
     // story references of the member must exist and agree with its nodes
@@ -130,9 +132,15 @@ export function validateProject(p: Project): ValidationIssue[] {
         : a.storyId !== null && a.storyId === b.storyId && m.storyId !== a.storyId;
       if (mismatch) push('warning', 'MEMBER_STORY_MISMATCH', `${m.id}: ระดับชั้นของชิ้นส่วนไม่ตรงกับระดับชั้นของจุดต่อ`, ref);
       const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      // Package 01.5 review C01: analytical line (node → node) AND physical line (after level
+      // offsets) are both checked; end offsets are measured on the physical line, the same
+      // length the drawing and the quantities use. Same rules in engine/validate.py.
+      const Lp = physicalLength(m, a, b);
       if (!Number.isFinite(L) || !Number.isFinite(m.rotation)) push('error', 'NON_FINITE_GEOMETRY', `${m.id}: ความยาวหรือแกนท้องถิ่นคำนวณไม่ได้ (เกินช่วงตัวเลข)`, ref);
       else if (L <= tol) push('error', 'ZERO_LENGTH_MEMBER', `${m.id}: ความยาวเป็นศูนย์`, ref);
-      else if (offOk && m.offsets.start + m.offsets.end >= L) push('error', 'INVALID_OFFSET', `${m.id}: end offset รวมยาวกว่าชิ้นส่วน`, ref);
+      else if (!Number.isFinite(Lp)) push('error', 'NON_FINITE_GEOMETRY', `${m.id}: ความยาวของชิ้นส่วนจริง (หลัง level offset) เกินช่วงตัวเลข`, ref);
+      else if (Lp <= tol) push('error', 'ZERO_LENGTH_PHYSICAL', `${m.id}: level offset ทำให้ชิ้นส่วนจริงยาวเป็นศูนย์`, ref);
+      else if (offOk && m.offsets.start + m.offsets.end >= Lp) push('error', 'INVALID_OFFSET', `${m.id}: end offset รวมยาวกว่าชิ้นส่วน`, ref);
       if (m.type === 'column' && Number.isFinite(L) && L > tol && a.z > b.z + tol) push('warning', 'COLUMN_REVERSED', `${m.id}: จุดเริ่มของเสาอยู่สูงกว่าจุดปลาย`, ref);
       if (Number.isFinite(L) && L > tol) {
         const vertical = Math.abs(b.z - a.z) / L >= 0.999999;

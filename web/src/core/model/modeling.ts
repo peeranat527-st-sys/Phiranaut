@@ -8,9 +8,9 @@
  *  - Schedules: a member table with totals grouped by section.
  * Nothing here is an analysis or design result.
  */
-import { copyMembers, memberLength, memberVolume, type CopyReport } from './members';
+import { copyMembers, memberLength, memberQuantityStatus, memberVolume, type CopyReport, type QuantityStatus } from './members';
 import { indexById } from './project';
-import { sortedStories, storyAt } from './story';
+import { ownerStory, sortedStories, storyAt } from './story';
 import type { Beam, Member, ModelNode, Project, Story } from './schema';
 
 // ------------------------------------------------------------------ structural usage
@@ -28,7 +28,7 @@ export const CARDINAL_LABEL: Record<number, string> = {
   1: 'Bottom left', 2: 'Bottom center', 3: 'Bottom right',
   4: 'Middle left', 5: 'Middle center', 6: 'Middle right',
   7: 'Top left', 8: 'Top center (หลังคานเสมอระดับ)', 9: 'Top right',
-  10: 'Centroid', 11: 'Shear center',
+  10: 'Centroid', 11: 'Shear center (Pending สำหรับ Channel/Angle)',
 };
 
 /** Two beams whose directions are within ~5° are treated as one continuous line. */
@@ -51,11 +51,31 @@ export function usageContext(p: Project) {
     const L = Math.hypot(...v);
     return L > 0 ? [v[0] / L, v[1] / L, v[2] / L] : null;
   };
+  // review M04: a restraint is a primary support only when it references an existing boundary
+  // condition that fixes vertical translation (dof[2] = Uz). Anything else is not a support.
+  const verticalBC = new Set(p.future.boundaryConditions.filter(bc => bc.dof[2]).map(bc => bc.id));
+  const primaryNode = (id: string) => {
+    const n = nodes.get(id);
+    return !!n && ((n.restraintId !== null && verticalBC.has(n.restraintId)) || (byNode.get(id) ?? []).some(m => m.type === 'column'));
+  };
+  // review M04: beams that reach a primary support through other beams. A beam is only "carried"
+  // by beams that are themselves grounded, so a ring of beams with no column/restraint is
+  // unsupported instead of secondary.
+  const grounded = new Set<string>();
+  const queue = p.members.filter(m => m.type === 'beam' && (primaryNode(m.startNode) || primaryNode(m.endNode)));
+  for (const m of queue) grounded.add(m.id);
+  while (queue.length) {
+    const m = queue.pop()!;
+    for (const id of [m.startNode, m.endNode]) for (const o of byNode.get(id) ?? []) {
+      if (o.type === 'beam' && !grounded.has(o.id)) { grounded.add(o.id); queue.push(o); }
+    }
+  }
   /**
-   * What supports `beam` at `nodeId`? A column or a restraint = primary. A collinear beam only
+   * What supports `beam` at `nodeId`? A column or a vertical restraint = primary. A collinear beam only
    * continues the same line (a split girder), so it is followed to the next node first; a beam
    * crossing at a node where the line continues is carried BY this line, not a support of it.
-   * A crossing beam counts as the support only where the line stops (or runs out unsupported).
+   * A crossing beam counts as the support only where the line stops (or runs out unsupported),
+   * and only when that beam is itself grounded (connected to a primary support).
    */
   const support = (beam: Member, nodeId: string): EndSupport => {
     const seen = new Set<string>([beam.id]);
@@ -64,14 +84,14 @@ export function usageContext(p: Project) {
       const n: ModelNode | undefined = nodes.get(at);
       if (!n) return fallback;
       const others = (byNode.get(at) ?? []).filter(m => !seen.has(m.id));
-      if (n.restraintId || others.some(m => m.type === 'column')) return 'primary';
+      if (primaryNode(at)) return 'primary';
       const back = dir(cur, at); // from the node back along the current beam
       let next: Member | null = null, crossing = false;
       for (const o of others) {
         const d = dir(o, at);
         if (!back || !d) continue;
         // continuing straight on means pointing the opposite way to `back`
-        if (-(back[0] * d[0] + back[1] * d[1] + back[2] * d[2]) >= COLLINEAR_COS) next = o; else crossing = true;
+        if (-(back[0] * d[0] + back[1] * d[1] + back[2] * d[2]) >= COLLINEAR_COS) next = o; else if (grounded.has(o.id)) crossing = true;
       }
       if (crossing) fallback = 'beam';
       if (!next) return fallback;
@@ -128,7 +148,7 @@ export interface CopyToStoriesReport {
  * copyMembers (snap to existing nodes, duplicates skipped and reported).
  */
 /** Source story of a selection (throws when no story is at or below its lowest node). */
-export function copyReference(p: Project, ids: readonly string[]): { from: Story; used: ModelNode[] } {
+export function copyReference(p: Project, ids: readonly string[], fromStoryId?: string): { from: Story; used: ModelNode[] } {
   const want = new Set(ids);
   const src = p.members.filter(m => want.has(m.id));
   if (!src.length) throw new Error('ไม่ได้เลือกชิ้นส่วน');
@@ -136,13 +156,15 @@ export function copyReference(p: Project, ids: readonly string[]): { from: Story
   const used = [...new Set(src.flatMap(m => [m.startNode, m.endNode]))].map(id => nodes.get(id)).filter((n): n is ModelNode => !!n);
   if (!used.length) throw new Error('ไม่พบจุดต่อของชิ้นส่วนที่เลือก');
   const zmin = Math.min(...used.map(n => n.z));
-  const from = storyAt(p, zmin) ?? [...sortedStories(p)].reverse().find(s => s.elevation <= zmin) ?? null;
-  if (!from) throw new Error('ไม่มีระดับชั้นที่หรือต่ำกว่าจุดต่อล่างสุดของชิ้นส่วนที่เลือก จึงคัดลอกตามชั้นไม่ได้');
+  // review M03: the user may name the reference story; otherwise the owner story of the selection
+  // (highest story at/below its lowest node, or the lowest story when it is below every story)
+  const from = fromStoryId !== undefined ? p.stories.find(s => s.id === fromStoryId) ?? null : ownerStory(p, zmin);
+  if (!from) throw new Error(fromStoryId !== undefined ? `ไม่พบชั้นอ้างอิง ${fromStoryId}` : 'โครงการยังไม่มีระดับชั้น จึงคัดลอกตามชั้นไม่ได้');
   return { from, used };
 }
 
-export function copyToStories(p: Project, ids: readonly string[], targetStoryIds: readonly string[]): { project: Project; ids: string[]; report: CopyToStoriesReport } {
-  const { from, used } = copyReference(p, ids);
+export function copyToStories(p: Project, ids: readonly string[], targetStoryIds: readonly string[], fromStoryId?: string): { project: Project; ids: string[]; report: CopyToStoriesReport } {
+  const { from, used } = copyReference(p, ids, fromStoryId);
   if (!targetStoryIds.length) throw new Error('ไม่ได้เลือกชั้นปลายทาง');
   const report: CopyToStoriesReport = { fromStoryId: from.id, perStory: [], refused: [] };
   const order = sortedStories(p).map(s => s.id);
@@ -176,8 +198,10 @@ export interface ScheduleRow {
   section: string;
   /** mm */
   length: number;
-  /** mm³; NaN = pending (section properties not available) */
+  /** mm³; NaN unless status is 'ok' */
   volume: number;
+  /** review M01: 'invalid' = geometry validation rejects (no number is shown), 'pending' = section props pending */
+  status: QuantityStatus;
 }
 
 export interface ScheduleGroup {
@@ -186,8 +210,10 @@ export interface ScheduleGroup {
   section: string;
   count: number;
   length: number;
-  /** NaN when any member of the group has a pending volume */
+  /** NaN when any member of the group is not 'ok' */
   volume: number;
+  /** worst status in the group: invalid > pending > ok */
+  status: QuantityStatus;
 }
 
 export function memberSchedule(p: Project): { rows: ScheduleRow[]; groups: ScheduleGroup[] } {
@@ -205,13 +231,15 @@ export function memberSchedule(p: Project): { rows: ScheduleRow[]; groups: Sched
     section: secName(m.sectionId),
     length: memberLength(p, m, nodes),
     volume: memberVolume(p, m, nodes),
+    status: memberQuantityStatus(p, m, nodes),
   }));
   rows.sort((a, b) => (a.type === b.type ? a.id.localeCompare(b.id, undefined, { numeric: true }) : a.type === 'column' ? -1 : 1));
   const map = new Map<string, ScheduleGroup>();
   for (const r of rows) {
     const k = `${r.type}|${r.sectionId}`;
-    const g = map.get(k) ?? { type: r.type, sectionId: r.sectionId, section: r.section, count: 0, length: 0, volume: 0 };
-    g.count++; g.length += r.length; g.volume += r.volume; // NaN propagates = pending
+    const g = map.get(k) ?? { type: r.type, sectionId: r.sectionId, section: r.section, count: 0, length: 0, volume: 0, status: 'ok' as QuantityStatus };
+    g.count++; g.length += r.length; g.volume += r.volume; // NaN propagates
+    if (r.status === 'invalid' || (r.status === 'pending' && g.status === 'ok')) g.status = r.status;
     map.set(k, g);
   }
   return { rows, groups: [...map.values()] };

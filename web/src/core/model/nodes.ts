@@ -187,7 +187,25 @@ function memberDifferences(ref: Member, m: Member, to: (id: string) => string, p
   const z1 = axis(ref), z2 = axis(m);
   if (z1 && z2 && Math.abs(z1[0] * z2[0] + z1[1] * z2[1] + z1[2] * z2[2]) < 1 - 1e-9) d.push('rotation');
   if (!sameJson(ref.metadata, m.metadata)) d.push('metadata');
+  // schema v4 beam fields (Package 01.5 review C02), compared in the reference member's direction
+  if (ref.type === 'beam' && m.type === 'beam') {
+    const [ls, le] = same ? [m.levelOffsets.start, m.levelOffsets.end] : [m.levelOffsets.end, m.levelOffsets.start];
+    if (ls !== ref.levelOffsets.start || le !== ref.levelOffsets.end) d.push('levelOffsets');
+    if (cardinalInDirection(m.cardinalPoint, same) !== ref.cardinalPoint) d.push('cardinalPoint');
+    if (ref.usageOverride !== m.usageOverride) d.push('usageOverride');
+  }
   return d;
+}
+
+/**
+ * Cardinal point seen from the other end of the member. Reversing a member flips local x and y
+ * (local z keeps pointing the same way), so left (−y) and right (+y) swap: 1↔3, 4↔6, 7↔9.
+ * Centre column, centroid (10) and shear centre (11) are unchanged.
+ */
+export function cardinalInDirection(cp: number, sameDirection: boolean): number {
+  if (sameDirection || cp < 1 || cp > 9) return cp;
+  const col = (cp - 1) % 3, row = Math.floor((cp - 1) / 3);
+  return row * 3 + (2 - col) + 1;
 }
 
 /**

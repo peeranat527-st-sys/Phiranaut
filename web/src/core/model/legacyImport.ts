@@ -101,7 +101,7 @@ export function importLegacyModel(raw: LegacyModel, name = 'Imported 3D Frame mo
       if (nu >= 0 && nu < 0.5) poisson = nu;
       else notes.push(`${label}: ν = E/2G − 1 = ${nu.toFixed(3)} อยู่นอกช่วง 0–0.5 จึงใช้ค่าตัวอย่าง 0.2`);
     } else notes.push(`${label}: ไม่มีค่า G ใช้ ν = 0.2 (ค่าตัวอย่าง)`);
-    const density = finitePos(gamma) ? gamma * 1000 : 2400;
+    const density = finitePos(gamma) ? toCanonical('density', gamma, 'tonne/m³') : 2400; // review m06: legacy γ in t/m³
     if (!finitePos(gamma)) notes.push(`${label}: ไม่มีค่า γ ใช้ความหนาแน่น 2400 kg/m³ (ค่าตัวอย่าง)`);
     const fcKsc = E_tm2 !== null ? (E_tm2 / 151000) ** 2 : null;
     const fc = fcKsc !== null ? Math.round(toCanonical('stress', fcKsc, 'ksc') * 100) / 100 : 24;

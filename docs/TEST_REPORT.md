@@ -1,5 +1,20 @@
 # TEST_REPORT
 
+## Package 01.5 — แก้ตาม Independent Review (2026-12-11)
+
+ตอบรายงาน Codex (2 Critical, 6 Major, 6 Minor) ดู [FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md](handoff/FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md)
+เครื่อง: Linux container, Node 22, Python 3.13 · ผล CI บน GitHub Actions ดูที่ PR #3
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 174 / 174 (เดิม 157 · เพิ่มเทสต์ C01, C02, M01–M06, m01, m03 และ contract 6 เคส) |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน |
+| `cd engine; python -m pytest -q` | ✅ 134 / 134 (เดิม 122 · เพิ่ม 6 ฟังก์ชันใน `test_regression_015.py` และ contract case ที่สร้างจาก TS) |
+| `cd web; npx playwright test` | ✅ 11 / 11 สองรอบติดกัน (หลังแก้ m04 ให้รอ scene และคลิกจากตำแหน่งจริง) |
+
+**ค่าตรวจมือที่เป็นเทสต์:** คาน 250 × 500 ช่วง 4,000 ยกปลาย 3,000 → physical 5,000 · end offset 4,500 → เหลือ 500 → 0.0625 m³ (TS และ Python) · ลดปลาย 2,500 จากแนวดิ่ง 3,000 → physical 500 < offset 1,000 → `INVALID_OFFSET` และยอดรวม blocked
+
 ## Package 01.5 — ผลรันจริงในเครื่อง (2026-12-11)
 
 เครื่อง: Linux (cloud container), Node 22.23.5, Python 3.13.18, Chromium 1243 (Playwright ที่ติดตั้งไว้ในเครื่อง)

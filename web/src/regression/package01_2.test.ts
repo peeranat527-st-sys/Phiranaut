@@ -207,6 +207,19 @@ describe('C04 save of project A never changes the state of project B', () => {
     expect(names).toEqual(['f1.cvp.json', 'f2.cvp.json']);
   });
 
+  it('01.5 review M05: a Save As whose write fails keeps the previous file as the Save target', async () => {
+    const writes: string[] = [];
+    let picks = 0;
+    const file = (name: string, fail = false) => ({ name, createWritable: async () => ({ write: async () => { writes.push(name); if (fail) throw new Error('disk full'); }, close: async () => {}, abort: async () => {} }) });
+    g.window = { showSaveFilePicker: async () => (++picks === 1 ? file('A.cvp.json') : file('B.cvp.json', true)) };
+    useApp.getState().newProject({ name: 'M05' });
+    await fileio.saveProject(false); // picks A, writes A
+    await fileio.saveProject(true); // Save As picks B, write fails
+    await fileio.saveProject(false); // must write A again, without a picker
+    expect(picks).toBe(2);
+    expect(writes).toEqual(['A.cvp.json', 'B.cvp.json', 'A.cvp.json']);
+  });
+
   it('each loaded project gets its own session id', () => {
     const s1 = (useApp.getState() as Any).sessionId;
     useApp.getState().load(demo(), null, 'again');

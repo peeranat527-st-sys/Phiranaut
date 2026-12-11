@@ -20,7 +20,7 @@ import copy
 import math
 from typing import Annotated, Any, Literal, Optional, Union
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, Strict as StrictMark
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, PrivateAttr, Strict as StrictMark
 
 from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
@@ -67,7 +67,9 @@ Str = Annotated[str, StrictMark()]
 NonEmpty = Annotated[str, StrictMark(), Field(min_length=1)]
 Id = NonEmpty
 Bool = Annotated[bool, StrictMark()]
-NonNegInt = Annotated[int, BeforeValidator(_int_like), StrictMark(), Field(ge=0)]
+# review m01: zod .int() only accepts safe integers (|n| <= 2**53 - 1), so the same bound is used here
+MAX_SAFE_INTEGER = 2**53 - 1
+NonNegInt = Annotated[int, BeforeValidator(_int_like), StrictMark(), Field(ge=0, le=MAX_SAFE_INTEGER)]
 
 
 class Model(BaseModel):
@@ -372,6 +374,7 @@ def _many(t):
 
 
 class ProjectFile(Model):
+    _ignored_fields: list[str] = PrivateAttr(default_factory=list)  # "__proto__" keys removed on load (M06)
     schema_: Literal["civilverse.project"] = Field(alias="schema")
     schemaVersion: Annotated[int, BeforeValidator(_version)]
     meta: ProjectMeta
@@ -390,7 +393,7 @@ class ProjectFile(Model):
 
 def unknown_fields(obj: Any, path: str = "") -> list[str]:
     """Paths of fields kept from the input that are not part of the schema (same format as TS)."""
-    out: list[str] = []
+    out: list[str] = list(getattr(obj, "_ignored_fields", None) or []) if not path else []
     if isinstance(obj, BaseModel):
         for k in obj.model_extra or {}:
             out.append(f"{path}.{k}" if path else k)
@@ -400,6 +403,25 @@ def unknown_fields(obj: Any, path: str = "") -> list[str]:
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
             out += unknown_fields(v, f"{path}[{i}]")
+    return out
+
+
+def strip_reserved(obj: Any, path: str = "", out: Optional[list[str]] = None) -> list[str]:
+    """Remove every "__proto__" key in place and return '<path> (ignored)' for each (review M06).
+    Same policy as stripReserved() in web/src/core/model/serialize.ts; every other unknown key,
+    including "constructor" and "prototype", is kept."""
+    out = [] if out is None else out
+    if isinstance(obj, list):
+        for i, v in enumerate(obj):
+            strip_reserved(v, f"{path}[{i}]", out)
+    elif isinstance(obj, dict):
+        for k in list(obj.keys()):
+            sub = f"{path}.{k}" if path else k
+            if k == "__proto__":
+                del obj[k]
+                out.append(sub + " (ignored)")
+            else:
+                strip_reserved(obj[k], sub, out)
     return out
 
 
@@ -453,7 +475,10 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
 def load_project_with_report(raw: Any) -> tuple["ProjectFile", Optional[int]]:
     """Migrate then validate strictly. Raises ProjectFileError or pydantic ValidationError."""
     doc, src = migrate(raw)
-    return ProjectFile.model_validate(doc), src
+    ignored = strip_reserved(doc)
+    p = ProjectFile.model_validate(doc)
+    p._ignored_fields = ignored
+    return p, src
 
 
 def load_project(raw: Any) -> "ProjectFile":

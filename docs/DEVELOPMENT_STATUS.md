@@ -19,7 +19,7 @@
 | วงกลมกริดซ้อนกัน | Known Bug 4 | ✅ แก้แล้ว |
 | R17 สร้างชิ้นส่วนช้า | 01.1 | ✅ วัดใหม่ 69 ms สำหรับ 4,080 ชิ้น |
 | CI branch ยังไม่ merge | Issue #1 | ✅ merge เข้า branch นี้ |
-| Independent Re-review ของ 01.2 | 01.2 | ⏳ รวมส่งตรวจพร้อม 01.5 ([handoff/REVIEW_REQUEST_PACKAGE_01_5.md](handoff/REVIEW_REQUEST_PACKAGE_01_5.md)) |
+| Independent Re-review ของ 01.2 | 01.2 | ✅ Codex ตรวจทั้ง 01–01.5 แล้ว ([รายงาน](handoff/INDEPENDENT_REVIEW_FULL_01_TO_01_5.md)) แก้ครบ 2 Critical, 6 Major, 6 Minor ([fix response](handoff/FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md)) · รอ Codex ตรวจซ้ำ |
 
 - ผลทดสอบ (รันจริง 2026-12-11 ดู TEST_REPORT): tsc ✅, Vitest 157/157, Pytest 122/122, build ✅ (ไม่มีคำเตือน), GitHub Actions ผ่านทั้งหมด (e2e 11/11) หลังแก้ลำดับแถวใน Properties (`e45daa7`)
 - **ยังไม่ได้ทำ (เสนอสำหรับ 01.6+):**

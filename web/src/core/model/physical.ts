@@ -12,6 +12,17 @@
 import { memberLocalAxes, type LocalAxes, type Vec3 } from '../coords/transform';
 import type { Member } from './schema';
 
+/**
+ * Length of the physical line, mm (same formula in engine/validate.py `_physical_length`).
+ * dz = (zb − za) + (end − start) is evaluated in this order on both sides so TS and Python give
+ * the same number. Columns have no level offsets: their physical length is the analytical one.
+ * Returns NaN/Infinity when out of numeric range — callers report NON_FINITE_GEOMETRY.
+ */
+export function physicalLength(m: Member, a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): number {
+  const dz = (b.z - a.z) + (m.type === 'beam' ? m.levelOffsets.end - m.levelOffsets.start : 0);
+  return Math.hypot(b.x - a.x, b.y - a.y, dz);
+}
+
 export interface PhysicalLine {
   /** physical end points (mm) after level offsets and cardinal shift */
   start: Vec3;
@@ -24,9 +35,12 @@ export interface PhysicalLine {
 
 /**
  * Where the section centroid sits relative to the node line, in local (y, z).
- * Cardinal points 1–9: columns = left(−y) / centre / right(+y), rows = bottom(−z) / middle / top(+z).
- * 10 (centroid) and 11 (shear centre) give no shift — the steel shapes whose shear centre differs from
- * the centroid (channel, angle) still have Pending section properties, so 11 is treated as 10 for now.
+ * Cardinal points 1–9 are points of the section's bounding box (as in ETABS/SAP2000):
+ * columns = left(−y) / centre / right(+y), rows = bottom(−z) / middle / top(+z).
+ * 10 (centroid) and 11 (shear centre) give no shift. That is exact for the doubly symmetric shapes
+ * (rect, circle, H, I, RHS, SHS, CHS), where both coincide with the box centre. For channel and
+ * angle they do not, and their section properties are still Pending, so the position is NOT
+ * computed: cardinalPointPending() is true and validation warns CARDINAL_POINT_PENDING (review M02).
  */
 export function cardinalShift(cardinalPoint: number, width: number, depth: number): [number, number] {
   if (!Number.isInteger(cardinalPoint) || cardinalPoint < 1 || cardinalPoint > 9) return [0, 0];
@@ -34,6 +48,13 @@ export function cardinalShift(cardinalPoint: number, width: number, depth: numbe
   const py = (col - 1) * (width / 2), pz = (row - 1) * (depth / 2);
   // the cardinal point lies ON the line, so the centroid is the line minus the point
   return [py === 0 ? 0 : -py, pz === 0 ? 0 : -pz];
+}
+
+/** Shapes whose centroid / shear centre is not the bounding-box centre (properties Pending). */
+const ASYMMETRIC_SHAPES = new Set(['channel', 'angle']);
+/** True when cardinal point 10/11 is requested for a shape whose centroid/shear centre is not computed yet. */
+export function cardinalPointPending(cardinalPoint: number, shape: string | undefined): boolean {
+  return (cardinalPoint === 10 || cardinalPoint === 11) && !!shape && ASYMMETRIC_SHAPES.has(shape);
 }
 
 /**

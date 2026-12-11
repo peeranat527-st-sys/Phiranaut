@@ -31,9 +31,10 @@ export default function App() {
 
   // unsaved-changes warning + periodic autosave (browser storage)
   useEffect(() => {
-    const before = (e: BeforeUnloadEvent) => { if (useApp.getState().dirty) { writeAutosave(); e.preventDefault(); e.returnValue = ''; } };
+    // review m05: view-only changes (camera, filters) are autosaved too, but only model edits warn on close
+    const before = (e: BeforeUnloadEvent) => { const s = useApp.getState(); if (s.dirty || s.viewDirty) writeAutosave(); if (s.dirty) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', before);
-    const t = setInterval(() => { if (useApp.getState().dirty) { writeAutosave(); } }, AUTOSAVE_MS);
+    const t = setInterval(() => { const s = useApp.getState(); if (s.dirty || s.viewDirty) writeAutosave(); }, AUTOSAVE_MS);
     const perf = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('perf')) : 0;
     if (perf > 0) {
       // DEV only: performance test model (Package 01.2, m02); autosave is not offered

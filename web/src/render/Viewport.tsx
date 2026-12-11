@@ -23,7 +23,7 @@ import { gridBubbleSize, ScreenLabel, WorldLabel } from './labels';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode, findNodeAt } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
-import { sortedStories, storyBelow } from '../core/model/story';
+import { ownerStory, sortedStories, storyBelow } from '../core/model/story';
 import type { Member, ModelNode, Project, Section } from '../core/model/schema';
 import { useApp, type SelRef } from '../store/store';
 
@@ -424,12 +424,14 @@ function Scene() {
     if (v.storyFilter === 'active' && active) {
       const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
       if (!a || !b) return false;
-      if (m.type === 'beam') return Math.abs(a.z - active.elevation) < 1 && Math.abs(b.z - active.elevation) < 1;
+      // review M03: a beam belongs to its owner story (highest story at/below its lowest end), so
+      // sloped beams and beams off the story levels are shown on the story they start from
+      if (m.type === 'beam') return ownerStory(p, Math.min(a.z, b.z))?.id === active.id;
       return Math.max(a.z, b.z) >= active.elevation - 1 && Math.min(a.z, b.z) < active.elevation + 1;
     }
     if (hidden.size) return m.type === 'beam' ? !(m.storyId && hidden.has(m.storyId)) : !(m.topStoryId && hidden.has(m.topStoryId));
     return true;
-  }), [p.members, v.show.columns, v.show.beams, v.storyFilter, active, nodes, hidden]);
+  }), [p, v.show.columns, v.show.beams, v.storyFilter, active, nodes, hidden]);
   const selMembers = useMemo(() => new Set(selection.filter(r => r.kind === 'member').map(r => r.id)), [selection]);
   // Package 01.2 (m02): members in the normal state go to instanced batches; selected, hovered,
   // pending-section (outline) and invalid members are drawn one by one on top
@@ -548,9 +550,30 @@ export default function Viewport() {
       <OrbitControls makeDefault enableDamping={false} />
       <PickLayer tool={tool} />
       {import.meta.env.DEV && <PerfProbe />}
+      {import.meta.env.DEV && <TestProbe />}
       <Scene />
     </Canvas>
   );
+}
+
+/**
+ * DEV only, for the e2e tests (Package 01.5 review m04): a frame counter, so a test can wait until
+ * the scene has rendered after a camera change, and a model→screen projection, so a test clicks a
+ * known member instead of a guessed fraction of the canvas.
+ */
+function TestProbe() {
+  const { camera, gl } = useThree();
+  const w = window as unknown as { __cvFrames?: number; __cvToScreen?: (p: [number, number, number]) => [number, number] };
+  useEffect(() => {
+    w.__cvToScreen = p => {
+      const v = new THREE.Vector3(...engToRender(p)).project(camera);
+      const r = gl.domElement.getBoundingClientRect();
+      return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+    };
+    return () => { delete w.__cvToScreen; };
+  }, [camera, gl, w]);
+  useFrame(() => { w.__cvFrames = (w.__cvFrames ?? 0) + 1; });
+  return null;
 }
 
 /** DEV only: exposes renderer counters for performance measurement (window.__cvPerf). */

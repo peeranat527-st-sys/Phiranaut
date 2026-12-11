@@ -93,7 +93,9 @@ function worldPerPixel(camera: THREE.Camera, pos: THREE.Vector3, heightPx: numbe
     return (o.top - o.bottom) / o.zoom / heightPx;
   }
   const pc = camera as THREE.PerspectiveCamera;
-  const d = pos.distanceTo(pc.position);
+  // review m03: projection scales with camera-space depth (distance along the view axis), not the
+  // straight-line distance — otherwise labels off the view axis are drawn too large
+  const d = Math.max(-pos.clone().applyMatrix4(pc.matrixWorldInverse).z, pc.near);
   return (2 * d * Math.tan(THREE.MathUtils.degToRad(pc.fov) / 2)) / pc.zoom / heightPx;
 }
 
@@ -126,8 +128,8 @@ export function WorldLabel({ position, text, style, color = '#1c2227', height }:
 }
 
 /**
- * Grid bubble diameter (mm): 0.7 × the smallest spacing between neighbouring grid lines, clamped
- * to 100–1200 mm, so bubbles of adjacent lines never touch (Known Bug 4). Pure, unit-tested.
+ * Grid bubble diameter (mm): 0.7 × the smallest spacing between neighbouring grid lines, at most
+ * 1200 mm, so bubbles of adjacent lines never touch (Known Bug 4). Pure, unit-tested.
  */
 export function gridBubbleSize(coordsX: readonly number[], coordsY: readonly number[]): number {
   let min = Infinity;
@@ -135,5 +137,5 @@ export function gridBubbleSize(coordsX: readonly number[], coordsY: readonly num
     const s = [...cs].sort((a, b) => a - b);
     for (let i = 1; i < s.length; i++) if (s[i] - s[i - 1] > 0) min = Math.min(min, s[i] - s[i - 1]);
   }
-  return Number.isFinite(min) ? Math.min(1200, Math.max(100, 0.7 * min)) : 900;
+  return Number.isFinite(min) ? Math.min(1200, 0.7 * min) : 900; // review m03: no floor, so bubbles never overlap
 }

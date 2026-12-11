@@ -4,8 +4,9 @@ import { computeSectionProps, SHAPE_INFO } from '../core/library/sections';
 import { updateMaterial, verificationProblem } from '../core/library/materials';
 import { updateSection } from '../core/library/sections';
 import { gridImpact, updateGridLine } from '../core/model/grid';
-import { memberAxes, memberClearLength, memberLength, memberVolume, updateBeams, updateMembers, type BeamPatch } from '../core/model/members';
+import { memberAxes, memberClearLength, memberLength, memberQuantityStatus, memberVolume, updateBeams, updateMembers, type BeamPatch } from '../core/model/members';
 import { beamUsage, CARDINAL_LABEL, derivedBeamUsage, USAGE_LABEL } from '../core/model/modeling';
+import { cardinalPointPending } from '../core/model/physical';
 import { BEAM_USAGE_OVERRIDES, CARDINAL_POINTS, type Beam } from '../core/model/schema';
 import { connectedMembers, updateNode } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
@@ -88,6 +89,7 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
   const vec = (v: number[]) => `(${v.map(x => (Math.abs(x) < 1e-9 ? 0 : x).toFixed(3)).join(', ')})`;
   const upd = (label: string, patch: Partial<Member>) => apply(`${label} ${m.id}`, q => updateMembers(q, [m.id], patch as never));
   const vol = memberVolume(p, m, nodes);
+  const qs = memberQuantityStatus(p, m, nodes);
   return (
     <>
       <h3>{m.type === 'column' ? 'COLUMN' : 'BEAM'} {m.id}</h3>
@@ -99,15 +101,15 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Section"><SectionSelect p={p} value={m.sectionId} onChange={v => upd('เปลี่ยนหน้าตัด', { sectionId: v })} /></Row>
       <Row k="Section size">{sec ? secSize(sec) : '—'}</Row>
       <Row k="Material"><MaterialSelect p={p} value={m.materialId} onChange={v => upd('เปลี่ยนวัสดุ', { materialId: v })} /></Row>
-      <Row k="Length">{fmt('structureLength', memberLength(p, m, nodes))}</Row>
-      <Row k="Clear length">{fmt('structureLength', memberClearLength(p, m, nodes))}</Row>
+      <Row k="Length (analytical)">{fmt('structureLength', memberLength(p, m, nodes))}</Row>
+      <Row k="Clear length (physical)">{fmt('structureLength', memberClearLength(p, m, nodes))}</Row>
       <Row k="Rotation"><QEdit dim="angle" value={m.rotation} onCommit={v => upd('หมุน', { rotation: v })} /></Row>
       <Row k="Offset start"><QEdit dim="structureLength" value={m.offsets.start} onCommit={v => upd('offset', { offsets: { ...m.offsets, start: v } })} /></Row>
       <Row k="Offset end"><QEdit dim="structureLength" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
       {m.type === 'beam' && <BeamRows p={p} beams={[m]} label={m.id} />}
-      <Row k="Volume">{Number.isFinite(vol) ? fmt('volume', vol) : 'Pending (section props)'}</Row>
+      <Row k="Volume">{qs === 'invalid' ? <span className="warn" data-testid="volume-invalid">Invalid — ดู Validation</span> : qs === 'pending' || !Number.isFinite(vol) ? 'Pending (section props)' : <>{fmt('volume', vol)} <small>(provisional)</small></>}</Row>
       <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
-      {ax && <><div className="psub">Local axes (global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
+      {ax && <><div className="psub">Local axes (analytical line, global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
       <SimilarButtons />
     </>
   );
@@ -162,6 +164,7 @@ function BeamRows({ p, beams, label }: { p: Project; beams: Beam[]; label: strin
           {CARDINAL_POINTS.map(c => <option key={c} value={c}>{c} — {CARDINAL_LABEL[c]}</option>)}
         </select>
       </Row>
+      {beams.some(b => cardinalPointPending(b.cardinalPoint, p.sections.find(s => s.id === b.sectionId)?.shape)) && <div className="note" data-testid="cardinal-pending">Cardinal point 10/11 ของ Channel/Angle ยัง Pending: ยังไม่คำนวณ centroid/shear center ภาพจึงวางที่กึ่งกลางกรอบหน้าตัด</div>}
       <Row k="Level offset start"><QEdit dim="structureLength" value={lo('start')} onCommit={v => upd('Level offset', { levelOffsets: { start: v } })} /></Row>
       <Row k="Level offset end"><QEdit dim="structureLength" value={lo('end')} onCommit={v => upd('Level offset', { levelOffsets: { end: v } })} /></Row>
     </>

@@ -4,11 +4,12 @@ import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE
 import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/library/sections';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
+import { projectQuantities } from '../core/model/quantities';
 import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USAGE_LABEL, type ScheduleRow } from '../core/model/modeling';
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
 import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
-import { defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
+import { applyUnitPreset, defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
 import { download, forgetFileHandle } from '../io/fileio';
 import { useApp } from '../store/store';
 import { du, fmt, fromInput, toInput, secSize } from './format';
@@ -64,7 +65,7 @@ function UnitsDialog() {
       <div className="row">
         <b>ชุดหน่วย:</b>
         {(Object.entries(UNIT_PRESETS) as [UnitPresetId, (typeof UNIT_PRESETS)[UnitPresetId]][]).map(([k, v]) => (
-          <button key={k} className={'btn' + (preset === k ? ' pri' : '')} aria-pressed={preset === k} onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: structuredClone(v.units) } }))}>{v.label}</button>
+          <button key={k} className={'btn' + (preset === k ? ' pri' : '')} aria-pressed={preset === k} onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: applyUnitPreset(q.settings.units, v.units) } }))}>{v.label}</button>
         ))}
         <span className="note" data-testid="unit-preset">{preset ? 'ตรงกับชุดหน่วยมาตรฐาน' : 'กำหนดเอง (Custom)'}</span>
       </div>
@@ -353,12 +354,16 @@ function ScheduleDialog() {
   const { rows, groups } = memberSchedule(p);
   const shown = rows.filter(r => filter === 'all' || r.type === filter);
   const L = du('structureLength'), V = du('volume');
-  const vol = (v: number) => (Number.isFinite(v) ? fmt('volume', v) : 'Pending');
+  // review M01: never show a number for geometry validation rejects; label model quantities provisional
+  const q = projectQuantities(p);
+  const vol = (v: number, st: ScheduleRow['status']) => (st === 'invalid' ? 'Invalid' : st === 'pending' || !Number.isFinite(v) ? 'Pending' : fmt('volume', v));
   const usage = (u: ScheduleRow['usage'], own = false) => (u === 'column' ? 'Column' : USAGE_LABEL[u] + (own ? ' · กำหนดเอง' : ''));
   const csv = () => {
-    const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : 'Pending');
-    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Length (${L})`, `Volume (${V})`],
-      shown.map(r => [r.id, r.type, usage(r.usage, r.usageOverridden), r.story, r.section, num('structureLength', r.length), num('volume', r.volume)]));
+    const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : '');
+    const status = (st: ScheduleRow['status']) => (st === 'ok' ? (q.status === 'blocked' ? 'blocked' : 'provisional') : st);
+    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Analytical length (${L})`, `Volume (${V})`, 'Quantity status'],
+      shown.map(r => [r.id, r.type, usage(r.usage, r.usageOverridden), r.story, r.section, num('structureLength', r.length), r.status === 'ok' && q.status !== 'blocked' ? num('volume', r.volume) : '', status(r.status)]))
+      + '\r\n' + toCsv(['# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ. Overlaps at joints are not deducted.' + (q.status === 'blocked' ? ` Model has ${q.errorCount} validation error(s): volumes withheld.` : '')], []);
     download('﻿' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-member-schedule.csv', 'text/csv');
   };
   return (
@@ -371,17 +376,18 @@ function ScheduleDialog() {
       <table className="tbl" data-testid="schedule-groups"><thead><tr><th>Type</th><th>Section</th><th>จำนวน</th><th>ความยาวรวม ({L})</th><th>ปริมาตรรวม ({V})</th></tr></thead><tbody>
         {groups.filter(g => filter === 'all' || g.type === filter).map(g => (
           <tr key={g.type + g.sectionId}><td>{g.type}</td><td><button className="linkish" onClick={() => { select(selectSimilar(p, p.members.filter(m => m.type === g.type && m.sectionId === g.sectionId).slice(0, 1).map(m => m.id)).map(id => ({ kind: 'member', id }))); useApp.getState().openDialog(null); }}>{g.section}</button></td>
-            <td className="num">{g.count}</td><td className="num">{fmt('structureLength', g.length)}</td><td className="num">{vol(g.volume)}</td></tr>
+            <td className="num">{g.count}</td><td className="num">{fmt('structureLength', g.length)}</td><td className="num">{q.status === 'blocked' ? 'Blocked' : vol(g.volume, g.status)}</td></tr>
         ))}
       </tbody></table>
       <h4>รายการชิ้นส่วน</h4>
       <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th></tr></thead><tbody>
         {shown.map(r => (
           <tr key={r.id}><td><button className="linkish" onClick={() => { select([{ kind: 'member', id: r.id }]); useApp.getState().openDialog(null); }}>{r.id}</button></td>
-            <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume)}</td></tr>
+            <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume, r.status)}</td></tr>
         ))}
       </tbody></table></div>
-      <p className="note">ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิ (หัก offset) ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
+      {q.status === 'blocked' && <p className="note" data-testid="schedule-blocked">⚠ โมเดลมี Validation Error {q.errorCount} รายการ — ยอดรวมถูกระงับจนกว่าจะแก้ (ชิ้นที่ Invalid ไม่แสดงปริมาตร)</p>}
+      <p className="note">Length = ความยาว analytical (จุดต่อถึงจุดต่อ) · ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิของชิ้นส่วนจริง (รวม level offset หัก end offset) เป็นปริมาณจากโมเดลแบบ provisional ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
     </Modal>
   );
 }

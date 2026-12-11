@@ -2,6 +2,7 @@
 import { memberLocalAxes, VERTICAL_COS, type LocalAxes, type Vec3 } from '../coords/transform';
 import { computeSectionProps } from '../library/sections';
 import { assertMemberIntegrity, reconcileMembers } from './integrity';
+import { physicalLength } from './physical';
 import { ensureNode, ensureNodeAtGrid, gridRefAt, nodeHasData } from './nodes';
 import { idAllocator, indexById, nextIds, NodeIndex } from './project';
 import { sortedStories, storyAt } from './story';
@@ -42,7 +43,7 @@ export function memberPhysicalLength(p: Project, m: Member, nodes = indexById(p.
   if (m.type !== 'beam') return memberLength(p, m, nodes);
   const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
   if (!a || !b) return NaN;
-  return fin(Math.hypot(b.x - a.x, b.y - a.y, b.z + m.levelOffsets.end - a.z - m.levelOffsets.start));
+  return fin(physicalLength(m, a, b));
 }
 
 /** Clear length of the physical member between rigid end offsets (NaN when not available). */
@@ -51,16 +52,35 @@ export function memberClearLength(p: Project, m: Member, nodes = indexById(p.nod
 }
 
 /**
+ * Can this member's quantity be computed? (Package 01.5 review M01)
+ *  - 'invalid': missing node/section, invalid section size, end offsets that are negative or not
+ *    numbers, physical line collapsed / out of range, or clear length ≤ 0 — the same conditions
+ *    validation reports as errors, so no number is ever shown for geometry validation rejects;
+ *  - 'pending': section properties not implemented yet (steel shapes);
+ *  - 'ok'.
+ */
+export type QuantityStatus = 'ok' | 'pending' | 'invalid';
+export function memberQuantityStatus(p: Project, m: Member, nodes = indexById(p.nodes)): QuantityStatus {
+  const s = p.sections.find(q => q.id === m.sectionId);
+  const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
+  if (!s || !a || !b) return 'invalid';
+  const { start, end } = m.offsets;
+  if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0)) return 'invalid';
+  const L = memberLength(p, m, nodes), Lp = memberPhysicalLength(p, m, nodes);
+  const tol = p.settings.mergeTolerance;
+  if (!(L > tol) || !(Lp > tol) || !(Lp - start - end > 0)) return 'invalid';
+  const r = computeSectionProps(s);
+  return r.status === 'ok' ? 'ok' : r.status === 'pending' ? 'pending' : 'invalid';
+}
+
+/**
  * Gross concrete/steel volume of the physical member (clear length × area), mm³.
- * NaN when section props are pending/invalid, the clear length is not positive or the
- * result is out of numeric range.
+ * NaN unless memberQuantityStatus is 'ok' or when the result is out of numeric range.
  */
 export function memberVolume(p: Project, m: Member, nodes = indexById(p.nodes)): number {
-  const s = p.sections.find(q => q.id === m.sectionId);
-  if (!s) return NaN;
-  const r = computeSectionProps(s);
-  const Lc = memberClearLength(p, m, nodes);
-  return r.status === 'ok' && Lc > 0 ? fin(r.props.A * Lc) : NaN;
+  if (memberQuantityStatus(p, m, nodes) !== 'ok') return NaN;
+  const r = computeSectionProps(p.sections.find(q => q.id === m.sectionId)!);
+  return r.status === 'ok' ? fin(r.props.A * memberClearLength(p, m, nodes)) : NaN;
 }
 
 export function memberAxes(p: Project, m: Member, nodes = indexById(p.nodes)): LocalAxes | null {

@@ -70,7 +70,7 @@ function schemaCases(): { name: string; text: string }[] {
     mut('nodal load with 5 components', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0] }]; }),
     mut('valid nodal load', r => { r.future.nodalLoads = [{ id: 'L1', caseId: 'DL', nodeId: 'N-001', F: [0, 0, -1, 0, 0, 0] }]; }),
     mut('analysisResults not null', r => { r.future.analysisResults = {}; }),
-    mut('newer schema version', r => { r.schemaVersion = 4; }),
+    mut('newer schema version', r => { r.schemaVersion = 5; }),
     mut('schema version 0', r => { r.schemaVersion = 0; }),
     mut('fractional schema version', r => { r.schemaVersion = 1.5; }),
     // Package 01.2: v1 → v2 migration (members get metadata {}, materials verification null)
@@ -81,6 +81,8 @@ function schemaCases(): { name: string; text: string }[] {
     mut('verification values not finite', r => { r.materials[0].verification = { standard: 'Std 1', clause: '1', verifiedBy: 'A', verifiedAt: '2026-12-10T00:00:00.000Z', values: { E: null }, note: '' }; }),
     mut('wrong schema id', r => { r.schema = 'other'; }),
     mut('negative offset (schema accepts, validation reports)', r => { r.members[0].offsets.start = -10; }),
+    // 01.5 review M06: one reserved-key policy — "__proto__" removed and reported, "constructor" kept
+    { name: 'reserved and prototype-named keys', text: demo.replace('{', '{"constructor":"retained","prototype":{"a":1},"__proto__":{"polluted":true},').replace('"metadata": {}', '"metadata": {"__proto__": {"x": 1}, "constructor": 2}') },
     { name: 'infinite coordinate', text: demo.replace(/"x":\s*0(?=[,}])/, '"x": 1e999') },
     { name: 'not an object', text: '[1,2,3]' },
   ];
@@ -140,6 +142,21 @@ function validationCases(): { name: string; project: Project }[] {
     p.nodes.push({ id: 'N-F1', x: 90000, y: 0, z, storyId: p.stories[0].id, grid: { x: null, y: null }, restraintId: null, metadata: {} },
       { id: 'N-F2', x: 96000, y: 0, z, storyId: p.stories[0].id, grid: { x: null, y: null }, restraintId: null, metadata: {} });
     p.members.push({ ...beam(p), id: 'B-FAR', startNode: 'N-F1', endNode: 'N-F2', storyId: p.stories[0].id } as Member);
+  });
+  // 01.5 review C01: physical line (after level offsets) is what end offsets are measured on
+  const lone = (p: Project, a: [number, number, number], b: [number, number, number], extra: Record<string, unknown>) => {
+    p.nodes.push({ id: 'N-P1', x: a[0], y: a[1], z: a[2], storyId: null, grid: { x: null, y: null }, restraintId: null, metadata: {} },
+      { id: 'N-P2', x: b[0], y: b[1], z: b[2], storyId: null, grid: { x: null, y: null }, restraintId: null, metadata: {} });
+    p.members.push({ ...beam(p), id: 'B-PHYS', startNode: 'N-P1', endNode: 'N-P2', storyId: null, cardinalPoint: 10, levelOffsets: { start: 0, end: 0 }, offsets: { start: 0, end: 0 }, ...extra } as Member);
+  };
+  add('physical line shorter than end offsets', p => lone(p, [90000, 0, 0], [90000, 0, 3000], { levelOffsets: { start: 0, end: -2500 }, offsets: { start: 1000, end: 0 } }));
+  add('physical line longer than analytical', p => lone(p, [90000, 0, 0], [94000, 0, 0], { levelOffsets: { start: 0, end: 3000 }, offsets: { start: 4500, end: 0 } }));
+  add('level offsets collapse physical line', p => lone(p, [90000, 0, 0], [90000, 0, 3000], { levelOffsets: { start: 0, end: -3000 } }));
+  add('physical length out of range', p => lone(p, [90000, 0, 0], [94000, 0, 0], { levelOffsets: { start: -1.7e308, end: 1.7e308 } }));
+  // 01.5 review M02
+  add('cardinal 11 on channel is pending', p => {
+    p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id });
+    lone(p, [90000, 0, 0], [94000, 0, 0], { sectionId: 'SEC-CH', cardinalPoint: 11 });
   });
   return cases;
 }

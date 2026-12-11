@@ -12,7 +12,7 @@ import { sampleMaterials } from '../core/library/materials';
 import { addSection } from '../core/library/sections';
 import { setGrid } from '../core/model/grid';
 import { importLegacyModel } from '../core/model/legacyImport';
-import { BEAM_V4_DEFAULTS, createBeamByCoords, generateColumns, memberClearLength, memberPhysicalLength, memberVolume, updateBeams } from '../core/model/members';
+import { BEAM_V4_DEFAULTS, createBeamByCoords, memberClearLength, memberPhysicalLength, memberVolume, updateBeams } from '../core/model/members';
 import { beamUsage, derivedBeamUsage, memberSchedule } from '../core/model/modeling';
 import { cardinalShift, physicalLine } from '../core/model/physical';
 import { createProject } from '../core/model/project';
@@ -21,6 +21,7 @@ import { SCHEMA_VERSION } from '../core/model/schema';
 import { parseProjectWithReport, serializeProject } from '../core/model/serialize';
 import { setStories } from '../core/model/story';
 import { memberRenderSpec } from '../render/memberSpec';
+import * as memberLocalAxesMod from '../core/coords/transform';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -113,9 +114,14 @@ describe('cardinal point (insertion point)', () => {
   it('the shift follows the member local axes (rotation 90°)', () => {
     const b = { type: 'beam', rotation: Math.PI / 2, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 8 } as unknown as Beam;
     const pl = physicalLine(b, [0, 0, 0], [4000, 0, 0], 250, 500)!;
-    // rotated 90° about +x: local z = −global y (right-hand rule), so the centroid moves along global y
-    expect(pl.start[2]).toBeCloseTo(0, 9);
-    expect(Math.abs(pl.start[1])).toBeCloseTo(250, 9);
+    // local axes after rotating 90° about the member axis; the centroid must sit at −250 along local z
+    const { memberLocalAxes } = memberLocalAxesMod;
+    const ax = memberLocalAxes([0, 0, 0], [4000, 0, 0], Math.PI / 2);
+    expect(pl.start[0]).toBeCloseTo(-250 * ax.z[0], 9);
+    expect(pl.start[1]).toBeCloseTo(-250 * ax.z[1], 9);
+    expect(pl.start[2]).toBeCloseTo(-250 * ax.z[2], 9);
+    expect(Math.hypot(...pl.start)).toBeCloseTo(250, 9);
+    expect(Math.abs(ax.z[2])).toBeLessThan(1e-9); // z is horizontal after the rotation, so the shift is horizontal
   });
 });
 
@@ -201,7 +207,10 @@ describe('generators still give the demo quantities (cardinal point does not cha
     const vol = (t: string) => p.members.filter(m => m.type === t).reduce((a, m) => a + memberVolume(p, m), 0) / 1e9;
     expect(vol('column')).toBeCloseTo(17.28, 6);
     expect(vol('beam')).toBeCloseTo(28.5, 6);
-    expect(generateColumns).toBeTypeOf('function');
+    // generator defaults: every generated beam carries the v4 defaults, every column has none
+    expect(p.members.filter(m => m.type === 'beam').every(m => (m as Beam).cardinalPoint === 8 && (m as Beam).usageOverride === null)).toBe(true);
+    expect(p.members.filter(m => m.type === 'column').some(m => 'cardinalPoint' in m)).toBe(false);
+    expect(p.members.filter(m => m.type === 'column')).toHaveLength(36);
   });
 });
 
@@ -225,8 +234,9 @@ describe('3D labels (Known Bugs 1 and 4)', () => {
     expect(gridBubbleSize([0, 4000, 8000], [0, 5000])).toBe(1200);
     expect(gridBubbleSize([0, 1000, 2000], [0, 5000])).toBe(700);
     expect(gridBubbleSize([0, 1000, 1200], [])).toBeCloseTo(140, 9);
+    expect(gridBubbleSize([0, 50], [])).toBeCloseTo(35, 9); // review m03: no floor
     expect(gridBubbleSize([0], [])).toBe(900);
-    for (const sp of [150, 300, 600, 1000, 1700]) expect(gridBubbleSize([0, sp], [])).toBeLessThan(sp);
+    for (const sp of [20, 50, 150, 300, 600, 1000, 1700]) expect(gridBubbleSize([0, sp], [])).toBeLessThan(sp);
   });
   it('label box sizes', () => {
     const m = (_f: string, s: string) => s.length * 6;
@@ -241,5 +251,179 @@ describe('3D labels (Known Bugs 1 and 4)', () => {
     const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../render/Viewport.tsx'), 'utf8');
     expect(src).not.toMatch(/<Html[\s>]/);
     expect(src).not.toMatch(/\bHtml\b.*from '@react-three\/drei'/);
+  });
+});
+
+// ---------------------------------------------------------------- Independent Review (Codex) fixes
+import { previewMerge, mergeDuplicateNodes, cardinalInDirection } from '../core/model/nodes';
+import { validateProject } from '../core/validation/validate';
+import { assertMemberIntegrity } from '../core/model/integrity';
+import { projectQuantities } from '../core/model/quantities';
+import { memberQuantityStatus } from '../core/model/members';
+import { copyToStories } from '../core/model/modeling';
+import { ownerStory } from '../core/model/story';
+import { cardinalPointPending } from '../core/model/physical';
+
+/** one-beam project; nodes off any story/grid */
+function oneBeam(a: [number, number, number], b: [number, number, number], beam: Partial<Beam>, opts: { sec?: Any } = {}): Project {
+  let p = createProject({ name: 'c01' });
+  p = { ...p, materials: sampleMaterials() };
+  p = addSection(p, { id: 'SEC-B', name: 'B', shape: 'rect', dims: { b: 250, h: 500 }, materialId: 'MAT-C24', ...(opts.sec ?? {}) });
+  const n = (id: string, c: [number, number, number]) => ({ id, x: c[0], y: c[1], z: c[2], storyId: null, grid: { x: null, y: null }, restraintId: null, metadata: {} });
+  const m: Beam = { id: 'B-1', type: 'beam', startNode: 'N-1', endNode: 'N-2', sectionId: 'SEC-B', materialId: 'MAT-C24', rotation: 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {}, storyId: null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 10, ...beam } as Beam;
+  return { ...p, nodes: [n('N-1', a), n('N-2', b)], members: [m] };
+}
+const codes = (p: Project) => validateProject(p).filter(i => i.severity === 'error').map(i => i.code);
+
+describe('review C01: validation, integrity and quantities use the physical line', () => {
+  it('physical line shorter than the offsets → INVALID_OFFSET, integrity refuses, quantity invalid', () => {
+    // nodes 3000 apart vertically, end lowered 2500 → physical 500; end offset 1000 > 500
+    const p = oneBeam([0, 0, 0], [0, 0, 3000], { levelOffsets: { start: 0, end: -2500 }, offsets: { start: 1000, end: 0 } });
+    expect(codes(p)).toContain('INVALID_OFFSET');
+    expect(() => assertMemberIntegrity(p)).toThrow(/end offset รวมยาวกว่าชิ้นส่วน/);
+    expect(memberQuantityStatus(p, p.members[0])).toBe('invalid');
+    expect(projectQuantities(p).status).toBe('blocked');
+  });
+  it('physical line longer than the analytical one: offsets that fit the physical line are valid (5000 − 4500 = 500 mm)', () => {
+    const p = oneBeam([0, 0, 0], [4000, 0, 0], { levelOffsets: { start: 0, end: 3000 }, offsets: { start: 4500, end: 0 } });
+    expect(codes(p)).toEqual([]);
+    expect(() => assertMemberIntegrity(p)).not.toThrow();
+    expect(memberVolume(p, p.members[0]) / 1e9).toBeCloseTo(0.0625, 9); // 0.25 × 0.5 × 0.5
+    expect(projectQuantities(p).status).toBe('provisional');
+  });
+  it('level offsets that collapse the physical line → ZERO_LENGTH_PHYSICAL', () => {
+    const p = oneBeam([0, 0, 0], [0, 0, 3000], { levelOffsets: { start: 0, end: -3000 } });
+    expect(codes(p)).toContain('ZERO_LENGTH_PHYSICAL');
+    expect(() => assertMemberIntegrity(p)).toThrow(/ยาวเป็นศูนย์/);
+  });
+  it('physical length out of numeric range → NON_FINITE_GEOMETRY', () => {
+    const p = oneBeam([0, 0, 0], [4000, 0, 0], { levelOffsets: { start: -1.7e308, end: 1.7e308 } });
+    expect(codes(p)).toContain('NON_FINITE_GEOMETRY');
+  });
+  it('the store gate sees level offset changes (geometryChangedMembers)', async () => {
+    const { geometryChangedMembers } = await import('../core/model/integrity');
+    const p = buildDemoProject();
+    const b = xBeam(p);
+    const q = updateBeams(p, [b.id], { levelOffsets: { end: 100 } });
+    expect(geometryChangedMembers(p, q)).toContain(b.id);
+  });
+});
+
+describe('review C02: merge preview compares the v4 beam fields', () => {
+  function twin(b2: Partial<Beam>, reversed = false): Project {
+    const p = oneBeam([0, 0, 0], [4000, 0, 0], {});
+    const n3 = { ...p.nodes[0], id: 'N-3', y: 0.5 };
+    const b = { ...p.members[0], id: 'B-2', startNode: reversed ? 'N-2' : 'N-3', endNode: reversed ? 'N-3' : 'N-2', ...b2 } as Beam;
+    return { ...p, settings: { ...p.settings, mergeTolerance: 1 }, nodes: [...p.nodes, n3], members: [...p.members, b] };
+  }
+  it('different level offsets, cardinal point or usage → conflict; merge refuses without a choice', () => {
+    const p = twin({ cardinalPoint: 8, levelOffsets: { start: 250, end: 1000 }, usageOverride: 'cantilever' });
+    const pv = previewMerge(p);
+    expect(pv.memberConflicts).toHaveLength(1);
+    expect(pv.memberConflicts[0].differences).toEqual(expect.arrayContaining(['levelOffsets', 'cardinalPoint', 'usageOverride']));
+    expect(() => mergeDuplicateNodes(p)).toThrow();
+    const key = pv.memberConflicts[0].key;
+    const r = mergeDuplicateNodes(p, 1, { members: { [key]: 'B-2' }, nodes: {} });
+    expect(r.project.members.map(m => m.id)).toEqual(['B-2']);
+    expect((r.project.members[0] as Beam).cardinalPoint).toBe(8);
+  });
+  it('reversed twin: offsets swap and left/right cardinal points mirror — identical members are not a conflict', () => {
+    expect([1, 3, 4, 6, 7, 9, 2, 5, 8, 10, 11].map(c => cardinalInDirection(c, false))).toEqual([3, 1, 6, 4, 9, 7, 2, 5, 8, 10, 11]);
+    const same = twin({ cardinalPoint: 3, levelOffsets: { start: 0, end: 0 } }, true);
+    const sameP = { ...same, members: [{ ...same.members[0], cardinalPoint: 1, levelOffsets: { start: 0, end: 0 } } as Beam, same.members[1]] };
+    expect(previewMerge(sameP).memberConflicts).toEqual([]);
+    const lo = twin({ levelOffsets: { start: 100, end: 0 } }, true); // B-2 reversed: its start is B-1's end
+    const loP = { ...lo, members: [{ ...lo.members[0], levelOffsets: { start: 0, end: 100 } } as Beam, lo.members[1]] };
+    expect(previewMerge(loP).memberConflicts).toEqual([]);
+  });
+});
+
+describe('review M01: schedule never shows a number for invalid geometry', () => {
+  it('negative end offset → status invalid, no volume', () => {
+    const p = oneBeam([0, 0, 0], [4000, 0, 0], { offsets: { start: -100, end: 0 } });
+    const row = memberSchedule(p).rows[0];
+    expect(row.status).toBe('invalid');
+    expect(Number.isNaN(row.volume)).toBe(true);
+    expect(memberSchedule(p).groups[0].status).toBe('invalid');
+  });
+});
+
+describe('review M02: cardinal 10/11 pending for channel and angle', () => {
+  it('flag and validation warning', () => {
+    expect(cardinalPointPending(11, 'channel')).toBe(true);
+    expect(cardinalPointPending(10, 'angle')).toBe(true);
+    expect(cardinalPointPending(11, 'rect')).toBe(false);
+    expect(cardinalPointPending(8, 'channel')).toBe(false);
+    const p = oneBeam([0, 0, 0], [4000, 0, 0], { cardinalPoint: 11 }, { sec: { shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 } } });
+    expect(validateProject(p).map(i => i.code)).toContain('CARDINAL_POINT_PENDING');
+  });
+});
+
+describe('review M03: owner story', () => {
+  it('highest story at/below; below every story → lowest', () => {
+    let p = createProject({ name: 'o' });
+    p = setStories(p, [{ name: 'Base', elevation: 0 }, { name: 'L1', elevation: 3000 }]);
+    expect(ownerStory(p, -500)!.name).toBe('Base');
+    expect(ownerStory(p, 0)!.name).toBe('Base');
+    expect(ownerStory(p, 2990)!.name).toBe('Base');
+    expect(ownerStory(p, 3000)!.name).toBe('L1');
+    expect(copyToStories).toBeTypeOf('function');
+  });
+});
+
+describe('review M04: structural usage needs a path to a real support', () => {
+  function triangle(withColumn: boolean, bc?: Any): Project {
+    let p = createProject({ name: 't' });
+    p = { ...p, materials: sampleMaterials() };
+    p = addSection(p, { id: 'SEC-B', name: 'B', shape: 'rect', dims: { b: 250, h: 500 }, materialId: 'MAT-C24' });
+    const n = (id: string, x: number, y: number, z = 3000, restraintId: string | null = null) => ({ id, x, y, z, storyId: null, grid: { x: null, y: null }, restraintId, metadata: {} });
+    const beam = (id: string, a: string, b: string) => ({ id, type: 'beam', startNode: a, endNode: b, sectionId: 'SEC-B', materialId: 'MAT-C24', rotation: 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {}, storyId: null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 8 });
+    const nodes = [n('A', 0, 0, 3000, bc ? 'BC-1' : null), n('B', 4000, 0), n('C', 0, 3000)];
+    const members: Any[] = [beam('B1', 'A', 'B'), beam('B2', 'B', 'C'), beam('B3', 'C', 'A')];
+    if (withColumn) { nodes.push(n('G', 0, 0, 0)); members.push({ ...beam('C1', 'G', 'A'), type: 'column', baseStoryId: null, topStoryId: null }); }
+    return { ...p, nodes, members, future: { ...p.future, boundaryConditions: bc ? [bc] : [] } } as Project;
+  }
+  it('a ring of beams with no column or restraint is unsupported, not secondary', () => {
+    const p = triangle(false);
+    for (const b of beams(p)) expect(derivedBeamUsage(p, b)).toBe('unsupported');
+  });
+  it('a column at one corner grounds the ring', () => {
+    const p = triangle(true);
+    const u = Object.fromEntries(beams(p).map(b => [b.id, derivedBeamUsage(p, b)]));
+    expect(u.B1).toBe('secondary'); // column at A, carried by B2 at B
+    expect(u.B2).toBe('secondary');
+  });
+  it('a restraint counts only when it references a boundary condition that fixes Uz', () => {
+    const missing = triangle(false); missing.nodes[0] = { ...missing.nodes[0], restraintId: 'BC-X' };
+    for (const b of beams(missing)) expect(derivedBeamUsage(missing, b)).toBe('unsupported');
+    const free = triangle(false, { id: 'BC-1', name: 'roller-x', dof: [true, false, false, false, false, false] });
+    for (const b of beams(free)) expect(derivedBeamUsage(free, b)).toBe('unsupported');
+    const pin = triangle(false, { id: 'BC-1', name: 'pin', dof: [true, true, true, false, false, false] });
+    expect(derivedBeamUsage(pin, beams(pin)[0])).not.toBe('unsupported');
+  });
+});
+
+describe('review M06 / m01: unknown fields and integer bounds', () => {
+  it('"constructor" is kept and reported; "__proto__" is removed and reported as ignored', () => {
+    const text = serializeProject(buildDemoProject()).replace('{', '{"constructor":"retained","__proto__":{"polluted":true},');
+    const r = parseProjectWithReport(text) as Any;
+    expect(r.unknownFields).toEqual(expect.arrayContaining(['constructor', '__proto__ (ignored)']));
+    expect(Object.prototype.hasOwnProperty.call(r.project, 'constructor')).toBe(true);
+    expect(({} as Any).polluted).toBeUndefined();
+    expect(JSON.parse(serializeProject(r.project)).constructor).toBe('retained');
+  });
+  it('a unit preset keeps extension keys', async () => {
+    const { applyUnitPreset, UNIT_PRESETS } = await import('../core/units/units');
+    const p = buildDemoProject();
+    const units = { ...p.settings.units, vendorUnit: 'x', structureLength: { ...p.settings.units.structureLength, vendorFormat: 'y' } } as Any;
+    const out = applyUnitPreset(units, Object.values(UNIT_PRESETS)[0].units) as Any;
+    expect(out.vendorUnit).toBe('x');
+    expect(out.structureLength.vendorFormat).toBe('y');
+    expect(out.structureLength.unit).toBe(Object.values(UNIT_PRESETS)[0].units.structureLength.unit);
+  });
+  it('projectVersion above 2^53 − 1 is refused (same bound in Python)', () => {
+    const doc = JSON.parse(serializeProject(buildDemoProject()));
+    doc.meta.projectVersion = 9007199254740992;
+    expect(() => parseProjectWithReport(JSON.stringify(doc))).toThrow();
   });
 });
