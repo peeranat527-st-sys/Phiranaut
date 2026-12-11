@@ -82,8 +82,8 @@ export function cardinalShift(cardinalPoint: number, width: number, depth: numbe
   return [sy === 0 ? 0 : sy, sz === 0 ? 0 : sz];
 }
 
-/** Shapes whose shear centre is not the centroid and is not computed (Package 01.8a). */
-const ASYMMETRIC_SHAPES = new Set(['channel', 'angle', 'lippedChannel']);
+/** Shapes that are not doubly symmetric: shear centre not computed, orientation matters when merging (Package 01.8a). */
+export const ASYMMETRIC_SHAPES: ReadonlySet<string> = new Set(['channel', 'angle', 'lippedChannel']);
 /** True when cardinal point 11 (shear centre) is requested for a shape whose shear centre is not computed. */
 export function cardinalPointPending(cardinalPoint: number, shape: string | undefined): boolean {
   return cardinalPoint === 11 && !!shape && ASYMMETRIC_SHAPES.has(shape);

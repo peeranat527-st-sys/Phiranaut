@@ -4,7 +4,7 @@ import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import { storyAt } from './story';
 import { computeSectionProps, sectionEnvelope } from '../library/sections';
-import { physicalLine } from './physical';
+import { ASYMMETRIC_SHAPES, physicalLine } from './physical';
 import type { Member, ModelNode, Project, Section } from './schema';
 
 export interface NodeInput {
@@ -217,10 +217,10 @@ function memberDifferences(ref: Member, m: Member, to: (id: string) => string, p
       d.push('placement');
       if (ref.type === 'beam' && m.type === 'beam' && cardinalInDirection(m.cardinalPoint, same) !== ref.cardinalPoint) d.push('cardinalPoint');
     }
-    // section orientation: doubly symmetric shapes only need parallel local z; channel/angle need the
+    // section orientation: doubly symmetric shapes only need parallel local z; channel/angle/lipped channel need the
     // same signed axes (reversing a member flips local y, local z keeps its sense)
     const dot = (u: readonly number[], v: readonly number[]) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
-    const asym = ASYM.has(secs.get(ref.sectionId)?.shape ?? '');
+    const asym = ASYMMETRIC_SHAPES.has(secs.get(ref.sectionId)?.shape ?? '');
     const zOk = asym ? dot(p1.axes.z, p2.axes.z) >= 1 - 1e-9 : Math.abs(dot(p1.axes.z, p2.axes.z)) >= 1 - 1e-9;
     const yOk = !asym || dot(p1.axes.y, p2.axes.y) * (same ? 1 : -1) >= 1 - 1e-9;
     if (!zOk || !yOk) d.push('rotation');
@@ -235,8 +235,6 @@ function memberDifferences(ref: Member, m: Member, to: (id: string) => string, p
   }
   return d;
 }
-
-const ASYM = new Set(['channel', 'angle']);
 
 /**
  * Cardinal point seen from the other end of the member. Reversing a member flips local x and y

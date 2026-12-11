@@ -1,5 +1,10 @@
 # TEST_REPORT
 
+## Package 01.8a — แก้ตาม Codex review ของ PR #11 (2026-12-11)
+- ข้อ P2: Merge Duplicate Nodes ไม่เห็นความขัดแย้งของคานตัวซี (`lippedChannel`) ที่หันคนละด้าน → `nodes.ts` ใช้ชุดรูปหน้าตัดไม่สมมาตรชุดเดียวกับ `physical.ts` (`ASYMMETRIC_SHAPES`)
+- เพิ่มเทสต์ 2 ข้อใน `package01_8a.test.ts` (ตรวจแล้วว่าเทสต์ fail เมื่อถอดการแก้ออก)
+- Windows 11 รันจริง: tsc ✅ · vitest 251/251 · build ✅ · Playwright 15/15 · pytest 201/201
+
 ## Package 01.8a — หน้าตัดเหล็ก (2026-12-11)
 Linux container, Node 22, Python 3.13
 
