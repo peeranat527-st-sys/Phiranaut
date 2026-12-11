@@ -4,7 +4,7 @@ import { computeSectionProps } from '../library/sections';
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
 import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
-import { FOUNDATION_RULES, footingEccentricity, pileDeviation, pilePlan, toFootingLocal } from '../model/foundations';
+import { FOUNDATION_RULES, footingEccentricity, footingEdgeDistance, pileDeviation, pilePlan, pilesOverlap, toFootingLocal } from '../model/foundations';
 import type { Pile, Project } from '../model/schema';
 
 export type Severity = 'error' | 'warning' | 'info';
@@ -221,6 +221,8 @@ function validateFoundations(p: Project, push: (s: Severity, code: string, msg: 
     if (!mats.has(f.materialId)) push('error', 'INVALID_MATERIAL_REF', `ฐานราก ${f.id}: ไม่พบวัสดุ ${f.materialId}`, ref);
     const col = f.columnNodeId ? nodes.get(f.columnNodeId) : undefined;
     if (f.columnNodeId && !col) push('error', 'MISSING_NODE_REF', `ฐานราก ${f.id}: ไม่พบจุดต่อเสา ${f.columnNodeId}`, ref);
+    // review PR #7: the column the footing carries must stand on it (checked in the footing's local axes)
+    if (col && footingEdgeDistance(f, col.x, col.y) < -EPS) push('error', 'FOOTING_COLUMN_OUTSIDE', `ฐานราก ${f.id}: โคนเสา ${col.id} อยู่นอกขอบฐานราก`, ref);
     if (col && Math.abs(col.z - f.topZ) > tol) push('warning', 'FOOTING_TOP_MISMATCH', `ฐานราก ${f.id}: หลังฐานราก (${f.topZ}) ไม่ตรงกับโคนเสา (${col.z})`, ref);
     const ps = byFooting.get(f.id) ?? [];
     if (f.kind === 'pileCap' && !ps.length) push('warning', 'PILECAP_WITHOUT_PILES', `ฐานราก ${f.id}: เป็นฐานรากบนเข็มแต่ยังไม่มีเสาเข็ม`, ref);
@@ -254,7 +256,7 @@ function validateFoundations(p: Project, push: (s: Severity, code: string, msg: 
       const a = pilePlan(ps[i]), b = pilePlan(ps[j]);
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       const refs = [{ kind: 'pile' as const, id: ps[i].id }, { kind: 'pile' as const, id: ps[j].id }];
-      if (d < (ps[i].size + ps[j].size) / 2) push('error', 'PILE_OVERLAP', `เสาเข็ม ${ps[i].id} และ ${ps[j].id} ซ้อนกัน (ห่าง ${d.toFixed(0)} มม.)`, refs);
+      if (pilesOverlap(footings.get(ps[i].footingId!), ps[i], ps[j])) push('error', 'PILE_OVERLAP', `เสาเข็ม ${ps[i].id} และ ${ps[j].id} ซ้อนกัน (ห่าง ${d.toFixed(0)} มม.)`, refs);
       else if (d < R.minSpacingFactor * Math.max(ps[i].size, ps[j].size) - EPS) push('warning', 'PILE_SPACING', `เสาเข็ม ${ps[i].id} และ ${ps[j].id} ห่างกัน ${d.toFixed(0)} มม. น้อยกว่า ${R.minSpacingFactor}×ขนาดเข็ม${sampleNote}`, refs);
     }
   }

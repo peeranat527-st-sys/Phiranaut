@@ -155,7 +155,7 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
 - เข็มแนวดิ่ง หัวเข็ม (ระดับตัด) ที่ `headZ` ปลายที่ `headZ − length`
 - `design` = ตำแหน่งตามแบบ, `asBuilt` = ตำแหน่งจริงจากการสำรวจ (null = ยังไม่สำรวจ) ตำแหน่งที่โมเดลใช้คือ as-built ถ้ามี
 - migration v4 → v5: เพิ่ม `footings: []`, `piles: []` เท่านั้น
-- validation ที่เพิ่ม: `PILE_HEAD_LEVEL`, `PILE_OUTSIDE_FOOTING`, `PILE_OVERLAP`, `PILE_FOOTING_MISSING`, `PILE_IN_SPREAD_FOOTING` (error) · `PILE_EDGE_DISTANCE`, `PILE_SPACING`, `PILE_AS_BUILT_DEVIATION`, `PILE_AS_BUILT_OUTSIDE_FOOTING`, `FOOTING_ECCENTRICITY`, `PILECAP_WITHOUT_PILES`, `FOOTING_TOP_MISMATCH` (warning) — เกณฑ์ระยะและค่ายอมให้เป็นค่าตัวอย่าง (ADR-025)
+- validation ที่เพิ่ม: `PILE_HEAD_LEVEL`, `PILE_OUTSIDE_FOOTING`, `PILE_OVERLAP`, `PILE_FOOTING_MISSING`, `PILE_IN_SPREAD_FOOTING` (error) · `PILE_EDGE_DISTANCE`, `PILE_SPACING`, `PILE_AS_BUILT_DEVIATION`, `PILE_AS_BUILT_OUTSIDE_FOOTING`, `FOOTING_ECCENTRICITY`, `PILECAP_WITHOUT_PILES`, `FOOTING_TOP_MISMATCH` (warning) — เกณฑ์ระยะและค่ายอมให้เป็นค่าตัวอย่าง (ADR-025) · `FOOTING_COLUMN_OUTSIDE` (error) เมื่อโคนเสาอยู่นอกขอบฐานราก · `PILE_OVERLAP` ตรวจจากรูปหน้าตัดจริง (สี่เหลี่ยมตามแกนฐานราก, วงกลม)
 
 ## Future (Package 02+)
 `loadCases`, `loadCombinations`, `nodalLoads` (`F[6]`), `memberLoads`, `boundaryConditions` (`dof[6]`), `endReleases` (`start[6]`, `end[6]`), `analysisResults: null`, `designResults: null`, `reinforcement`, `quantities: null`, `drawingRefs`

@@ -61,10 +61,37 @@ export function pileLayout(n: number, s: number): [number, number][] {
   }
 }
 
-/** Cap plan size that fits `layout` with `edge` from each outer pile centre to the cap edge. */
+/**
+ * Cap plan size, centred on the pile-group centroid (the layout origin), so that every pile centre
+ * is at least `edge` from the cap edge. Symmetric about the centroid (review PR #7: the 3-pile
+ * layout is not symmetric about its centroid, so a bounding-box size left the apex pile short).
+ */
 export function capSizeFor(layout: [number, number][], edge: number): { B: number; L: number } {
-  const xs = layout.map(q => q[0]), ys = layout.map(q => q[1]);
-  return { B: Math.max(...xs) - Math.min(...xs) + 2 * edge, L: Math.max(...ys) - Math.min(...ys) + 2 * edge };
+  return { B: 2 * Math.max(...layout.map(q => Math.abs(q[0]))) + 2 * edge, L: 2 * Math.max(...layout.map(q => Math.abs(q[1]))) + 2 * edge };
+}
+
+/**
+ * Do two piles of one footing overlap in plan? Uses the real section shapes (review PR #7):
+ * square piles are aligned with the footing's local axes, bored piles are circles. Touching
+ * (distance exactly equal to the limit) is not an overlap. Same rule as `_piles_overlap` in Python.
+ */
+export function pilesOverlap(f: Footing | undefined, a: Pile, b: Pile): boolean {
+  const pa = pilePlan(a), pb = pilePlan(b);
+  const rot0 = f?.rotation ?? 0;
+  const loc = (x: number, y: number) => rot(x, y, -rot0);
+  const [dx, dy] = loc(pb.x - pa.x, pb.y - pa.y);
+  if (a.type === 'bored' && b.type === 'bored') return Math.hypot(dx, dy) < (a.size + b.size) / 2;
+  if (a.type === 'drivenSquare' && b.type === 'drivenSquare') { const h = (a.size + b.size) / 2; return Math.abs(dx) < h && Math.abs(dy) < h; }
+  // circle against square: distance from the circle centre to the square
+  const [sq, ci, sx, sy] = a.type === 'drivenSquare' ? [a, b, dx, dy] : [b, a, -dx, -dy];
+  const h = sq.size / 2, ex = Math.max(Math.abs(sx) - h, 0), ey = Math.max(Math.abs(sy) - h, 0);
+  return Math.hypot(ex, ey) < ci.size / 2;
+}
+
+/** Is a plan point inside the footing's rectangle (on the edge counts as inside)? Distance to the nearest edge (negative = outside). */
+export function footingEdgeDistance(f: Footing, x: number, y: number): number {
+  const [lx, ly] = toFootingLocal(f, x, y);
+  return Math.min(f.size.B / 2 - Math.abs(lx), f.size.L / 2 - Math.abs(ly));
 }
 
 const rot = (x: number, y: number, a: number): [number, number] => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
@@ -218,14 +245,21 @@ export function clearPilesAsBuilt(p: Project, ids: readonly string[]): Project {
  */
 export function parseAsBuiltList(text: string, mode: AsBuiltInput['mode'], toMm: (v: number) => number = v => v): { inputs: AsBuiltInput[]; errors: string[] } {
   const inputs: AsBuiltInput[] = [], errors: string[] = [];
+  // review PR #7: one separator per line (tab, else comma/semicolon, else spaces); empty fields are
+  // "missing", and comma-separated lines with extra numbers (e.g. 1,234.5) are refused as ambiguous
+  const num = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   text.split(/\r?\n/).forEach((line, i) => {
     const t = line.trim();
+    const L = `บรรทัด ${i + 1}`;
     if (!t || t.startsWith('#')) return;
-    const parts = t.split(/[\t,; ]+/).filter(Boolean);
-    if (parts.length < 3) { errors.push(`บรรทัด ${i + 1}: ต้องมี รหัสเข็ม และค่า 2 ค่า`); return; }
-    const a = Number(parts[1]), b = Number(parts[2]);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) { errors.push(`บรรทัด ${i + 1}: ค่า "${parts[1]}", "${parts[2]}" ไม่ใช่ตัวเลข`); return; }
-    inputs.push({ pileId: parts[0], mode, x: toMm(a), y: toMm(b), note: parts.slice(3).join(' ') || undefined });
+    const sep = t.includes('\t') ? /\t/ : /[,;]/.test(t) ? /[,;]/ : / +/;
+    const parts = t.split(sep).map(s => s.trim());
+    if (!parts[0]) { errors.push(`${L}: ไม่มีรหัสเข็ม`); return; }
+    if (parts.length < 3) { errors.push(`${L}: ต้องมี รหัสเข็ม และค่า 2 ค่า`); return; }
+    if (parts[1] === '' || parts[2] === '') { errors.push(`${L}: พิกัดขาด (ช่องว่างระหว่างตัวคั่น)`); return; }
+    if (parts.slice(3).some(s => num.test(s))) { errors.push(`${L}: ตัวคั่นกำกวม — มีตัวเลขเกิน 2 ค่า (ห้ามใช้ , คั่นหลักพัน)`); return; }
+    if (!num.test(parts[1]) || !num.test(parts[2])) { errors.push(`${L}: ค่า "${parts[1]}", "${parts[2]}" ไม่ใช่ตัวเลข`); return; }
+    inputs.push({ pileId: parts[0], mode, x: toMm(Number(parts[1])), y: toMm(Number(parts[2])), note: parts.slice(3).filter(Boolean).join(' ') || undefined });
   });
   return { inputs, errors };
 }
