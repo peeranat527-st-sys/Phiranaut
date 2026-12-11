@@ -108,6 +108,20 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
   "baseStoryId": "ST-01", "topStoryId": "ST-02" }
 ```
 - คาน (beam) ใช้ `storyId` แทน `baseStoryId` และ `topStoryId`
+- **คาน schema v4 (Package 01.5)** มีฟิลด์เพิ่ม:
+  ```json
+  { "usageOverride": null, "levelOffsets": { "start": 0, "end": 0 }, "cardinalPoint": 8 }
+  ```
+  - `usageOverride`: `"girder" | "secondary" | "cantilever" | null` (null = จำแนกจากการเชื่อมต่ออัตโนมัติ) ค่า `unsupported` เป็นผลจำแนกเท่านั้น เก็บเป็น override ไม่ได้
+  - `levelOffsets`: ระยะยกหรือลดปลายคานจากจุดต่อในแนวดิ่ง (mm, บวก = ขึ้น) ไม่ย้ายจุดต่อ
+  - `cardinalPoint`: จำนวนเต็ม 1–11 ตำแหน่งบนหน้าตัดที่เส้นจุดต่อผ่าน
+    ```
+    7 8 9   บน (+z local)
+    4 5 6   กลาง          10 = centroid, 11 = shear center
+    1 2 3   ล่าง (−z local)   ซ้าย = −y local, ขวา = +y local
+    ```
+  - migration v3 → v4: คานเดิมได้ `usageOverride: null`, `levelOffsets: {0, 0}`, `cardinalPoint: 10` (ภาพเหมือนเดิม) คานที่สร้างใหม่ได้ 8
+  - ความยาวและปริมาตรของคานคิดจาก physical line (รวม level offset) ดู ADR-022
 - Length, Volume และ Local Axis เป็นค่าที่คำนวณได้ จึงไม่เก็บในไฟล์
 - เสาเก็บ start node เป็นจุดล่างเสมอ
 - **`metadata` (v2)** เป็น record อิสระ (ข้อมูลภายในต้องเป็น JSON)

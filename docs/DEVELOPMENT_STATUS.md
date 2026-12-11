@@ -1,6 +1,30 @@
 # DEVELOPMENT_STATUS — Module 02 / Package 01 + 01.1
 
-อัปเดต: 2026-12-10
+อัปเดต: 2026-12-11
+
+## Package 01.5 — ปิดงานค้าง 01.1–01.4 (schema v4 · รอ Independent Review)
+- Branch: `feature/package-01-5-closeout` แตกจาก `main` (`834cdec`) และ merge `feature/ci-github-actions` เข้ามาแล้ว
+- **สถานะ `main`:** ชี้ที่ commit Package 01.4 (`834cdec`) อยู่แล้ว ข้อความ "ยังไม่ได้ merge เข้า main" ในหัวข้อ 01.1 และ 01.2 ด้านล่างเป็นสถานะ ณ ตอนนั้น
+- Founder อนุมัติ schema v4 (2026-12-11): Beam `usageOverride`, `levelOffsets`, `cardinalPoint`
+- ปิดงานค้างทั้งหมดของ 01.1–01.4:
+
+| งานค้าง | มาจาก | ผล |
+|---|---|---|
+| Structural Usage override | 01.4 | ✅ ทำแล้ว (schema v4) |
+| Start/End Level Offset ของคาน | 01.4 | ✅ ทำแล้ว (schema v4) |
+| Cardinal point ของคาน | 01.4 | ✅ ทำแล้ว (schema v4) แก้ Known Bug 3 |
+| `describeSection()` แสดงเป็น mm เสมอ | 01.3 | ✅ แก้แล้ว |
+| drei `<Html>` unmount error | Known Bug 1 | ✅ แก้แล้ว (sprite) |
+| chunk 3D 957 kB | Known Bug 2 | ✅ แยก chunk แล้ว (three.js ก้อนเดียว 742 kB แยกต่อไม่ได้) |
+| วงกลมกริดซ้อนกัน | Known Bug 4 | ✅ แก้แล้ว |
+| R17 สร้างชิ้นส่วนช้า | 01.1 | ✅ วัดใหม่ 69 ms สำหรับ 4,080 ชิ้น |
+| CI branch ยังไม่ merge | Issue #1 | ✅ merge เข้า branch นี้ |
+| Independent Re-review ของ 01.2 | 01.2 | ⏳ รวมส่งตรวจพร้อม 01.5 ([handoff/REVIEW_REQUEST_PACKAGE_01_5.md](handoff/REVIEW_REQUEST_PACKAGE_01_5.md)) |
+
+- ผลทดสอบ (รันจริง 2026-12-11 ดู TEST_REPORT): tsc ✅, Vitest 157/157, Pytest 122/122, build ✅ (ไม่มีคำเตือน), Playwright 10/11 (ข้อที่ไม่ผ่านไม่ผ่านบน `main` เดิมในเครื่องนี้ด้วย ต้องยืนยันบน GitHub Actions)
+- **ยังไม่ได้ทำ (เสนอสำหรับ 01.6+):**
+  - คลิกวางจุดต่อนอกระดับชั้นด้วยเมาส์ (ตอนนี้ใช้พิมพ์พิกัดหรือคำสั่ง `node`)
+  - ป้ายชั้นที่ใช้งานอยู่ซ้อนกับวงกลมกริดได้ในบางมุมกล้อง
 
 ## Package 01.4 — Revit-style Modeling Workflows (ไม่แก้ schema)
 - Branch: ทำต่อบน `feature/package-01-2-engineering-integrity`
@@ -118,10 +142,8 @@
 - ยืนยันค่าวัสดุตามมาตรฐาน มยผ., วสท. และ มอก. (รอเอกสารมาตรฐาน)
 
 ## Known Bugs
-1. ใน dev mode มี console error *"Attempted to synchronously unmount a root while React was already rendering"* จาก drei `<Html>` (label กริดและระดับชั้น) ภายใต้ React 19 StrictMode ไม่กระทบการทำงาน แต่ต้องแก้ เช่น เปลี่ยน label เป็น sprite หรือ troika text
-2. Vite build เตือน chunk 3D ขนาด 957 kB (ยังไม่ได้แยก three.js เป็น chunk ย่อย)
-3. คานแสดงโดยให้กึ่งกลางหน้าตัดอยู่ที่แนว node (ยังไม่มี cardinal point หรือ insertion point) ทำให้ภาพคานกับเสาซ้อนกันที่จุดต่อ
-4. ป้าย label กริดซ้อนกันในบางมุมกล้องเมื่อโมเดลมีขนาดเล็ก
+- ข้อ 1–4 เดิมแก้แล้วใน Package 01.5 (ดู CHANGELOG 0.1.5)
+- e2e `select a member in the 3D viewport…` คลิกไม่โดนชิ้นส่วนใน Chromium headless + SwiftShader บน Linux (เป็นทั้งบน `main` และ branch นี้) บน GitHub Actions ผ่าน 10/10 เมื่อ 2026-12-10
 
 ## Technical Limitations
 - render ทีละชิ้นส่วน (1 draw call ต่อชิ้น) เพียงพอระดับหลายพันชิ้น ถ้ามากกว่านั้นต้องใช้ instancing ตามหน้าตัด
@@ -129,10 +151,11 @@
 - ระบบพิกัดมีแค่ Global ยังไม่มี user coordinate system
 - Python 3.15 และ TypeScript 7 เป็นรุ่นใหม่มาก ถ้าเครื่องอื่นใช้รุ่นต่ำกว่าควรตรวจ compatibility
 
-## Next Development Tasks (เสนอสำหรับ Package 02)
-1. Boundary conditions และ end releases (UI + schema ที่มีอยู่)
-2. Load cases, combinations และ nodal/member loads
-3. ย้าย direct-stiffness solver จาก Artifact เดิมมาเป็น `engine/` (NumPy/SciPy sparse) พร้อม verification test กับตัวอย่างตำราหรือ SAP2000
-4. เชื่อม web กับ engine (POST โมเดล → ผลวิเคราะห์) และแสดงไดอะแกรม M/V/N
-5. Slab objects และการถ่ายน้ำหนักลงคาน
-6. แก้ Known Bugs ข้อ 1–3
+## Next Development Tasks (ตามที่ Founder กำหนด 2026-12-11)
+Founder ให้ปิดเฟส 1 ให้ครบก่อน: โมเดลอาคารจริงทั้งหลังในภาพ 3D ตั้งแต่เสาเข็มถึงโครงหลังคา แล้วค่อยเริ่มวิเคราะห์ (Package 02)
+1. **01.6** เสาเข็ม ตอหม้อ/ฐานราก และคานคอดิน (ใช้จุดต่อนอกระดับชั้นที่รองรับแล้วใน 01.5)
+2. **01.7** พื้นวางบนดินและพื้นวางบนคาน รวมช่องเปิด
+3. **01.8** สูตรคุณสมบัติหน้าตัดเหล็ก และโครงหลังคา (จันทัน แป โครงถัก ชิ้นส่วนลาดเอียง)
+4. **01.9** ปิดเฟส: โมเดลบ้านตัวอย่างตั้งแต่เข็มถึงหลังคา, ถอดปริมาณ, Independent Review แล้ว merge เข้า `main`
+5. ทุกชิ้นใหม่ต้องกำหนดใน schema ว่าจะแปลงเป็นโมเดลวิเคราะห์อย่างไร (เช่น เข็มเป็นจุดรองรับแบบไหน พื้นถ่ายน้ำหนักแบบไหน) เพื่อไม่ต้องรื้อ schema ตอน Package 02
+6. Package 02 (หลังปิดเฟส 1): boundary conditions, load cases, solver, เชื่อม web กับ engine

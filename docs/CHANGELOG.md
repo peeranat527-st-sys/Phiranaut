@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## [0.1.5] — 2026-12-11 — Development Package 01.5 (ปิดงานค้าง 01.1–01.4 · schema v4)
+Founder อนุมัติ schema v4 เมื่อ 2026-12-11 ดู ADR-022 ถึง ADR-024
+
+### Changed (schema v4)
+- `schemaVersion` 3 → 4 ทั้ง TS และ Python
+- Beam เพิ่ม `usageOverride`, `levelOffsets`, `cardinalPoint`
+  - ไฟล์ v1–v3 migrate อัตโนมัติ และคานเดิมคงภาพเดิม (cardinal 10)
+  - คานที่สร้างใหม่ใช้ cardinal 8 หลังคานจึงเสมอระดับชั้น
+- ความยาว ปริมาตร และ Member Schedule คิดจาก physical line ของคาน (รวม level offset)
+- Copy to Stories คัดลอกชิ้นส่วนที่จุดต่อไม่อยู่บนระดับชั้นได้ โดยรักษาระยะสูงจากชั้นอ้างอิง
+
+### Added
+- Properties ของคาน (ทั้งเลือกชิ้นเดียวและหลายชิ้น): Structural Usage (อัตโนมัติหรือกำหนดเอง), Cardinal point, Level offset start/end
+- Member Schedule แสดง "กำหนดเอง" เมื่อ usage มาจาก override
+- `updateBeams()`, `memberPhysicalLength()`, `derivedBeamUsage()`, `core/model/physical.ts`, `render/labels.tsx`
+
+### Fixed
+- **Known Bug 1:** console error "synchronously unmount a root" จาก drei `<Html>` เปลี่ยนป้าย 3D เป็น sprite ใน WebGL
+- **Known Bug 2:** chunk 3D 958 kB แยกเป็น three 742 kB, r3f 187 kB, Viewport 29 kB และหน้าแรกไม่ preload 3D แล้ว
+- **Known Bug 3:** คานกับเสาซ้อนกันที่จุดต่อ แก้ด้วย cardinal point (คานใหม่หลังคานเสมอระดับ)
+- **Known Bug 4:** วงกลมกริดซ้อนกันเมื่อโมเดลเล็ก ขนาดวงกลมคิดจากระยะกริด
+- **01.3:** `describeSection()` แสดงขนาดหน้าตัดตามหน่วยที่ตั้งไว้ (เช่น 25 × 50 cm) ไม่ใช่ mm เสมอ
+- **01.1 R17:** วัดใหม่แล้ว สร้าง 4,080 ชิ้นด้วย generator ใช้ 69 ms (เดิม 1.4 s) ปิดข้อนี้
+- `DEVELOPMENT_STATUS.md` ระบุว่างาน 01.2–01.4 อยู่บน `main` แล้ว (เดิมเขียนว่ายังไม่ merge)
+- merge branch `feature/ci-github-actions` (Issue #1) เข้ามาใน branch นี้
+
 ## [0.1.4] — 2026-12-10 — Development Package 01.4 (Revit-style Modeling Workflows)
 ศึกษาคู่มือ Revit Structure แล้วนำแนวคิดมาปรับใช้ ไม่ได้คัดลอกหน้าตาหรือโค้ด ไม่มีการแก้ schema ดู ADR-021 และ [REVIT_STUDY.md](REVIT_STUDY.md)
 

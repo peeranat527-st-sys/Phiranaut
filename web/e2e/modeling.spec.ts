@@ -129,23 +129,9 @@ test('units per quantity kind: status bar button, presets, section sizes in thei
   await expect(page.getByTestId('status-units')).toContainText('MKS ไทย');
   await expect(dlg.getByLabel('unit structureLength')).toHaveValue('m');
   await expect(dlg.getByLabel('unit sectionLength')).toHaveValue('cm');
-  // 3D labels (drei <Html>) must stay under the modal: every label point is covered by the backdrop
-  const labelsOnTop = () => page.evaluate(() => {
-    const els = [...document.querySelectorAll<HTMLElement>('.grid-bubble, .member-label')];
-    // labels are pointer-events:none, which elementFromPoint skips; enable hit-testing for the check
-    for (const el of els) { el.style.pointerEvents = 'auto'; if (el.parentElement) el.parentElement.style.pointerEvents = 'auto'; }
-    const n = els.filter(el => {
-      const r = el.getBoundingClientRect();
-      if (!r.width) return false;
-      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return !!top && (el === top || el.contains(top));
-    }).length;
-    for (const el of els) { el.style.pointerEvents = ''; if (el.parentElement) el.parentElement.style.pointerEvents = 'none'; }
-    return { n, total: els.length };
-  });
-  const cover = await labelsOnTop();
-  expect(cover.total).toBeGreaterThan(0);
-  expect(cover.n).toBe(0);
+  // Package 01.5: 3D labels are sprites inside the WebGL canvas (no drei <Html> DOM), so a modal
+  // drawn over the canvas always covers them — there must be no label elements in the DOM at all
+  expect(await page.locator('.grid-bubble, .member-label, .story-tag').count()).toBe(0);
   await page.screenshot({ path: '../docs/screenshots/package01-3-units.png' });
   // a custom choice is shown as Custom and changes only display settings
   await dlg.getByLabel('unit sectionLength').selectOption('mm');
@@ -188,4 +174,29 @@ test('Revit-style workflows: structural usage, select all instances, copy to sto
   await expect(sch.getByTestId('schedule-groups')).toContainText('68');
   await expect(sch.getByTestId('schedule-rows').locator('tbody tr')).toHaveCount(104);
   await page.screenshot({ path: '../docs/screenshots/package01-4-schedule.png' });
+});
+
+test('schema v4 beam fields in Properties; no React unmount error from 3D labels (01.5)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.reload();
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState().select([{ kind: 'member', id: 'B-020' }]));
+  await expect(page.getByTestId('beam-cardinal')).toHaveValue('8');
+  await page.getByTestId('beam-cardinal').selectOption('10');
+  expect(await state(page, 's.project.members.find(m => m.id === "B-020").cardinalPoint')).toBe(10);
+  const auto = await page.getByTestId('beam-usage').textContent();
+  await page.getByTestId('beam-usage-override').selectOption('secondary');
+  await expect(page.getByTestId('beam-usage')).toContainText('กำหนดเอง');
+  expect(await state(page, 's.project.members.find(m => m.id === "B-020").usageOverride')).toBe('secondary');
+  await page.getByTestId('beam-usage-override').selectOption('');
+  await expect(page.getByTestId('beam-usage')).toHaveText(auto ?? '');
+  // every change is one undo step: usage back to auto, usage override, cardinal point
+  await page.evaluate(() => { const g = (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState; g().undo(); g().undo(); g().undo(); });
+  expect(await state(page, 's.project.members.find(m => m.id === "B-020").cardinalPoint')).toBe(8);
+  // toggle labels on and off (the old drei <Html> labels logged an unmount error here under StrictMode)
+  await page.evaluate(() => { const s = (window as unknown as { __civilverse: { getState: () => any } }).__civilverse.getState(); s.setView({ show: { ...s.project.view.show, labels: true } }); });
+  await page.waitForTimeout(300);
+  expect(errors.filter(e => /synchronously unmount/.test(e))).toEqual([]);
+  expect(await page.locator('.grid-bubble, .member-label, .story-tag').count()).toBe(0);
 });

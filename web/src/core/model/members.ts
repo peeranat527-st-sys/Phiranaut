@@ -21,6 +21,9 @@ function nodeOf(p: Project, id: string): ModelNode {
 
 export const pos = (n: ModelNode): Vec3 => [n.x, n.y, n.z];
 
+/** Fields every NEW beam gets (schema v4). Top of beam on the node line = cardinal point 8. */
+export const BEAM_V4_DEFAULTS = { usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 8 } as const satisfies Pick<Beam, 'usageOverride' | 'levelOffsets' | 'cardinalPoint'>;
+
 /** finite → value, otherwise NaN ("not available"); never ±Infinity (Package 01.2, M03) */
 const fin = (v: number) => (Number.isFinite(v) ? v : NaN);
 
@@ -30,9 +33,21 @@ export function memberLength(p: Project, m: Pick<Member, 'startNode' | 'endNode'
   return fin(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
 }
 
-/** Clear length between rigid end offsets (NaN when not available). */
+/**
+ * Length of the PHYSICAL member (schema v4): for a beam the ends are moved by its level offsets,
+ * so a beam with different start/end offsets is physically sloped. The cardinal point is a
+ * parallel shift and does not change the length. Columns: same as memberLength.
+ */
+export function memberPhysicalLength(p: Project, m: Member, nodes = indexById(p.nodes)): number {
+  if (m.type !== 'beam') return memberLength(p, m, nodes);
+  const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
+  if (!a || !b) return NaN;
+  return fin(Math.hypot(b.x - a.x, b.y - a.y, b.z + m.levelOffsets.end - a.z - m.levelOffsets.start));
+}
+
+/** Clear length of the physical member between rigid end offsets (NaN when not available). */
 export function memberClearLength(p: Project, m: Member, nodes = indexById(p.nodes)): number {
-  return fin(memberLength(p, m, nodes) - m.offsets.start - m.offsets.end);
+  return fin(memberPhysicalLength(p, m, nodes) - m.offsets.start - m.offsets.end);
 }
 
 /**
@@ -96,6 +111,7 @@ export function createBeamBetween(p: Project, n1: string, n2: string, d: MemberD
     id, type: 'beam', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
     rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
     storyId: a.storyId && a.storyId === b.storyId ? a.storyId : storyAt(p, (a.z + b.z) / 2)?.id ?? null,
+    ...BEAM_V4_DEFAULTS,
   };
   return { project: { ...p, members: [...p.members, beam] }, id };
 }
@@ -192,6 +208,7 @@ export function generateBeams(p: Project, storyId: string, d: MemberDefaults): P
       id: B.bid(), type: 'beam', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
       rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
       storyId: a.storyId && a.storyId === b.storyId ? a.storyId : storyAt(p, (a.z + b.z) / 2)?.id ?? null,
+      ...BEAM_V4_DEFAULTS,
     });
   };
   for (const gy of ys) for (let i = 0; i + 1 < xs.length; i++) add([xs[i], gy], [xs[i + 1], gy]);
@@ -200,6 +217,31 @@ export function generateBeams(p: Project, storyId: string, d: MemberDefaults): P
 }
 
 export type MemberPatch = Partial<Pick<Member, 'sectionId' | 'materialId' | 'rotation' | 'offsets'>>;
+/** Beam-only fields (schema v4). Applied to the beams in the selection; columns are left unchanged. */
+export type BeamPatch = Partial<Pick<Beam, 'usageOverride' | 'cardinalPoint'>> & { levelOffsets?: Partial<Beam['levelOffsets']> };
+
+export function updateBeams(p: Project, ids: readonly string[], patch: BeamPatch): Project {
+  if (patch.cardinalPoint !== undefined && !(Number.isInteger(patch.cardinalPoint) && patch.cardinalPoint >= 1 && patch.cardinalPoint <= 11)) throw new Error('Cardinal point ต้องเป็นจำนวนเต็ม 1–11');
+  if (patch.usageOverride !== undefined && patch.usageOverride !== null && !['girder', 'secondary', 'cantilever'].includes(patch.usageOverride)) throw new Error('Structural usage ไม่ถูกต้อง');
+  const S = new Set(ids);
+  const nodes = indexById(p.nodes);
+  let n = 0;
+  const members = p.members.map(m => {
+    if (!S.has(m.id) || m.type !== 'beam') return m;
+    n++;
+    const next: Beam = { ...m, ...patch, levelOffsets: { ...m.levelOffsets, ...patch.levelOffsets } };
+    if (patch.levelOffsets) {
+      const { start, end } = next.levelOffsets;
+      if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v))) throw new Error('Level offset ต้องเป็นตัวเลข');
+      const L = memberPhysicalLength(p, next, nodes);
+      if (!(L > p.settings.mergeTolerance)) throw new Error(`${m.id}: level offset ทำให้คานยาวเป็นศูนย์`);
+      if (memberClearLength(p, next, nodes) <= 0) throw new Error(`${m.id}: offset รวมยาวกว่าชิ้นส่วน`);
+    }
+    return next;
+  });
+  if (!n) throw new Error('ไม่ได้เลือกคาน');
+  return { ...p, members };
+}
 
 export function updateMembers(p: Project, ids: readonly string[], patch: MemberPatch): Project {
   if (patch.sectionId && !p.sections.some(s => s.id === patch.sectionId)) throw new Error(`ไม่พบหน้าตัด ${patch.sectionId}`);

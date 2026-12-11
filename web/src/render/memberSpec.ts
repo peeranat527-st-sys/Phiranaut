@@ -7,8 +7,13 @@
  *                (drawn as a wire envelope of the real outer size, never as a solid);
  *  - 'invalid' : missing nodes / section, zero length, invalid dimensions, bad offsets —
  *                drawn only as a red dashed centre line so the error is visible.
+ *
+ * Package 01.5 (schema v4): `start`/`end`/`L` are the ANALYTICAL line (node → node, used for the
+ * analytical view and error lines); `mid`/`axes`/`phys` describe the PHYSICAL member after the
+ * beam's level offsets and cardinal point (see core/model/physical.ts).
  */
-import { memberLocalAxes, type LocalAxes, type Vec3 } from '../core/coords/transform';
+import { type LocalAxes, type Vec3 } from '../core/coords/transform';
+import { physicalLine } from '../core/model/physical';
 import { computeSectionProps, sectionEnvelope } from '../core/library/sections';
 import type { Member, ModelNode, Section } from '../core/model/schema';
 
@@ -23,20 +28,25 @@ export function memberRenderSpec(m: Member, a: ModelNode | undefined, b: ModelNo
   const L = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
   if (!(L > 0)) return { kind: 'invalid', reason: 'ความยาวเป็นศูนย์', start, end, L };
   const { start: o1, end: o2 } = m.offsets;
-  const phys = L - o1 - o2;
-  if (![o1, o2].every(v => Number.isFinite(v) && v >= 0) || !(phys > 0)) return { kind: 'invalid', reason: 'end offset ไม่ถูกต้อง', start, end, L };
+  if (![o1, o2].every(v => Number.isFinite(v) && v >= 0)) return { kind: 'invalid', reason: 'end offset ไม่ถูกต้อง', start, end, L };
   if (!sec) return { kind: 'invalid', reason: 'ไม่พบหน้าตัด', start, end, L };
   const r = computeSectionProps(sec);
   if (r.status === 'invalid') return { kind: 'invalid', reason: 'ขนาดหน้าตัดไม่ถูกต้อง', start, end, L };
   const [width, depth] = sectionEnvelope(sec);
   if (!(Number.isFinite(width) && width > 0 && Number.isFinite(depth) && depth > 0)) return { kind: 'invalid', reason: 'ขนาดหน้าตัดไม่ถูกต้อง', start, end, L };
   if (!Number.isFinite(m.rotation)) return { kind: 'invalid', reason: 'มุมหมุนไม่ถูกต้อง', start, end, L };
-  const t = (o1 + phys / 2) / L;
-  const mid: Vec3 = [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t, start[2] + (end[2] - start[2]) * t];
+  const pl = physicalLine(m, start, end, width, depth);
+  if (!pl) return { kind: 'invalid', reason: 'level offset ไม่ถูกต้อง', start, end, L };
+  const ps = pl.start, pe = pl.end;
+  const Lp = Math.hypot(pe[0] - ps[0], pe[1] - ps[1], pe[2] - ps[2]);
+  const phys = Lp - o1 - o2;
+  if (!(phys > 0)) return { kind: 'invalid', reason: 'end offset ไม่ถูกต้อง', start, end, L };
+  const t = (o1 + phys / 2) / Lp;
+  const mid: Vec3 = [ps[0] + (pe[0] - ps[0]) * t, ps[1] + (pe[1] - ps[1]) * t, ps[2] + (pe[2] - ps[2]) * t];
   return {
     kind: r.status === 'ok' ? 'solid' : 'outline',
     start, end, L, phys, mid, width, depth,
-    axes: memberLocalAxes(start, end, m.rotation),
+    axes: pl.axes,
     round: sec.shape === 'circle' || sec.shape === 'CHS',
   };
 }

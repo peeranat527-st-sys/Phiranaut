@@ -1,4 +1,6 @@
 import { formatQuantity, fromCanonical, kindDim, parseNumber, parseQuantity, type DimOf, type QuantityKind, type UnitOf } from '../core/units/units';
+import { describeSection } from '../core/library/sections';
+import type { Section } from '../core/model/schema';
 import { useApp } from '../store/store';
 
 /**
@@ -39,3 +41,8 @@ export function fromInput<K extends QuantityKind>(kind: K, text: string, unit: K
 
 /** Plain (dimensionless) number input, strict. */
 export const num = parseNumber;
+
+/** Section size text in the project's section-size unit (Package 01.5). */
+export function secSize(s: Pick<Section, 'shape' | 'dims'>): string {
+  return describeSection(s, useApp.getState().project.settings.units.sectionLength);
+}

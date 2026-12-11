@@ -10,6 +10,7 @@
  *   Iz = h·b³/12
  */
 import { nextIds } from '../model/project';
+import { fromCanonical, type UnitOf } from '../units/units';
 import type { Project, Section, SectionShape } from '../model/schema';
 
 export interface SectionProperties {
@@ -93,11 +94,22 @@ export function sectionEnvelope(s: Pick<Section, 'shape' | 'dims'>): [number, nu
   }
 }
 
-export function describeSection(s: Pick<Section, 'shape' | 'dims'>): string {
+/**
+ * Short size text, e.g. "250 × 500 mm". Package 01.5: shown in the project's section-size unit
+ * (settings.units.sectionLength, e.g. "25 × 50 cm") — until 01.4 it was always mm.
+ * Dimensions are stored in mm; this only changes the display.
+ */
+export function describeSection(s: Pick<Section, 'shape' | 'dims'>, u: { unit: string; digits: number } = { unit: 'mm', digits: 0 }): string {
   const d = s.dims;
-  if (s.shape === 'rect') return `${d.b} × ${d.h} mm`;
-  if (s.shape === 'circle') return `Ø${d.d} mm`;
-  return `${s.shape} ${SHAPE_INFO[s.shape].dims.map(k => d[k]).join('×')} mm`;
+  const f = (mm: number | undefined) => {
+    if (typeof mm !== 'number' || !Number.isFinite(mm)) return '?';
+    let v: number;
+    try { v = fromCanonical('length', mm, u.unit as UnitOf<'length'>); } catch { return String(mm); }
+    return String(Number(v.toFixed(Math.max(u.digits, 0))) || Number(v.toPrecision(3)));
+  };
+  if (s.shape === 'rect') return `${f(d.b)} × ${f(d.h)} ${u.unit}`;
+  if (s.shape === 'circle') return `Ø${f(d.d)} ${u.unit}`;
+  return `${s.shape} ${SHAPE_INFO[s.shape].dims.map(k => f(d[k])).join('×')} ${u.unit}`;
 }
 
 export function addSection(p: Project, s: Omit<Section, 'id'> & { id?: string }): Project {

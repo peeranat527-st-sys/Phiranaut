@@ -439,14 +439,14 @@ describe('m02 members are drawn in batches, not one draw call each', () => {
 // ---------------------------------------------------------------- schema v2 (Founder approved)
 describe('schema v2 migration', () => {
   it('v1 files are migrated: member metadata {} and material verification null', () => {
-    expect(schema.SCHEMA_VERSION).toBe(3); // Package 01.3 bumped to v3; v1 files go v1 → v2 → v3
+    expect(schema.SCHEMA_VERSION).toBe(4); // Package 01.5 bumped to v4; v1 files go v1 → v2 → v3 → v4
     const v1 = JSON.parse(serializeProject(demo()));
     v1.schemaVersion = 1;
     v1.settings.units = { length: 'm', force: 'kN', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'kN·m', area: 'mm²', volume: 'm³', density: 'kg/m³' };
     for (const m of v1.members) delete m.metadata;
     for (const m of v1.materials) delete m.verification;
     const r = parseProjectWithReport(JSON.stringify(v1)) as Any;
-    expect(r.project.schemaVersion).toBe(3);
+    expect(r.project.schemaVersion).toBe(4);
     expect(r.project.members.every((m: Any) => typeof m.metadata === 'object')).toBe(true);
     expect(r.project.materials.every((m: Any) => m.verification === null)).toBe(true);
     expect(r.migratedFrom).toBe(1);

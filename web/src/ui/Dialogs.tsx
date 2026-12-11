@@ -1,7 +1,7 @@
 /** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
 import { useState, type ReactNode } from 'react';
 import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE } from '../core/library/materials';
-import { addSection, copySection, deleteSection, describeSection, SHAPE_INFO } from '../core/library/sections';
+import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/library/sections';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
 import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USAGE_LABEL, type ScheduleRow } from '../core/model/modeling';
@@ -11,7 +11,7 @@ import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, stor
 import { defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
 import { download, forgetFileHandle } from '../io/fileio';
 import { useApp } from '../store/store';
-import { du, fmt, fromInput, toInput } from './format';
+import { du, fmt, fromInput, toInput, secSize } from './format';
 import { editGridCoord } from './Properties';
 
 function Modal({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
@@ -250,7 +250,7 @@ function MemberDialog() {
   return (
     <Modal title="Create Column / Beam by Coordinates">
       <div className="row"><label><input type="radio" checked={type === 'beam'} onChange={() => setType('beam')} /> Beam</label><label><input type="radio" checked={type === 'column'} onChange={() => setType('column')} /> Column</label>
-        <select value={sec} onChange={e => setSec(e.target.value)}>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {describeSection(s)}</option>)}</select></div>
+        <select value={sec} onChange={e => setSec(e.target.value)}>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {secSize(s)}</option>)}</select></div>
       <p className="note">หน่วย {L} · จุดต่อจะถูกสร้างใหม่หรือ snap กับจุดเดิมภายใน tolerance</p>
       {P(a, setA, 'Start')}{P(b, setB, 'End')}
       <div className="actions"><button className="btn pri" onClick={() => {
@@ -354,11 +354,11 @@ function ScheduleDialog() {
   const shown = rows.filter(r => filter === 'all' || r.type === filter);
   const L = du('structureLength'), V = du('volume');
   const vol = (v: number) => (Number.isFinite(v) ? fmt('volume', v) : 'Pending');
-  const usage = (u: ScheduleRow['usage']) => (u === 'column' ? 'Column' : USAGE_LABEL[u]);
+  const usage = (u: ScheduleRow['usage'], own = false) => (u === 'column' ? 'Column' : USAGE_LABEL[u] + (own ? ' · กำหนดเอง' : ''));
   const csv = () => {
     const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : 'Pending');
     const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Length (${L})`, `Volume (${V})`],
-      shown.map(r => [r.id, r.type, usage(r.usage), r.story, r.section, num('structureLength', r.length), num('volume', r.volume)]));
+      shown.map(r => [r.id, r.type, usage(r.usage, r.usageOverridden), r.story, r.section, num('structureLength', r.length), num('volume', r.volume)]));
     download('﻿' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-member-schedule.csv', 'text/csv');
   };
   return (
@@ -378,7 +378,7 @@ function ScheduleDialog() {
       <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th></tr></thead><tbody>
         {shown.map(r => (
           <tr key={r.id}><td><button className="linkish" onClick={() => { select([{ kind: 'member', id: r.id }]); useApp.getState().openDialog(null); }}>{r.id}</button></td>
-            <td>{usage(r.usage)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume)}</td></tr>
+            <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume)}</td></tr>
         ))}
       </tbody></table></div>
       <p className="note">ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิ (หัก offset) ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
@@ -447,7 +447,7 @@ function SectionDialog() {
     <Modal title="Section Library" wide>
       <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Shape</th><th>Size</th><th>Material</th><th>Status</th><th>Used</th><th /></tr></thead><tbody>
         {p.sections.map(s => (
-          <tr key={s.id}><td>{s.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'section', id: s.id }]); useApp.getState().openDialog(null); }}>{s.name}</button></td><td>{s.shape}</td><td>{describeSection(s)}</td><td>{p.materials.find(m => m.id === s.materialId)?.name ?? s.materialId}</td>
+          <tr key={s.id}><td>{s.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'section', id: s.id }]); useApp.getState().openDialog(null); }}>{s.name}</button></td><td>{s.shape}</td><td>{secSize(s)}</td><td>{p.materials.find(m => m.id === s.materialId)?.name ?? s.materialId}</td>
             <td>{SHAPE_INFO[s.shape].supported ? 'OK' : <em className="tag warn">Pending</em>}</td><td className="num">{p.members.filter(m => m.sectionId === s.id).length}</td>
             <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกหน้าตัด', q => copySection(q, s.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบหน้าตัด', q => deleteSection(q, s.id))}>✕</button></td></tr>
         ))}

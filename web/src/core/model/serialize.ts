@@ -93,6 +93,9 @@ function restoreUnknown(raw: unknown, parsed: unknown, path: string, out: string
  *  v2 → v3: settings.units changes shape from one unit per dimension to
  *           { unit, digits } per quantity kind (migrateDisplayUnitsV2). This is the
  *           only step that rewrites a value; the units chosen in v2 are kept.
+ *  v3 → v4: beams get `usageOverride: null`, `levelOffsets: {start: 0, end: 0}` and
+ *           `cardinalPoint: 10` (centroid) so every existing beam keeps its geometry.
+ *           New beams are created with cardinal point 8 (top centre).
  */
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let doc = structuredClone(raw);
@@ -108,6 +111,12 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   if (doc.schemaVersion === 2) {
     const settings = isObj(doc.settings) ? { ...doc.settings, units: migrateDisplayUnitsV2(doc.settings.units) } : doc.settings;
     doc = { ...doc, schemaVersion: 3, settings };
+  }
+  if (doc.schemaVersion === 3) {
+    const members = Array.isArray(doc.members)
+      ? (doc.members as unknown[]).map(m => (isObj(m) && m.type === 'beam' ? { usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 10, ...m } : m))
+      : doc.members;
+    doc = { ...doc, schemaVersion: 4, members };
   }
   return doc;
 }

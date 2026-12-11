@@ -101,7 +101,7 @@ function validationCases(): { name: string; project: Project }[] {
   add('offsets longer than member', p => { col(p).offsets = { start: 2000, end: 2000 }; });
   add('member story mismatch', p => { (beam(p) as Extract<Member, { type: 'beam' }>).storyId = 'ST-04'; (col(p) as Extract<Member, { type: 'column' }>).topStoryId = null; });
   add('invalid member story ref', p => { (beam(p) as Extract<Member, { type: 'beam' }>).storyId = 'ST-404'; });
-  add('duplicate member of different type', p => { const c = col(p); p.members.push({ ...c, id: 'B-900', type: 'beam', storyId: null } as unknown as Member); });
+  add('duplicate member of different type', p => { const c = col(p); p.members.push({ ...c, id: 'B-900', type: 'beam', storyId: null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 8 } as unknown as Member); });
   add('section problems', p => {
     p.sections[0].dims.b = 0;
     p.sections.push({ id: 'SEC-H', name: 'H 200', shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 }, materialId: p.materials[0].id });

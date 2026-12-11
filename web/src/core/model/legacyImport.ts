@@ -196,7 +196,7 @@ export function importLegacyModel(raw: LegacyModel, name = 'Imported 3D Frame mo
       members.push({ ...base, id, type: 'column', baseStoryId: s.storyId, topStoryId: e.storyId });
     } else {
       const id = bId(); bIds.add(id);
-      members.push({ ...base, id, type: 'beam', storyId: s.storyId === e.storyId ? s.storyId : null });
+      members.push({ ...base, id, type: 'beam', storyId: s.storyId === e.storyId ? s.storyId : null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 10 });
     }
   }
   if (rotated) notes.push(`ชิ้นส่วน ${rotated} ชิ้นได้รับค่า rotation เพื่อคงทิศของ h ให้ตรงกับโปรแกรมเดิม`);

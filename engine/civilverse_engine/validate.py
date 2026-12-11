@@ -363,6 +363,16 @@ def _length(a, b) -> float:
         return math.inf
 
 
+def _physical_length(m, a, b) -> float:
+    """Schema v4: a beam's physical ends move by its level offsets (same as memberPhysicalLength in TS)."""
+    if m.type != "beam":
+        return _length(a, b)
+    try:
+        return math.hypot(b.x - a.x, b.y - a.y, (b.z + m.levelOffsets.end) - (a.z + m.levelOffsets.start))
+    except OverflowError:
+        return math.inf
+
+
 def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
     """Counts + model quantity. Never raises.
 
@@ -384,7 +394,7 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
         if a is None or b is None or area is None:
             skipped += 1
             continue
-        L = _length(a, b) - m.offsets.start - m.offsets.end
+        L = _physical_length(m, a, b) - m.offsets.start - m.offsets.end
         v = area * L if math.isfinite(L) else math.inf
         if not (math.isfinite(v) and L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0):
             skipped += 1

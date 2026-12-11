@@ -32,7 +32,7 @@ def test_r03_duplicate_member_reported(raw):
     m["id"] = "C-COPY"
     bad["members"].append(m)
     rev = copy.deepcopy(bad["members"][1])
-    rev.update(id="B-REV", type="beam", storyId=None, startNode=rev["endNode"], endNode=rev["startNode"])
+    rev.update(id="B-REV", type="beam", storyId=None, usageOverride=None, levelOffsets={"start": 0, "end": 0}, cardinalPoint=8, startNode=rev["endNode"], endNode=rev["startNode"])
     rev.pop("baseStoryId"); rev.pop("topStoryId")
     bad["members"].append(rev)
     assert codes(bad).count("DUPLICATE_MEMBER") == 2
@@ -94,7 +94,7 @@ def test_r08_strict_types(raw, path, value):
 def test_r08_integer_valued_float_accepted_for_int(raw):
     ok = copy.deepcopy(raw)
     ok["meta"]["projectVersion"] = 3.0
-    ok["schemaVersion"] = 3.0  # Package 01.3: schema v3
+    ok["schemaVersion"] = 4.0  # Package 01.5: schema v4
     p = ProjectFile.model_validate(ok)
     assert p.meta.projectVersion == 3
 

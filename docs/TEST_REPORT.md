@@ -1,5 +1,34 @@
 # TEST_REPORT
 
+## Package 01.5 — ผลรันจริงในเครื่อง (2026-12-11)
+
+เครื่อง: Linux (cloud container), Node 22.23.5, Python 3.13.18, Chromium 1243 (Playwright ที่ติดตั้งไว้ในเครื่อง)
+⚠ CI ใช้ Node 26 และ Python 3.15 ผลบน GitHub Actions ต้องรอ run ของ branch นี้
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 157 / 157 (11 ไฟล์) เดิม 138 · เพิ่ม `package01_5.test.ts` 18 ข้อ และเทสต์ copy-to-stories ใหม่ 1 ข้อ |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน · three 742.5 kB, r3f 187.3 kB, Viewport 28.6 kB, index 487.9 kB |
+| `cd engine; python -m pytest -q` | ✅ 122 / 122 · เดิม 113 · เพิ่ม `test_regression_015.py` 9 ข้อ |
+| `cd web; npx playwright test` | ⚠ 10 / 11 |
+
+**Playwright:** ข้อที่ไม่ผ่านคือ `select a member in the 3D viewport and edit its section` คลิกกลางภาพแล้วไม่โดนชิ้นส่วน
+- รันเทสต์เดียวกันบน `main` (`834cdec`) ที่ยังไม่แก้ ในเครื่องเดียวกัน ก็ไม่ผ่านเหมือนกัน (ลองทั้ง chrome-headless-shell และ Chromium เต็ม + SwiftShader) จึงเป็นปัญหาของสภาพแวดล้อมนี้ ไม่ได้เกิดจาก 01.5
+- บน GitHub Actions run 48595636067 ข้อนี้ผ่าน ต้องยืนยันอีกครั้งใน run ของ branch นี้
+- ใช้ config ชั่วคราวที่ชี้ไปยัง Chromium ในเครื่อง (ไม่ได้ commit) เพราะ `@playwright/test` ในโปรเจคต้องการ browser รุ่นที่ไม่มีในเครื่อง
+
+**เทสต์ใหม่ที่ตรวจมือได้ (`package01_5.test.ts`, `test_regression_015.py`):**
+- คาน 250 × 500 cardinal 8 → centroid ต่ำกว่าเส้นจุดต่อ 250 mm, cardinal 1 → (+125, +250) local y/z
+- ปลายคานยก 3000 mm บนช่วง 4000 mm → ยาว 5000 mm ปริมาตร 0.625 m³ (เดิม 0.5) ทั้ง TS และ Python
+- migration v3 → v4 คงภาพเดิม (cardinal 10) และคงฟิลด์ที่ schema ไม่รู้จัก, round trip v4 ไม่สูญข้อมูล
+- override ของ Structural Usage ชนะค่าที่จำแนกเอง, ล้าง override แล้วกลับเป็นค่าอัตโนมัติ
+- คานที่ระดับ +1500 (ไม่อยู่บนชั้น) คัดลอกไป L1 ได้ที่ +4500
+- `describeSection` ในหน่วย mm / cm / m, ขนาดวงกลมกริดเล็กกว่าระยะกริดเสมอ, `Viewport.tsx` ไม่มี `<Html>`
+- e2e: แก้ Cardinal point และ Structural Usage ผ่าน Properties, undo 3 ขั้น, เปิดป้ายแล้วไม่มี error "synchronously unmount" และไม่มีป้าย DOM
+
+**ปริมาณโมเดลตัวอย่างไม่เปลี่ยน:** เสา 36 ต้น 17.28 m³, คาน 28.5 m³ (cardinal point เลื่อนขนานจึงไม่เปลี่ยนปริมาตร)
+
 ## CI — GitHub Actions (Issue #1, branch `feature/ci-github-actions`)
 
 ไฟล์ `.github/workflows/ci.yml` รันทุกครั้งที่ push และเปิด Pull Request หรือสั่งรันเองได้ (workflow_dispatch) แบ่งเป็น 2 job ที่รันคู่กัน:

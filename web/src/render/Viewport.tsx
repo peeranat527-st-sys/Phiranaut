@@ -12,13 +12,14 @@
  * (InstancedMembers, see memberBatches.ts) — a fixed number of draw calls for any model size.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
+import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { engDirToRender, engToRender, memberLocalAxes, RENDER_SCALE } from '../core/coords/transform';
 import { snapToGrid } from '../core/model/grid';
 import { memberRenderSpec } from './memberSpec';
 import { buildMemberBatches } from './memberBatches';
+import { gridBubbleSize, ScreenLabel, WorldLabel } from './labels';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode, findNodeAt } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
@@ -202,7 +203,7 @@ function Arrow({ from, dir, len, color, label }: { from: [number, number, number
   return (
     <>
       <primitive object={obj} />
-      <Html position={tip} center style={{ color, font: '600 12px Inter Tight, sans-serif', pointerEvents: 'none' }}>{label}</Html>
+      <ScreenLabel position={[tip.x, tip.y, tip.z]} text={label} style="axis" color={color} />
     </>
   );
 }
@@ -246,28 +247,28 @@ function NodesView({ nodes, selected, hovered, pending, radius }: { nodes: Model
 
 // ---------------------------------------------------------------- grid + stories
 function GridView({ p, z, showLabels }: { p: Project; z: number; showLabels: boolean }) {
-  const { segs, labels } = useMemo(() => {
+  const { segs, labels, bubble } = useMemo(() => {
     const xs = p.grids.x, ys = p.grids.y;
-    if (!xs.length && !ys.length) return { segs: null, labels: [] as { pos: [number, number, number]; text: string }[] };
+    if (!xs.length && !ys.length) return { segs: null, labels: [] as { pos: [number, number, number]; text: string }[], bubble: 0 };
     const allX = xs.map(g => g.coord), allY = ys.map(g => g.coord);
     const ext = 1500;
     const x0 = Math.min(0, ...allX) - ext, x1 = Math.max(0, ...allX) + ext, y0 = Math.min(0, ...allY) - ext, y1 = Math.max(0, ...allY) + ext;
     const pts: number[] = [];
     const labels: { pos: [number, number, number]; text: string }[] = [];
-    for (const g of xs) { pts.push(...engToRender([g.coord, y0, z]), ...engToRender([g.coord, y1, z])); labels.push({ pos: engToRender([g.coord, y0 - 600, z]), text: g.label }, { pos: engToRender([g.coord, y1 + 600, z]), text: g.label }); }
-    for (const g of ys) { pts.push(...engToRender([x0, g.coord, z]), ...engToRender([x1, g.coord, z])); labels.push({ pos: engToRender([x0 - 600, g.coord, z]), text: g.label }, { pos: engToRender([x1 + 600, g.coord, z]), text: g.label }); }
+    // Package 01.5 (Known Bug 4): bubble size from the grid spacing, placed just past the line end
+    const bubble = gridBubbleSize(allX, allY), r = bubble / 2 + 100;
+    for (const g of xs) { pts.push(...engToRender([g.coord, y0, z]), ...engToRender([g.coord, y1, z])); labels.push({ pos: engToRender([g.coord, y0 - r, z]), text: g.label }, { pos: engToRender([g.coord, y1 + r, z]), text: g.label }); }
+    for (const g of ys) { pts.push(...engToRender([x0, g.coord, z]), ...engToRender([x1, g.coord, z])); labels.push({ pos: engToRender([x0 - r, g.coord, z]), text: g.label }, { pos: engToRender([x1 + r, g.coord, z]), text: g.label }); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    return { segs: geo, labels };
+    return { segs: geo, labels, bubble };
   }, [p.grids, z]);
   useEffect(() => () => segs?.dispose(), [segs]);
   if (!segs) return null;
   return (
     <group>
       <lineSegments geometry={segs}><lineDashedMaterial color={C.grid} dashSize={0.3} gapSize={0.15} /></lineSegments>
-      {showLabels && labels.map((l, i) => (
-        <Html key={i} position={l.pos} center style={{ pointerEvents: 'none' }}><div className="grid-bubble">{l.text}</div></Html>
-      ))}
+      {showLabels && labels.map((l, i) => <WorldLabel key={i} position={l.pos} text={l.text} style="bubble" height={bubble / RENDER_SCALE} />)}
     </group>
   );
 }
@@ -291,9 +292,7 @@ function StoriesView({ p, activeId }: { p: Project; activeId: string | null }) {
               <bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(pts), 3]} /></bufferGeometry>
               <lineBasicMaterial color={active ? C.sel : C.story} transparent opacity={active ? 0.9 : 0.35} />
             </line>
-            <Html position={engToRender([geo.x1, geo.y0, s.elevation])} style={{ pointerEvents: 'none' }}>
-              <div className={'story-tag' + (active ? ' on' : '')}>{s.name} {s.elevation >= 0 ? '+' : ''}{(s.elevation / 1000).toFixed(2)}</div>
-            </Html>
+            <ScreenLabel position={engToRender([geo.x1, geo.y0, s.elevation])} anchor="left" style={active ? 'tag-on' : 'tag'} text={`${s.name} ${s.elevation >= 0 ? '+' : ''}${(s.elevation / 1000).toFixed(2)}`} />
           </group>
         );
       })}
@@ -484,12 +483,12 @@ function Scene() {
       ))}
       {visNodes.length > 0 && <NodesView nodes={visNodes} selected={selNodes} hovered={hover?.kind === 'node' ? hover.id : null} pending={pending} radius={Math.max(0.05, extent * 0.004)} />}
       {v.show.labels && visibleMembers.length > MAX_LABELS && (
-        <Html position={engToRender([0, 0, zWork])} style={{ pointerEvents: 'none' }}><div className="member-label">ป้ายชื่อซ่อนอยู่: ชิ้นส่วนที่แสดง {visibleMembers.length} ชิ้น เกิน {MAX_LABELS} — ใช้ตัวกรองชั้นเพื่อดูป้ายชื่อ</div></Html>
+        <ScreenLabel position={engToRender([0, 0, zWork])} anchor="left" style="member" text={`ป้ายชื่อซ่อนอยู่: ชิ้นส่วนที่แสดง ${visibleMembers.length} ชิ้น เกิน ${MAX_LABELS} — ใช้ตัวกรองชั้นเพื่อดูป้ายชื่อ`} />
       )}
       {v.show.labels && visibleMembers.length <= MAX_LABELS && visibleMembers.map(m => {
         const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
         if (!a || !b) return null;
-        return <Html key={'l' + m.id} position={engToRender([(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2])} center style={{ pointerEvents: 'none' }}><div className="member-label">{m.id}</div></Html>;
+        return <ScreenLabel key={'l' + m.id} position={engToRender([(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2])} style="member" text={m.id} />;
       })}
       {tool !== 'select' && <CursorMark />}
       <CameraRig bounds={bounds} />
