@@ -20,12 +20,12 @@ import copy
 import math
 from typing import Annotated, Any, Literal, Optional, Union
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, Strict as StrictMark
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, PrivateAttr, Strict as StrictMark
 
 from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 # Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
 MAX_OBJECTS = 200_000
 MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
@@ -67,7 +67,9 @@ Str = Annotated[str, StrictMark()]
 NonEmpty = Annotated[str, StrictMark(), Field(min_length=1)]
 Id = NonEmpty
 Bool = Annotated[bool, StrictMark()]
-NonNegInt = Annotated[int, BeforeValidator(_int_like), StrictMark(), Field(ge=0)]
+# review m01: zod .int() only accepts safe integers (|n| <= 2**53 - 1), so the same bound is used here
+MAX_SAFE_INTEGER = 2**53 - 1
+NonNegInt = Annotated[int, BeforeValidator(_int_like), StrictMark(), Field(ge=0, le=MAX_SAFE_INTEGER)]
 
 
 class Model(BaseModel):
@@ -269,9 +271,16 @@ class Column(_MemberBase):
     topStoryId: Optional[Id]
 
 
+CardinalPoint = Annotated[int, BeforeValidator(_int_like), StrictMark(), Field(ge=1, le=11)]
+
+
 class Beam(_MemberBase):
     type: Literal["beam"]
     storyId: Optional[Id]
+    # schema v4 (Package 01.5): see schema.ts BeamSchema
+    usageOverride: Optional[Literal["girder", "secondary", "cantilever"]]
+    levelOffsets: Offsets  # vertical offset of each physical end from its node, mm (+ up)
+    cardinalPoint: CardinalPoint  # 1..9 grid (bottom-left .. top-right), 10 centroid, 11 shear centre
 
 
 Member = Annotated[Union[Column, Beam], Field(discriminator="type")]
@@ -365,6 +374,7 @@ def _many(t):
 
 
 class ProjectFile(Model):
+    _ignored_fields: list[str] = PrivateAttr(default_factory=list)  # "__proto__" keys removed on load (M06)
     schema_: Literal["civilverse.project"] = Field(alias="schema")
     schemaVersion: Annotated[int, BeforeValidator(_version)]
     meta: ProjectMeta
@@ -383,7 +393,7 @@ class ProjectFile(Model):
 
 def unknown_fields(obj: Any, path: str = "") -> list[str]:
     """Paths of fields kept from the input that are not part of the schema (same format as TS)."""
-    out: list[str] = []
+    out: list[str] = list(getattr(obj, "_ignored_fields", None) or []) if not path else []
     if isinstance(obj, BaseModel):
         for k in obj.model_extra or {}:
             out.append(f"{path}.{k}" if path else k)
@@ -393,6 +403,25 @@ def unknown_fields(obj: Any, path: str = "") -> list[str]:
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
             out += unknown_fields(v, f"{path}[{i}]")
+    return out
+
+
+def strip_reserved(obj: Any, path: str = "", out: Optional[list[str]] = None) -> list[str]:
+    """Remove every "__proto__" key in place and return '<path> (ignored)' for each (review M06).
+    Same policy as stripReserved() in web/src/core/model/serialize.ts; every other unknown key,
+    including "constructor" and "prototype", is kept."""
+    out = [] if out is None else out
+    if isinstance(obj, list):
+        for i, v in enumerate(obj):
+            strip_reserved(v, f"{path}[{i}]", out)
+    elif isinstance(obj, dict):
+        for k in list(obj.keys()):
+            sub = f"{path}.{k}" if path else k
+            if k == "__proto__":
+                del obj[k]
+                out.append(sub + " (ignored)")
+            else:
+                strip_reserved(obj[k], sub, out)
     return out
 
 
@@ -406,6 +435,7 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
     Returns (document at SCHEMA_VERSION, version migrated from or None).
     v1 -> v2: members get metadata {}, materials get verification None; nothing else changes.
     v2 -> v3: settings.units becomes {unit, digits} per quantity kind (migrate_display_units_v2).
+    v3 -> v4: beams get usageOverride None, levelOffsets {0, 0}, cardinalPoint 10 (geometry kept).
     """
     if not isinstance(raw, dict):
         raise ProjectFileError("not an object")
@@ -430,13 +460,25 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
         settings = doc.get("settings")
         if isinstance(settings, dict) and "units" in settings:
             doc["settings"] = dict(settings, units=migrate_display_units_v2(settings["units"]))
+    if doc.get("schemaVersion") == 3:
+        # v3 -> v4: new beam fields only; existing values are not changed
+        doc["schemaVersion"] = 4
+        if isinstance(doc.get("members"), list):
+            doc["members"] = [
+                {"usageOverride": None, "levelOffsets": {"start": 0, "end": 0}, "cardinalPoint": 10, **m}
+                if isinstance(m, dict) and m.get("type") == "beam" else m
+                for m in doc["members"]
+            ]
     return doc, (None if src == SCHEMA_VERSION else src)
 
 
 def load_project_with_report(raw: Any) -> tuple["ProjectFile", Optional[int]]:
     """Migrate then validate strictly. Raises ProjectFileError or pydantic ValidationError."""
     doc, src = migrate(raw)
-    return ProjectFile.model_validate(doc), src
+    ignored = strip_reserved(doc)
+    p = ProjectFile.model_validate(doc)
+    p._ignored_fields = ignored
+    return p, src
 
 
 def load_project(raw: Any) -> "ProjectFile":

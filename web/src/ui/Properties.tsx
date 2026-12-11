@@ -1,11 +1,13 @@
 /** Properties panel: always reads the engineering model; edits go through store.apply(). */
 import { useEffect, useState, type ReactNode } from 'react';
-import { computeSectionProps, describeSection, SHAPE_INFO } from '../core/library/sections';
+import { computeSectionProps, SHAPE_INFO } from '../core/library/sections';
 import { updateMaterial, verificationProblem } from '../core/library/materials';
 import { updateSection } from '../core/library/sections';
 import { gridImpact, updateGridLine } from '../core/model/grid';
-import { memberAxes, memberClearLength, memberLength, memberVolume, updateMembers } from '../core/model/members';
-import { beamUsage, USAGE_LABEL } from '../core/model/modeling';
+import { memberAxes, memberClearLength, memberLength, memberQuantityStatus, memberVolume, updateBeams, updateMembers, type BeamPatch } from '../core/model/members';
+import { beamUsage, CARDINAL_LABEL, derivedBeamUsage, USAGE_LABEL } from '../core/model/modeling';
+import { cardinalPointPending } from '../core/model/physical';
+import { BEAM_USAGE_OVERRIDES, CARDINAL_POINTS, type Beam } from '../core/model/schema';
 import { connectedMembers, updateNode } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
 import type { Material, Member, Project } from '../core/model/schema';
@@ -13,7 +15,7 @@ import { storyHeight, storyImpact, updateStory } from '../core/model/story';
 import { parseNumber, type QuantityKind } from '../core/units/units';
 import { useApp } from '../store/store';
 import { selectSimilarFromSelection } from './actions';
-import { fmt, fromInput, toInput, useDu } from './format';
+import { fmt, fromInput, toInput, useDu, secSize } from './format';
 
 const Row = ({ k, children }: { k: string; children: ReactNode }) => <div className="prow"><span className="pk">{k}</span><span className="pv">{children}</span></div>;
 
@@ -69,7 +71,7 @@ export default function Properties() {
 }
 
 function SectionSelect({ p, value, onChange }: { p: Project; value: string; onChange: (id: string) => void }) {
-  return <select className="pedit" value={value} onChange={e => onChange(e.target.value)}>{!p.sections.some(s => s.id === value) && <option value={value}>{value} (ไม่พบ)</option>}{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {describeSection(s)}</option>)}</select>;
+  return <select className="pedit" value={value} onChange={e => onChange(e.target.value)}>{!p.sections.some(s => s.id === value) && <option value={value}>{value} (ไม่พบ)</option>}{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {secSize(s)}</option>)}</select>;
 }
 function MaterialSelect({ p, value, onChange }: { p: Project; value: string; onChange: (id: string) => void }) {
   return <select className="pedit" value={value} onChange={e => onChange(e.target.value)}>{!p.materials.some(s => s.id === value) && <option value={value}>{value} (ไม่พบ)</option>}{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
@@ -87,6 +89,7 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
   const vec = (v: number[]) => `(${v.map(x => (Math.abs(x) < 1e-9 ? 0 : x).toFixed(3)).join(', ')})`;
   const upd = (label: string, patch: Partial<Member>) => apply(`${label} ${m.id}`, q => updateMembers(q, [m.id], patch as never));
   const vol = memberVolume(p, m, nodes);
+  const qs = memberQuantityStatus(p, m, nodes);
   return (
     <>
       <h3>{m.type === 'column' ? 'COLUMN' : 'BEAM'} {m.id}</h3>
@@ -95,18 +98,18 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Start Node">{m.startNode}</Row>
       <Row k="End Node">{m.endNode}</Row>
       {m.type === 'column' ? <><Row k="Base Story">{story(m.baseStoryId)}</Row><Row k="Top Story">{story(m.topStoryId)}</Row></> : <Row k="Story">{story(m.storyId)}</Row>}
-      {m.type === 'beam' && <Row k="Structural Usage"><span data-testid="beam-usage" title="จำแนกจากการเชื่อมต่อของโมเดล (เสา/จุดรองรับ/คานที่รับ) ไม่ใช่ผลวิเคราะห์">{USAGE_LABEL[beamUsage(p, m)]}</span></Row>}
       <Row k="Section"><SectionSelect p={p} value={m.sectionId} onChange={v => upd('เปลี่ยนหน้าตัด', { sectionId: v })} /></Row>
-      <Row k="Section size">{sec ? describeSection(sec) : '—'}</Row>
+      <Row k="Section size">{sec ? secSize(sec) : '—'}</Row>
       <Row k="Material"><MaterialSelect p={p} value={m.materialId} onChange={v => upd('เปลี่ยนวัสดุ', { materialId: v })} /></Row>
-      <Row k="Length">{fmt('structureLength', memberLength(p, m, nodes))}</Row>
-      <Row k="Clear length">{fmt('structureLength', memberClearLength(p, m, nodes))}</Row>
+      <Row k="Length (analytical)">{fmt('structureLength', memberLength(p, m, nodes))}</Row>
+      <Row k="Clear length (physical)">{fmt('structureLength', memberClearLength(p, m, nodes))}</Row>
       <Row k="Rotation"><QEdit dim="angle" value={m.rotation} onCommit={v => upd('หมุน', { rotation: v })} /></Row>
       <Row k="Offset start"><QEdit dim="structureLength" value={m.offsets.start} onCommit={v => upd('offset', { offsets: { ...m.offsets, start: v } })} /></Row>
       <Row k="Offset end"><QEdit dim="structureLength" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
-      <Row k="Volume">{Number.isFinite(vol) ? fmt('volume', vol) : 'Pending (section props)'}</Row>
+      {m.type === 'beam' && <BeamRows p={p} beams={[m]} label={m.id} />}
+      <Row k="Volume">{qs === 'invalid' ? <span className="warn" data-testid="volume-invalid">Invalid — ดู Validation</span> : qs === 'pending' || !Number.isFinite(vol) ? 'Pending (section props)' : <>{fmt('volume', vol)} <small>(provisional)</small></>}</Row>
       <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
-      {ax && <><div className="psub">Local axes (global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
+      {ax && <><div className="psub">Local axes (analytical line, global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
       <SimilarButtons />
     </>
   );
@@ -125,8 +128,45 @@ function MultiProps({ p, ids, others }: { p: Project; ids: string[]; others: num
         <Row k="Material"><select className="pedit" value={same('materialId')} onChange={e => e.target.value && apply(`เปลี่ยนวัสดุ ${ids.length} ชิ้น`, q => updateMembers(q, ids, { materialId: e.target.value }))}><option value="">— หลายค่า —</option>{p.materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Row>
         <Row k="Rotation"><QEdit dim="angle" value={ms.every(m => m.rotation === ms[0].rotation) ? ms[0].rotation : NaN} onCommit={v => apply(`หมุน ${ids.length} ชิ้น`, q => updateMembers(q, ids, { rotation: v }))} /></Row>
         <Row k="Total length">{fmt('structureLength', ms.reduce((a, m) => a + memberLength(p, m), 0))}</Row>
+        {ms.some(m => m.type === 'beam') && <BeamRows p={p} beams={ms.filter((m): m is Beam => m.type === 'beam')} label={`${ms.filter(m => m.type === 'beam').length} คาน`} />}
         <SimilarButtons />
       </>}
+    </>
+  );
+}
+
+/**
+ * Beam-only fields (schema v4, Package 01.5): structural usage (derived or user override),
+ * start/end level offsets and cardinal point. Works for one beam or a multi-selection.
+ */
+function BeamRows({ p, beams, label }: { p: Project; beams: Beam[]; label: string }) {
+  const apply = useApp(s => s.apply);
+  const ids = beams.map(b => b.id);
+  const upd = (what: string, patch: BeamPatch) => apply(`${what} ${label}`, q => updateBeams(q, ids, patch));
+  const one = <T,>(f: (b: Beam) => T): T | undefined => (beams.every(b => f(b) === f(beams[0])) ? f(beams[0]) : undefined);
+  const ov = one(b => b.usageOverride);
+  const cp = one(b => b.cardinalPoint);
+  const lo = (end: 'start' | 'end') => one(b => b.levelOffsets[end]) ?? NaN;
+  const single = beams.length === 1 ? beams[0] : null;
+  return (
+    <>
+      <Row k="Structural Usage">
+        {single && <span data-testid="beam-usage" title={single.usageOverride ? 'กำหนดเองโดยผู้ใช้' : 'จำแนกจากการเชื่อมต่อของโมเดล (เสา/จุดรองรับ/คานที่รับ) ไม่ใช่ผลวิเคราะห์'}>{USAGE_LABEL[beamUsage(p, single)]}{single.usageOverride ? ' · กำหนดเอง' : ''}</span>}
+        <select className="pedit" data-testid="beam-usage-override" value={ov === undefined ? '*' : ov ?? ''} onChange={e => e.target.value !== '*' && upd('Structural Usage', { usageOverride: (e.target.value || null) as Beam['usageOverride'] })}>
+          {ov === undefined && <option value="*">— หลายค่า —</option>}
+          <option value="">อัตโนมัติ{single ? ` (${USAGE_LABEL[derivedBeamUsage(p, single)]})` : ''}</option>
+          {BEAM_USAGE_OVERRIDES.map(u => <option key={u} value={u}>{USAGE_LABEL[u]}</option>)}
+        </select>
+      </Row>
+      <Row k="Cardinal point">
+        <select className="pedit" data-testid="beam-cardinal" value={cp ?? ''} onChange={e => e.target.value && upd('Cardinal point', { cardinalPoint: Number(e.target.value) as Beam['cardinalPoint'] })}>
+          {cp === undefined && <option value="">— หลายค่า —</option>}
+          {CARDINAL_POINTS.map(c => <option key={c} value={c}>{c} — {CARDINAL_LABEL[c]}</option>)}
+        </select>
+      </Row>
+      {beams.some(b => cardinalPointPending(b.cardinalPoint, p.sections.find(s => s.id === b.sectionId)?.shape)) && <div className="note" data-testid="cardinal-pending">Cardinal point 10/11 ของ Channel/Angle ยัง Pending: ยังไม่คำนวณ centroid/shear center ภาพจึงวางที่กึ่งกลางกรอบหน้าตัด</div>}
+      <Row k="Level offset start"><QEdit dim="structureLength" value={lo('start')} onCommit={v => upd('Level offset', { levelOffsets: { start: v } })} /></Row>
+      <Row k="Level offset end"><QEdit dim="structureLength" value={lo('end')} onCommit={v => upd('Level offset', { levelOffsets: { end: v } })} /></Row>
     </>
   );
 }

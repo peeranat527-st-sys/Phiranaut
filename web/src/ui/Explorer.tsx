@@ -1,11 +1,10 @@
 /** Project Explorer tree. Clicking an item selects it (and frames nothing — selection only). */
 import { useState, type ReactNode } from 'react';
-import { describeSection } from '../core/library/sections';
 import { sortedGrid } from '../core/model/grid';
 import { sortedStories } from '../core/model/story';
 import { countBySeverity } from '../core/validation/validate';
 import { useApp, type SelRef } from '../store/store';
-import { fmt } from './format';
+import { fmt, secSize } from './format';
 
 function Branch({ label, count, children, open: init = false }: { label: string; count?: number; children: ReactNode; open?: boolean }) {
   const [open, setOpen] = useState(init);
@@ -57,7 +56,7 @@ export default function Explorer() {
           {p.materials.map(m => <Item key={m.id} r={{ kind: 'material', id: m.id }}>{m.name}{m.sample && <em className="tag">sample</em>}</Item>)}
         </Branch>
         <Branch label="Sections" count={p.sections.length}>
-          {p.sections.map(s => <Item key={s.id} r={{ kind: 'section', id: s.id }}>{s.name} <small>{describeSection(s)}</small></Item>)}
+          {p.sections.map(s => <Item key={s.id} r={{ kind: 'section', id: s.id }}>{s.name} <small>{secSize(s)}</small></Item>)}
         </Branch>
         <Branch label="Nodes" count={p.nodes.length}>
           {p.nodes.slice(0, LIMIT).map(n => <Item key={n.id} r={{ kind: 'node', id: n.id }}>{n.id}</Item>)}

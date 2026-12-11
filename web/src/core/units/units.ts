@@ -231,6 +231,16 @@ export function matchPreset(u: DisplayUnits): UnitPresetId | null {
 }
 
 /**
+ * Apply a preset without losing extension data (review M06): keys of `units` that are not quantity
+ * kinds, and extra keys inside each kind's {unit, digits}, are kept; only unit and digits change.
+ */
+export function applyUnitPreset(units: DisplayUnits, preset: DisplayUnits): DisplayUnits {
+  const out = { ...units } as Record<string, unknown>;
+  for (const k of QUANTITY_KIND_LIST) out[k] = { ...(units[k] as object | undefined), unit: preset[k].unit, digits: preset[k].digits };
+  return out as DisplayUnits;
+}
+
+/**
  * v2 → v3 migration of settings.units (mirrored in engine/civilverse_engine/units.py).
  * v2 stored one unit per dimension. Kinds that existed in v2 keep the user's unit;
  * new kinds get a unit consistent with it. Unknown keys are kept; an invalid v2

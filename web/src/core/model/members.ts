@@ -2,6 +2,7 @@
 import { memberLocalAxes, VERTICAL_COS, type LocalAxes, type Vec3 } from '../coords/transform';
 import { computeSectionProps } from '../library/sections';
 import { assertMemberIntegrity, reconcileMembers } from './integrity';
+import { physicalEndsFinite, physicalLength } from './physical';
 import { ensureNode, ensureNodeAtGrid, gridRefAt, nodeHasData } from './nodes';
 import { idAllocator, indexById, nextIds, NodeIndex } from './project';
 import { sortedStories, storyAt } from './story';
@@ -21,6 +22,9 @@ function nodeOf(p: Project, id: string): ModelNode {
 
 export const pos = (n: ModelNode): Vec3 => [n.x, n.y, n.z];
 
+/** Fields every NEW beam gets (schema v4). Top of beam on the node line = cardinal point 8. */
+export const BEAM_V4_DEFAULTS = { usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 8 } as const satisfies Pick<Beam, 'usageOverride' | 'levelOffsets' | 'cardinalPoint'>;
+
 /** finite → value, otherwise NaN ("not available"); never ±Infinity (Package 01.2, M03) */
 const fin = (v: number) => (Number.isFinite(v) ? v : NaN);
 
@@ -30,22 +34,53 @@ export function memberLength(p: Project, m: Pick<Member, 'startNode' | 'endNode'
   return fin(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
 }
 
-/** Clear length between rigid end offsets (NaN when not available). */
+/**
+ * Length of the PHYSICAL member (schema v4): for a beam the ends are moved by its level offsets,
+ * so a beam with different start/end offsets is physically sloped. The cardinal point is a
+ * parallel shift and does not change the length. Columns: same as memberLength.
+ */
+export function memberPhysicalLength(p: Project, m: Member, nodes = indexById(p.nodes)): number {
+  if (m.type !== 'beam') return memberLength(p, m, nodes);
+  const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
+  if (!a || !b) return NaN;
+  return fin(physicalLength(m, a, b));
+}
+
+/** Clear length of the physical member between rigid end offsets (NaN when not available). */
 export function memberClearLength(p: Project, m: Member, nodes = indexById(p.nodes)): number {
-  return fin(memberLength(p, m, nodes) - m.offsets.start - m.offsets.end);
+  return fin(memberPhysicalLength(p, m, nodes) - m.offsets.start - m.offsets.end);
+}
+
+/**
+ * Can this member's quantity be computed? (Package 01.5 review M01)
+ *  - 'invalid': missing node/section, invalid section size, end offsets that are negative or not
+ *    numbers, physical line collapsed / out of range, or clear length ≤ 0 — the same conditions
+ *    validation reports as errors, so no number is ever shown for geometry validation rejects;
+ *  - 'pending': section properties not implemented yet (steel shapes);
+ *  - 'ok'.
+ */
+export type QuantityStatus = 'ok' | 'pending' | 'invalid';
+export function memberQuantityStatus(p: Project, m: Member, nodes = indexById(p.nodes)): QuantityStatus {
+  const s = p.sections.find(q => q.id === m.sectionId);
+  const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
+  if (!s || !a || !b) return 'invalid';
+  const { start, end } = m.offsets;
+  if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0)) return 'invalid';
+  const L = memberLength(p, m, nodes), Lp = memberPhysicalLength(p, m, nodes);
+  const tol = p.settings.mergeTolerance;
+  if (!(L > tol) || !(Lp > tol) || !Number.isFinite(Lp) || !physicalEndsFinite(m, a, b) || !(Lp - start - end > 0)) return 'invalid';
+  const r = computeSectionProps(s);
+  return r.status === 'ok' ? 'ok' : r.status === 'pending' ? 'pending' : 'invalid';
 }
 
 /**
  * Gross concrete/steel volume of the physical member (clear length × area), mm³.
- * NaN when section props are pending/invalid, the clear length is not positive or the
- * result is out of numeric range.
+ * NaN unless memberQuantityStatus is 'ok' or when the result is out of numeric range.
  */
 export function memberVolume(p: Project, m: Member, nodes = indexById(p.nodes)): number {
-  const s = p.sections.find(q => q.id === m.sectionId);
-  if (!s) return NaN;
-  const r = computeSectionProps(s);
-  const Lc = memberClearLength(p, m, nodes);
-  return r.status === 'ok' && Lc > 0 ? fin(r.props.A * Lc) : NaN;
+  if (memberQuantityStatus(p, m, nodes) !== 'ok') return NaN;
+  const r = computeSectionProps(p.sections.find(q => q.id === m.sectionId)!);
+  return r.status === 'ok' ? fin(r.props.A * memberClearLength(p, m, nodes)) : NaN;
 }
 
 export function memberAxes(p: Project, m: Member, nodes = indexById(p.nodes)): LocalAxes | null {
@@ -96,6 +131,7 @@ export function createBeamBetween(p: Project, n1: string, n2: string, d: MemberD
     id, type: 'beam', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
     rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
     storyId: a.storyId && a.storyId === b.storyId ? a.storyId : storyAt(p, (a.z + b.z) / 2)?.id ?? null,
+    ...BEAM_V4_DEFAULTS,
   };
   return { project: { ...p, members: [...p.members, beam] }, id };
 }
@@ -192,6 +228,7 @@ export function generateBeams(p: Project, storyId: string, d: MemberDefaults): P
       id: B.bid(), type: 'beam', startNode: a.id, endNode: b.id, sectionId: d.sectionId, materialId: d.materialId,
       rotation: d.rotation ?? 0, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {},
       storyId: a.storyId && a.storyId === b.storyId ? a.storyId : storyAt(p, (a.z + b.z) / 2)?.id ?? null,
+      ...BEAM_V4_DEFAULTS,
     });
   };
   for (const gy of ys) for (let i = 0; i + 1 < xs.length; i++) add([xs[i], gy], [xs[i + 1], gy]);
@@ -200,6 +237,31 @@ export function generateBeams(p: Project, storyId: string, d: MemberDefaults): P
 }
 
 export type MemberPatch = Partial<Pick<Member, 'sectionId' | 'materialId' | 'rotation' | 'offsets'>>;
+/** Beam-only fields (schema v4). Applied to the beams in the selection; columns are left unchanged. */
+export type BeamPatch = Partial<Pick<Beam, 'usageOverride' | 'cardinalPoint'>> & { levelOffsets?: Partial<Beam['levelOffsets']> };
+
+export function updateBeams(p: Project, ids: readonly string[], patch: BeamPatch): Project {
+  if (patch.cardinalPoint !== undefined && !(Number.isInteger(patch.cardinalPoint) && patch.cardinalPoint >= 1 && patch.cardinalPoint <= 11)) throw new Error('Cardinal point ต้องเป็นจำนวนเต็ม 1–11');
+  if (patch.usageOverride !== undefined && patch.usageOverride !== null && !['girder', 'secondary', 'cantilever'].includes(patch.usageOverride)) throw new Error('Structural usage ไม่ถูกต้อง');
+  const S = new Set(ids);
+  const nodes = indexById(p.nodes);
+  let n = 0;
+  const members = p.members.map(m => {
+    if (!S.has(m.id) || m.type !== 'beam') return m;
+    n++;
+    const next: Beam = { ...m, ...patch, levelOffsets: { ...m.levelOffsets, ...patch.levelOffsets } };
+    if (patch.levelOffsets) {
+      const { start, end } = next.levelOffsets;
+      if (![start, end].every(v => typeof v === 'number' && Number.isFinite(v))) throw new Error('Level offset ต้องเป็นตัวเลข');
+      const L = memberPhysicalLength(p, next, nodes);
+      if (!(L > p.settings.mergeTolerance)) throw new Error(`${m.id}: level offset ทำให้คานยาวเป็นศูนย์`);
+      if (memberClearLength(p, next, nodes) <= 0) throw new Error(`${m.id}: offset รวมยาวกว่าชิ้นส่วน`);
+    }
+    return next;
+  });
+  if (!n) throw new Error('ไม่ได้เลือกคาน');
+  return { ...p, members };
+}
 
 export function updateMembers(p: Project, ids: readonly string[], patch: MemberPatch): Project {
   if (patch.sectionId && !p.sections.some(s => s.id === patch.sectionId)) throw new Error(`ไม่พบหน้าตัด ${patch.sectionId}`);

@@ -12,8 +12,11 @@ export const SCHEMA_ID = 'civilverse.project';
  *      size limits. Migration v1→v2 in serialize.ts / schema.py.
  * v3 → Package 01.3: settings.units per quantity kind { unit, digits } instead
  *      of one unit per dimension. Migration v2→v3 in units.ts / units.py.
+ * v4 → Package 01.5 (Founder approved 2026-12-11): Beam.usageOverride,
+ *      Beam.levelOffsets, Beam.cardinalPoint. Migration v3→v4 in serialize.ts / schema.py
+ *      keeps the old geometry (cardinalPoint 10 = centroid, level offsets 0, no override).
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Maximum objects per collection (also enforced by the engine). */
 export const MAX_OBJECTS = 200_000;
 
@@ -149,7 +152,24 @@ const MemberBase = {
   metadata: z.record(z.string(), z.unknown()), // v2: traceability, e.g. metadata.legacy
 };
 export const ColumnSchema = z.object({ ...MemberBase, type: z.literal('column'), baseStoryId: id.nullable(), topStoryId: id.nullable() });
-export const BeamSchema = z.object({ ...MemberBase, type: z.literal('beam'), storyId: id.nullable() });
+/** v4: structural usage chosen by the user (null = derived from the model topology). */
+export const BEAM_USAGE_OVERRIDES = ['girder', 'secondary', 'cantilever'] as const;
+/**
+ * v4: cardinal (insertion) point — where the analytical line (node to node) passes
+ * through the section. Local y = left(−)/right(+), local z = bottom(−)/top(+):
+ *   7 8 9   top
+ *   4 5 6   middle      10 = centroid, 11 = shear centre
+ *   1 2 3   bottom
+ */
+export const CARDINAL_POINTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
+export const BeamSchema = z.object({
+  ...MemberBase,
+  type: z.literal('beam'),
+  storyId: id.nullable(),
+  usageOverride: z.enum(BEAM_USAGE_OVERRIDES).nullable(), // v4
+  levelOffsets: z.object({ start: finite, end: finite }), // v4: vertical offset of each physical end from its node, mm (+ up)
+  cardinalPoint: z.number().int().min(1).max(11), // v4
+});
 export const MemberSchema = z.discriminatedUnion('type', [ColumnSchema, BeamSchema]);
 
 // ---------- 7+. reserved schema for future modules (data only, no solver in Package 01) ----------
@@ -214,6 +234,8 @@ export type SectionShape = (typeof SECTION_SHAPES)[number];
 export type Member = z.infer<typeof MemberSchema>;
 export type Column = z.infer<typeof ColumnSchema>;
 export type Beam = z.infer<typeof BeamSchema>;
+export type BeamUsageOverride = (typeof BEAM_USAGE_OVERRIDES)[number];
+export type CardinalPoint = (typeof CARDINAL_POINTS)[number];
 export type ViewSettings = z.infer<typeof ViewSettingsSchema>;
 export type Settings = Omit<z.infer<typeof SettingsSchema>, 'units'> & { units: DisplayUnits };
 export type Project = Omit<z.infer<typeof ProjectFileSchema>, 'settings'> & { settings: Settings };

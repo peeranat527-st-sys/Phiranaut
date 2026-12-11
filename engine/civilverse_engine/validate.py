@@ -275,6 +275,9 @@ def validate(p: ProjectFile) -> list[Issue]:
         sec = secs.get(m.sectionId)
         if sec is not None and sec.materialId != m.materialId:
             push("info", "MATERIAL_DIFFERS_FROM_SECTION", f"{m.id}: material differs from section {sec.name}", ref)
+        if m.type == "beam" and m.cardinalPoint in (10, 11) and sec is not None and sec.shape in ("channel", "angle"):
+            # review M02: centroid / shear centre of channel and angle not computed yet
+            push("warning", "CARDINAL_POINT_PENDING", f"{m.id}: cardinal point {m.cardinalPoint} pending for {sec.shape} section", ref)
         off_ok = all(math.isfinite(v) and v >= 0 for v in (m.offsets.start, m.offsets.end))
         if not off_ok:
             push("error", "INVALID_OFFSET", f"{m.id}: end offsets must be non-negative numbers", ref)
@@ -290,11 +293,17 @@ def validate(p: ProjectFile) -> list[Issue]:
         if mismatch:
             push("warning", "MEMBER_STORY_MISMATCH", f"{m.id}: member story references differ from its nodes", ref)
         L = _length(a, b)
+        # Package 01.5 review C01: analytical AND physical line; end offsets on the physical line
+        Lp = _physical_length(m, a, b)
         if not math.isfinite(L) or not math.isfinite(m.rotation):
             push("error", "NON_FINITE_GEOMETRY", f"{m.id}: length or local axes out of numeric range", ref)
         elif L <= tol:
             push("error", "ZERO_LENGTH_MEMBER", f"{m.id}: zero length", ref)
-        elif off_ok and m.offsets.start + m.offsets.end >= L:
+        elif not math.isfinite(Lp) or not _physical_ends_finite(m, a, b):
+            push("error", "NON_FINITE_GEOMETRY", f"{m.id}: physical length or end coordinates (after level offsets) out of numeric range", ref)
+        elif Lp <= tol:
+            push("error", "ZERO_LENGTH_PHYSICAL", f"{m.id}: level offsets collapse the physical member", ref)
+        elif off_ok and m.offsets.start + m.offsets.end >= Lp:
             push("error", "INVALID_OFFSET", f"{m.id}: end offsets longer than member", ref)
         if m.type == "column" and math.isfinite(L) and L > tol and a.z > b.z + tol:
             push("warning", "COLUMN_REVERSED", f"{m.id}: column start is above its end", ref)
@@ -363,6 +372,25 @@ def _length(a, b) -> float:
         return math.inf
 
 
+def _physical_length(m, a, b) -> float:
+    """Schema v4: a beam's physical ends move by its level offsets. Same formula and order as
+    physicalLength() in web/src/core/model/physical.ts: dz = (zb - za) + (end - start)."""
+    try:
+        dz = (b.z - a.z) + ((m.levelOffsets.end - m.levelOffsets.start) if m.type == "beam" else 0.0)
+        return math.hypot(b.x - a.x, b.y - a.y, dz)
+    except OverflowError:
+        return math.inf
+
+
+def _physical_ends_finite(m, a, b) -> bool:
+    """re-review C01: z + level offset of both physical ends must be numbers (physicalEndsFinite in TS)."""
+    ls, le = (m.levelOffsets.start, m.levelOffsets.end) if m.type == "beam" else (0.0, 0.0)
+    try:
+        return all(math.isfinite(v) for v in (a.x, a.y, b.x, b.y, a.z + ls, b.z + le))
+    except OverflowError:
+        return False
+
+
 def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
     """Counts + model quantity. Never raises.
 
@@ -384,9 +412,9 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
         if a is None or b is None or area is None:
             skipped += 1
             continue
-        L = _length(a, b) - m.offsets.start - m.offsets.end
+        L = _physical_length(m, a, b) - m.offsets.start - m.offsets.end
         v = area * L if math.isfinite(L) else math.inf
-        if not (math.isfinite(v) and L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0):
+        if not (math.isfinite(v) and L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0 and _physical_ends_finite(m, a, b)):
             skipped += 1
             continue
         vol += v
@@ -397,7 +425,7 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
         "beams": sum(1 for m in p.members if m.type == "beam"),
         "quantityStatus": "blocked" if blocked else "provisional",
         "errorCount": errors,
-        "grossVolume_m3": None if blocked else vol / 1e9,
+        "grossVolume_m3": None if blocked else vol / UNIT_TABLE["volume"]["m³"],  # review m06: factor from units.py
         "membersExcludedFromVolume": skipped,
         "note": "model has validation errors: quantities withheld" if blocked else "model quantity, not verified (not a BOQ)",
     }

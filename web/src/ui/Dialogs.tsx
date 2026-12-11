@@ -1,17 +1,18 @@
 /** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
 import { useState, type ReactNode } from 'react';
 import { addMaterial, copyMaterial, deleteMaterial, materialUsage, SAMPLE_SOURCE } from '../core/library/materials';
-import { addSection, copySection, deleteSection, describeSection, SHAPE_INFO } from '../core/library/sections';
+import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/library/sections';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
+import { projectQuantities } from '../core/model/quantities';
 import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USAGE_LABEL, type ScheduleRow } from '../core/model/modeling';
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
 import { SECTION_SHAPES, type Material, type SectionShape } from '../core/model/schema';
 import { addStory, deleteStory, duplicateStory, sortedStories, storyHeight, storyImpact } from '../core/model/story';
-import { defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
+import { applyUnitPreset, defaultDigits, kindDim, matchPreset, MAX_DIGITS, parseNumber, QUANTITY_KIND_LIST, QUANTITY_KINDS, UNIT_PRESETS, unitsOf, type QuantityKind, type UnitPresetId, type UnitSetting } from '../core/units/units';
 import { download, forgetFileHandle } from '../io/fileio';
 import { useApp } from '../store/store';
-import { du, fmt, fromInput, toInput } from './format';
+import { du, fmt, fromInput, toInput, secSize } from './format';
 import { editGridCoord } from './Properties';
 
 function Modal({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
@@ -64,7 +65,7 @@ function UnitsDialog() {
       <div className="row">
         <b>ชุดหน่วย:</b>
         {(Object.entries(UNIT_PRESETS) as [UnitPresetId, (typeof UNIT_PRESETS)[UnitPresetId]][]).map(([k, v]) => (
-          <button key={k} className={'btn' + (preset === k ? ' pri' : '')} aria-pressed={preset === k} onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: structuredClone(v.units) } }))}>{v.label}</button>
+          <button key={k} className={'btn' + (preset === k ? ' pri' : '')} aria-pressed={preset === k} onClick={() => apply('ใช้ชุดหน่วย ' + v.label, q => ({ ...q, settings: { ...q.settings, units: applyUnitPreset(q.settings.units, v.units) } }))}>{v.label}</button>
         ))}
         <span className="note" data-testid="unit-preset">{preset ? 'ตรงกับชุดหน่วยมาตรฐาน' : 'กำหนดเอง (Custom)'}</span>
       </div>
@@ -250,7 +251,7 @@ function MemberDialog() {
   return (
     <Modal title="Create Column / Beam by Coordinates">
       <div className="row"><label><input type="radio" checked={type === 'beam'} onChange={() => setType('beam')} /> Beam</label><label><input type="radio" checked={type === 'column'} onChange={() => setType('column')} /> Column</label>
-        <select value={sec} onChange={e => setSec(e.target.value)}>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {describeSection(s)}</option>)}</select></div>
+        <select value={sec} onChange={e => setSec(e.target.value)}>{p.sections.map(s => <option key={s.id} value={s.id}>{s.name} — {secSize(s)}</option>)}</select></div>
       <p className="note">หน่วย {L} · จุดต่อจะถูกสร้างใหม่หรือ snap กับจุดเดิมภายใน tolerance</p>
       {P(a, setA, 'Start')}{P(b, setB, 'End')}
       <div className="actions"><button className="btn pri" onClick={() => {
@@ -312,8 +313,10 @@ function CopyToStoriesDialog() {
   const apply = useApp(s => s.apply);
   const ids = sel.filter(r => r.kind === 'member').map(r => r.id);
   const [pick, setPick] = useState<string[]>([]);
-  let from: string | null = null, err = '';
-  try { if (ids.length) from = copyReference(p, ids).from.id; } catch (e) { err = (e as Error).message; }
+  // re-review M03: the reference story is chosen automatically (owner story) or by the user
+  const [ref, setRef] = useState<string>('');
+  let auto: string | null = null, from: string | null = null, err = '';
+  try { if (ids.length) { auto = copyReference(p, ids).from.id; from = ref ? copyReference(p, ids, ref).from.id : auto; } } catch (e) { err = (e as Error).message; }
   const stories = sortedStories(p).filter(s => s.id !== from);
   const toggle = (id: string) => setPick(pick.includes(id) ? pick.filter(x => x !== id) : [...pick, id]);
   const name = (id: string) => p.stories.find(s => s.id === id)?.name ?? id;
@@ -322,6 +325,12 @@ function CopyToStoriesDialog() {
       {!ids.length ? <p className="note warn">เลือกเสา/คานก่อน (Select tool)</p>
         : <p className="note">{ids.length} ชิ้นส่วน: {ids.slice(0, 10).join(', ')}{ids.length > 10 ? ' …' : ''}{from && <> · ชั้นต้นทาง <b>{name(from)}</b></>}</p>}
       {err && <p className="note warn">{err}</p>}
+      {!!ids.length && <div className="row"><label>ชั้นอ้างอิง (ต้นทาง){' '}
+        <select className="pedit" data-testid="copy-ref-story" value={ref} onChange={e => { setRef(e.target.value); setPick([]); }}>
+          <option value="">อัตโนมัติ{auto ? ` (${name(auto)})` : ''}</option>
+          {sortedStories(p).map(s => <option key={s.id} value={s.id}>{s.name} {fmt('structureLength', s.elevation)}</option>)}
+        </select></label>
+        <small className="note">ระยะเลื่อน = ระดับชั้นปลายทาง − ระดับชั้นอ้างอิง ใช้เมื่อชิ้นส่วนอยู่ต่ำกว่าชั้นฐานหรือไม่อยู่บนระดับชั้น</small></div>}
       <h4>ชั้นปลายทาง</h4>
       <div className="row">
         {stories.map(s => <label key={s.id}><input type="checkbox" aria-label={'story ' + s.name} checked={pick.includes(s.id)} onChange={() => toggle(s.id)} /> {s.name} <small>{fmt('structureLength', s.elevation)}</small></label>)}
@@ -330,7 +339,7 @@ function CopyToStoriesDialog() {
       <p className="note">ตำแหน่งในแปลนเหมือนเดิม ระดับเลื่อนตามระยะระหว่างชั้น จุดต่อจะ snap กับจุดเดิมที่ปลายทาง ชิ้นส่วนที่มีอยู่แล้วจะถูกข้ามและแจ้งให้ทราบ ชั้นที่ทำให้จุดต่อไม่อยู่บนระดับชั้น (เช่น เสาเกินชั้นบนสุด) จะไม่ถูกคัดลอก</p>
       <div className="actions"><button className="btn pri" disabled={!ids.length || !pick.length || !!err} onClick={() => {
         let rep: ReturnType<typeof copyToStories>['report'] | null = null, made: string[] = [];
-        const ok = apply(`คัดลอก ${ids.length} ชิ้น ไป ${pick.length} ชั้น`, q => { const r = copyToStories(q, ids, pick); rep = r.report; made = r.ids; return r.project; });
+        const ok = apply(`คัดลอก ${ids.length} ชิ้น ไป ${pick.length} ชั้น`, q => { const r = copyToStories(q, ids, pick, ref || undefined); rep = r.report; made = r.ids; return r.project; });
         if (!ok || !rep) return;
         const r: ReturnType<typeof copyToStories>['report'] = rep;
         const msg = useApp.getState().message;
@@ -353,12 +362,16 @@ function ScheduleDialog() {
   const { rows, groups } = memberSchedule(p);
   const shown = rows.filter(r => filter === 'all' || r.type === filter);
   const L = du('structureLength'), V = du('volume');
-  const vol = (v: number) => (Number.isFinite(v) ? fmt('volume', v) : 'Pending');
-  const usage = (u: ScheduleRow['usage']) => (u === 'column' ? 'Column' : USAGE_LABEL[u]);
+  // review M01: never show a number for geometry validation rejects; label model quantities provisional
+  const q = projectQuantities(p);
+  const vol = (v: number, st: ScheduleRow['status']) => (st === 'invalid' ? 'Invalid' : st === 'pending' || !Number.isFinite(v) ? 'Pending' : fmt('volume', v));
+  const usage = (u: ScheduleRow['usage'], own = false) => (u === 'column' ? 'Column' : USAGE_LABEL[u] + (own ? ' · กำหนดเอง' : ''));
   const csv = () => {
-    const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : 'Pending');
-    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Length (${L})`, `Volume (${V})`],
-      shown.map(r => [r.id, r.type, usage(r.usage), r.story, r.section, num('structureLength', r.length), num('volume', r.volume)]));
+    const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : '');
+    const status = (st: ScheduleRow['status']) => (st === 'ok' ? (q.status === 'blocked' ? 'blocked' : 'provisional') : st);
+    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Analytical length (${L})`, `Volume (${V})`, 'Quantity status'],
+      shown.map(r => [r.id, r.type, usage(r.usage, r.usageOverridden), r.story, r.section, num('structureLength', r.length), r.status === 'ok' && q.status !== 'blocked' ? num('volume', r.volume) : '', status(r.status)]))
+      + '\r\n' + toCsv(['# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ. Overlaps at joints are not deducted.' + (q.status === 'blocked' ? ` Model has ${q.errorCount} validation error(s): volumes withheld.` : '')], []);
     download('﻿' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-member-schedule.csv', 'text/csv');
   };
   return (
@@ -371,17 +384,18 @@ function ScheduleDialog() {
       <table className="tbl" data-testid="schedule-groups"><thead><tr><th>Type</th><th>Section</th><th>จำนวน</th><th>ความยาวรวม ({L})</th><th>ปริมาตรรวม ({V})</th></tr></thead><tbody>
         {groups.filter(g => filter === 'all' || g.type === filter).map(g => (
           <tr key={g.type + g.sectionId}><td>{g.type}</td><td><button className="linkish" onClick={() => { select(selectSimilar(p, p.members.filter(m => m.type === g.type && m.sectionId === g.sectionId).slice(0, 1).map(m => m.id)).map(id => ({ kind: 'member', id }))); useApp.getState().openDialog(null); }}>{g.section}</button></td>
-            <td className="num">{g.count}</td><td className="num">{fmt('structureLength', g.length)}</td><td className="num">{vol(g.volume)}</td></tr>
+            <td className="num">{g.count}</td><td className="num">{fmt('structureLength', g.length)}</td><td className="num">{q.status === 'blocked' ? 'Blocked' : vol(g.volume, g.status)}</td></tr>
         ))}
       </tbody></table>
       <h4>รายการชิ้นส่วน</h4>
       <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th></tr></thead><tbody>
         {shown.map(r => (
           <tr key={r.id}><td><button className="linkish" onClick={() => { select([{ kind: 'member', id: r.id }]); useApp.getState().openDialog(null); }}>{r.id}</button></td>
-            <td>{usage(r.usage)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume)}</td></tr>
+            <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume, r.status)}</td></tr>
         ))}
       </tbody></table></div>
-      <p className="note">ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิ (หัก offset) ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
+      {q.status === 'blocked' && <p className="note" data-testid="schedule-blocked">⚠ โมเดลมี Validation Error {q.errorCount} รายการ — ยอดรวมถูกระงับจนกว่าจะแก้ (ชิ้นที่ Invalid ไม่แสดงปริมาตร)</p>}
+      <p className="note">Length = ความยาว analytical (จุดต่อถึงจุดต่อ) · ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิของชิ้นส่วนจริง (รวม level offset หัก end offset) เป็นปริมาณจากโมเดลแบบ provisional ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์</p>
     </Modal>
   );
 }
@@ -447,7 +461,7 @@ function SectionDialog() {
     <Modal title="Section Library" wide>
       <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Shape</th><th>Size</th><th>Material</th><th>Status</th><th>Used</th><th /></tr></thead><tbody>
         {p.sections.map(s => (
-          <tr key={s.id}><td>{s.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'section', id: s.id }]); useApp.getState().openDialog(null); }}>{s.name}</button></td><td>{s.shape}</td><td>{describeSection(s)}</td><td>{p.materials.find(m => m.id === s.materialId)?.name ?? s.materialId}</td>
+          <tr key={s.id}><td>{s.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'section', id: s.id }]); useApp.getState().openDialog(null); }}>{s.name}</button></td><td>{s.shape}</td><td>{secSize(s)}</td><td>{p.materials.find(m => m.id === s.materialId)?.name ?? s.materialId}</td>
             <td>{SHAPE_INFO[s.shape].supported ? 'OK' : <em className="tag warn">Pending</em>}</td><td className="num">{p.members.filter(m => m.sectionId === s.id).length}</td>
             <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกหน้าตัด', q => copySection(q, s.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบหน้าตัด', q => deleteSection(q, s.id))}>✕</button></td></tr>
         ))}

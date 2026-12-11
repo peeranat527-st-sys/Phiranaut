@@ -122,10 +122,6 @@ select.pedit { max-width: 100%; }
 .explorer .sev.error { color: var(--red); } .explorer .sev.warning { color: var(--warn); } .explorer .sev.info { color: var(--acc); }
 
 /* 3D labels */
-.grid-bubble { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #4d5961; background: #fff; display: grid; place-items: center; font: 600 11px "Segoe UI", sans-serif; color: #1c2227; }
-.story-tag { font: 11px "Segoe UI", sans-serif; color: #4d5961; background: rgba(255,255,255,.8); padding: 0 4px; white-space: nowrap; transform: translate(6px, -50%); }
-.story-tag.on { color: var(--red); font-weight: 700; }
-.member-label { font: 10px ui-monospace, monospace; background: rgba(255,255,255,.85); padding: 0 2px; white-space: nowrap; }
 
 /* modal */
 .modal-back { position: fixed; inset: 0; background: rgba(15,20,25,.35); display: grid; place-items: center; z-index: 50; }

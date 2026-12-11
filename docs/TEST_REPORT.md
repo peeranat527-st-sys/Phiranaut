@@ -1,5 +1,63 @@
 # TEST_REPORT
 
+## Package 01.5 — แก้ตาม Re-review (2026-12-11)
+
+ตอบ PR #5 ดู [FIX_RESPONSE_RE_REVIEW_01_TO_01_5.md](handoff/FIX_RESPONSE_RE_REVIEW_01_TO_01_5.md) · Linux container, Node 22, Python 3.13
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 182 / 182 (เพิ่ม 8: C01 พิกัดล้น, C02 rotation 0/π และคู่ที่วางเท่ากัน, M03, M04, m02) |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน |
+| `cd web; npx playwright test` | ✅ 12 / 12 สองรอบติดกัน |
+| `cd engine; python -m pytest -q` | ✅ 136 / 136 (เพิ่ม 1 + contract case ใหม่) |
+
+## Package 01.5 — แก้ตาม Independent Review (2026-12-11)
+
+ตอบรายงาน Codex (2 Critical, 6 Major, 6 Minor) ดู [FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md](handoff/FIX_RESPONSE_INDEPENDENT_REVIEW_01_TO_01_5.md)
+เครื่อง: Linux container, Node 22, Python 3.13 · ผล CI บน GitHub Actions ดูที่ PR #3
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 174 / 174 (เดิม 157 · เพิ่มเทสต์ C01, C02, M01–M06, m01, m03 และ contract 6 เคส) |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน |
+| `cd engine; python -m pytest -q` | ✅ 134 / 134 (เดิม 122 · เพิ่ม 6 ฟังก์ชันใน `test_regression_015.py` และ contract case ที่สร้างจาก TS) |
+| `cd web; npx playwright test` | ✅ 11 / 11 สองรอบติดกัน (หลังแก้ m04 ให้รอ scene และคลิกจากตำแหน่งจริง) |
+
+**ค่าตรวจมือที่เป็นเทสต์:** คาน 250 × 500 ช่วง 4,000 ยกปลาย 3,000 → physical 5,000 · end offset 4,500 → เหลือ 500 → 0.0625 m³ (TS และ Python) · ลดปลาย 2,500 จากแนวดิ่ง 3,000 → physical 500 < offset 1,000 → `INVALID_OFFSET` และยอดรวม blocked
+
+## Package 01.5 — ผลรันจริงในเครื่อง (2026-12-11)
+
+เครื่อง: Linux (cloud container), Node 22.23.5, Python 3.13.18, Chromium 1243 (Playwright ที่ติดตั้งไว้ในเครื่อง)
+⚠ CI ใช้ Node 26 และ Python 3.15 ผลบน GitHub Actions ต้องรอ run ของ branch นี้
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 157 / 157 (11 ไฟล์) เดิม 138 · เพิ่ม `package01_5.test.ts` 18 ข้อ และเทสต์ copy-to-stories ใหม่ 1 ข้อ |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน · three 742.5 kB, r3f 187.3 kB, Viewport 28.6 kB, index 487.9 kB |
+| `cd engine; python -m pytest -q` | ✅ 122 / 122 · เดิม 113 · เพิ่ม `test_regression_015.py` 9 ข้อ |
+| `cd web; npx playwright test` | ⚠ 10 / 11 |
+
+**GitHub Actions (PR #3, 2026-12-11):** commit `2befd6f` e2e ไม่ผ่าน 1 ข้อ (`select a member…` หมดเวลา) สาเหตุคือแถว Structural Usage ใหม่อยู่เหนือ Section ใน Properties ทำให้ `.properties select` ตัวแรกไม่ใช่ Section จึงเป็น regression ของ 01.5 จริง แก้ใน `e45daa7` (ย้ายแถวคานไว้ใต้ Offset) แล้ว CI ผ่านทั้ง `web` (tsc · vitest · build · e2e 11/11) และ `engine`
+
+**Playwright ในเครื่อง (ก่อนแก้):** ข้อที่ไม่ผ่านคือ `select a member in the 3D viewport and edit its section` คลิกกลางภาพแล้วไม่โดนชิ้นส่วน
+- รันเทสต์เดียวกันบน `main` (`834cdec`) ที่ยังไม่แก้ ในเครื่องเดียวกัน ก็ไม่ผ่านเหมือนกัน (ลองทั้ง chrome-headless-shell และ Chromium เต็ม + SwiftShader) การคลิกใน container นี้ไม่เสถียร จึงบังผล regression ด้านบนไว้ ใช้ผลจาก GitHub Actions เป็นหลัก
+- บน GitHub Actions run 48595636067 ข้อนี้ผ่าน ต้องยืนยันอีกครั้งใน run ของ branch นี้
+- ใช้ config ชั่วคราวที่ชี้ไปยัง Chromium ในเครื่อง (ไม่ได้ commit) เพราะ `@playwright/test` ในโปรเจคต้องการ browser รุ่นที่ไม่มีในเครื่อง
+
+**เทสต์ใหม่ที่ตรวจมือได้ (`package01_5.test.ts`, `test_regression_015.py`):**
+- คาน 250 × 500 cardinal 8 → centroid ต่ำกว่าเส้นจุดต่อ 250 mm, cardinal 1 → (+125, +250) local y/z
+- ปลายคานยก 3000 mm บนช่วง 4000 mm → ยาว 5000 mm ปริมาตร 0.625 m³ (เดิม 0.5) ทั้ง TS และ Python
+- migration v3 → v4 คงภาพเดิม (cardinal 10) และคงฟิลด์ที่ schema ไม่รู้จัก, round trip v4 ไม่สูญข้อมูล
+- override ของ Structural Usage ชนะค่าที่จำแนกเอง, ล้าง override แล้วกลับเป็นค่าอัตโนมัติ
+- คานที่ระดับ +1500 (ไม่อยู่บนชั้น) คัดลอกไป L1 ได้ที่ +4500
+- `describeSection` ในหน่วย mm / cm / m, ขนาดวงกลมกริดเล็กกว่าระยะกริดเสมอ, `Viewport.tsx` ไม่มี `<Html>`
+- e2e: แก้ Cardinal point และ Structural Usage ผ่าน Properties, undo 3 ขั้น, เปิดป้ายแล้วไม่มี error "synchronously unmount" และไม่มีป้าย DOM
+
+**ปริมาณโมเดลตัวอย่างไม่เปลี่ยน:** เสา 36 ต้น 17.28 m³, คาน 28.5 m³ (cardinal point เลื่อนขนานจึงไม่เปลี่ยนปริมาตร)
+
 ## CI — GitHub Actions (Issue #1, branch `feature/ci-github-actions`)
 
 ไฟล์ `.github/workflows/ci.yml` รันทุกครั้งที่ push และเปิด Pull Request หรือสั่งรันเองได้ (workflow_dispatch) แบ่งเป็น 2 job ที่รันคู่กัน:

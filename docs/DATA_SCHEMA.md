@@ -1,15 +1,18 @@
-# DATA_SCHEMA — Project file `.cvp.json` (schema v2)
+# DATA_SCHEMA — Project file `.cvp.json` (schema v4)
 
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
 - **ตัวเลขทุกตัวในไฟล์ใช้หน่วย canonical:** mm, N, MPa, kg, rad, kg/m³
+- **ขอบเขตกติกาหน่วย (AGENTS.md ข้อ 7):** ครอบคลุมการแปลงหน่วยของข้อมูลทั้งหมด (กรอก, แสดงผล, ไฟล์, ปริมาณ) ซึ่งต้องใช้ factor จาก `units.ts` / `units.py` เท่านั้น · `RENDER_SCALE = 1000` ใน `core/coords/transform.ts` ไม่ใช่การแปลงหน่วยข้อมูล แต่เป็นมาตราส่วนของฉาก 3D (1 หน่วยฉาก = 1,000 มม. เพื่อความแม่นยำของ GPU) ใช้ได้เฉพาะใน render layer (`engToRender`/`renderToEng` และขนาดวัตถุใน `render/*`) และไม่มีค่าใดที่ผ่านมาตราส่วนนี้ถูกบันทึกหรือแสดงเป็นตัวเลข (ADR-003, re-review m06)
+- **จำนวนเต็ม** (เช่น `projectVersion`) ต้องไม่เกิน 2⁵³ − 1 (9,007,199,254,740,991) ทั้ง TS และ Python
+- **Unknown fields:** key ที่ไม่อยู่ใน schema ถูกเก็บไว้และเขียนกลับตอนบันทึก ยกเว้น `__proto__` ซึ่งถูกลบและรายงานเป็น `<path> (ignored)` ทั้ง TS และ Python (Package 01.5 review M06)
 
 ## Top level
 
 | key | type | หมายเหตุ |
 |---|---|---|
 | `schema` | `"civilverse.project"` | ตัวระบุรูปแบบไฟล์ |
-| `schemaVersion` | `1` | ไฟล์รุ่นใหม่กว่าจะถูกปฏิเสธ |
+| `schemaVersion` | `4` | ไฟล์ v1–v3 migrate อัตโนมัติ ไฟล์รุ่นใหม่กว่าจะถูกปฏิเสธ |
 | `meta` | ProjectMeta | 1. Project Metadata |
 | `settings` | Settings | หน่วยแสดงผล, ระบบพิกัด, merge tolerance |
 | `grids` | Grids | 2. Grid |
@@ -108,6 +111,20 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
   "baseStoryId": "ST-01", "topStoryId": "ST-02" }
 ```
 - คาน (beam) ใช้ `storyId` แทน `baseStoryId` และ `topStoryId`
+- **คาน schema v4 (Package 01.5)** มีฟิลด์เพิ่ม:
+  ```json
+  { "usageOverride": null, "levelOffsets": { "start": 0, "end": 0 }, "cardinalPoint": 8 }
+  ```
+  - `usageOverride`: `"girder" | "secondary" | "cantilever" | null` (null = จำแนกจากการเชื่อมต่ออัตโนมัติ) ค่า `unsupported` เป็นผลจำแนกเท่านั้น เก็บเป็น override ไม่ได้
+  - `levelOffsets`: ระยะยกหรือลดปลายคานจากจุดต่อในแนวดิ่ง (mm, บวก = ขึ้น) ไม่ย้ายจุดต่อ
+  - `cardinalPoint`: จำนวนเต็ม 1–11 ตำแหน่งบนหน้าตัดที่เส้นจุดต่อผ่าน
+    ```
+    7 8 9   บน (+z local)
+    4 5 6   กลาง          10 = centroid, 11 = shear center
+    1 2 3   ล่าง (−z local)   ซ้าย = −y local, ขวา = +y local
+    ```
+  - migration v3 → v4: คานเดิมได้ `usageOverride: null`, `levelOffsets: {0, 0}`, `cardinalPoint: 10` (ภาพเหมือนเดิม) คานที่สร้างใหม่ได้ 8
+  - ความยาวและปริมาตรของคานคิดจาก physical line (รวม level offset) ดู ADR-022
 - Length, Volume และ Local Axis เป็นค่าที่คำนวณได้ จึงไม่เก็บในไฟล์
 - เสาเก็บ start node เป็นจุดล่างเสมอ
 - **`metadata` (v2)** เป็น record อิสระ (ข้อมูลภายในต้องเป็น JSON)
@@ -169,10 +186,10 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - เพิ่ม `metadata: {}` และ `verification: null` เฉพาะที่ยังไม่มี
   - ไม่แก้ค่าอื่นและไม่ลบ unknown fields
   - แจ้งผู้ใช้ว่าไฟล์ถูกแปลง และไฟล์จะถูกบันทึกเป็น v2 ในครั้งถัดไป
-- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่า 2 จะถูกปฏิเสธ
+- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (4) จะถูกปฏิเสธ
 - **ตัวอย่าง:**
   - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
-  - ไฟล์ v3 (ปัจจุบัน): `samples/demo-project.cvp.json`
+  - ไฟล์ v4 (ปัจจุบัน): `samples/demo-project.cvp.json`
 - **กติกาที่ validation เปลี่ยนใน v2:**
   - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
   - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข
@@ -198,7 +215,7 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - `digits` ใช้ค่าเริ่มต้นของแต่ละหน่วย
   - key ที่ไม่รู้จักใน `units` เก็บไว้ และหน่วย v2 ที่ไม่ถูกต้องถูกคัดลอกไปตรง ๆ ไฟล์จึงยังถูกปฏิเสธเหมือนเดิม
   - เป็นขั้น migration แรกที่เปลี่ยนรูปแบบค่าเดิม (ขั้น v1 → v2 เพิ่ม field อย่างเดียว)
-- ไฟล์ที่ `schemaVersion` มากกว่า 3 จะถูกปฏิเสธ
+- (สถานะเมื่อออก v3 — Package 01.3) ไฟล์ที่ `schemaVersion` มากกว่า 3 ถูกปฏิเสธ · **ปัจจุบัน** รุ่นสูงสุดคือ 4 ดูหัวข้อ Top level
 
 ## Versioning
 เมื่อแก้ schema ให้:

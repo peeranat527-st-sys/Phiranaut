@@ -129,7 +129,7 @@ def test_m03_too_many_objects(raw):
 
 # ---------- schema v2
 def test_schema_v2_and_v1_migration(raw):
-    assert S.SCHEMA_VERSION == 3  # Package 01.3; v1 files go v1 -> v2 -> v3
+    assert S.SCHEMA_VERSION == 4  # Package 01.5; v1 files go v1 -> v2 -> v3 -> v4
     v1 = copy.deepcopy(raw)
     v1["schemaVersion"] = 1
     v1["settings"]["units"] = dict(V2_SI)
@@ -138,6 +138,6 @@ def test_schema_v2_and_v1_migration(raw):
     for m in v1["materials"]:
         m.pop("verification", None)
     p = S.load_project(v1)
-    assert p.schemaVersion == 3
+    assert p.schemaVersion == 4
     assert all(m.metadata == {} for m in p.members)
     assert all(m.verification is None for m in p.materials)

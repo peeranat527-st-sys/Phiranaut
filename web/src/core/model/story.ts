@@ -25,6 +25,19 @@ export function storyAt(p: Project, z: number): Story | null {
   return p.stories.find(s => Math.abs(s.elevation - z) < p.settings.mergeTolerance) ?? null;
 }
 
+/**
+ * Story that OWNS a point or member whose lowest point is at `zmin` (Package 01.5 review M03):
+ * the highest story at or below zmin (within the merge tolerance); below the lowest story
+ * (pile tips, footings) it is the lowest story. Used by Copy to Stories as the reference story
+ * and by the Active Story view filter for members that are not on a story level.
+ * Null only when the project has no stories.
+ */
+export function ownerStory(p: Project, zmin: number): Story | null {
+  const s = sortedStories(p);
+  const tol = p.settings.mergeTolerance;
+  return [...s].reverse().find(q => q.elevation <= zmin + tol) ?? s[0] ?? null;
+}
+
 function checkUnique(p: Project, name: string, elevation: number, exceptId?: string) {
   if (!name.trim()) throw new Error('ชื่อชั้นต้องไม่ว่าง');
   if (!Number.isFinite(elevation)) throw new Error('ระดับชั้นไม่ถูกต้อง');

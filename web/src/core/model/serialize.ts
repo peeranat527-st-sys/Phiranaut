@@ -46,13 +46,18 @@ export function parseProjectWithReport(text: string): ParseResult {
   }
   if (!Number.isInteger(head.schemaVersion) || head.schemaVersion < 1) throw new ProjectFileError(`schemaVersion ${head.schemaVersion} ไม่ถูกต้อง`);
   const from = head.schemaVersion;
+  // review M06: one policy on both sides (engine/schema.py strip_reserved): the key "__proto__"
+  // is removed everywhere before validation and reported as "<path> (ignored)". Every other key
+  // that is not in the schema — including "constructor" and "prototype" — is kept.
+  const ignored: string[] = [];
+  stripReserved(raw, '', ignored);
   const migrated = migrate(raw as Record<string, unknown>);
   const r = ProjectFileSchema.safeParse(migrated);
   if (!r.success) {
     const issues = r.error.issues.slice(0, 50).map(i => `${i.path.join('.') || '(root)'}: ${i.message}`);
     throw new ProjectFileError(`ไฟล์โปรเจคไม่ผ่านการตรวจสอบ schema (${r.error.issues.length} รายการ)`, issues);
   }
-  const unknownFields: string[] = [];
+  const unknownFields: string[] = [...ignored];
   restoreUnknown(migrated, r.data, '', unknownFields);
   return { project: r.data as Project, unknownFields, migratedFrom: from === SCHEMA_VERSION ? null : from };
 }
@@ -76,11 +81,22 @@ function restoreUnknown(raw: unknown, parsed: unknown, path: string, out: string
   if (!isObj(raw) || !isObj(parsed)) return;
   for (const k of Object.keys(raw)) {
     const sub = path ? `${path}.${k}` : k;
-    if (!(k in parsed)) {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype') { out.push(sub + ' (ignored)'); continue; }
-      parsed[k] = structuredClone(raw[k]);
+    // own keys only: `k in parsed` also finds Object.prototype members such as "constructor"
+    if (!Object.prototype.hasOwnProperty.call(parsed, k)) {
+      Object.defineProperty(parsed, k, { value: structuredClone(raw[k]), enumerable: true, writable: true, configurable: true });
       out.push(sub);
     } else restoreUnknown(raw[k], parsed[k], sub, out);
+  }
+}
+
+/** Remove every "__proto__" key (JSON.parse makes it an own property) and record its path. */
+function stripReserved(v: unknown, path: string, out: string[]) {
+  if (Array.isArray(v)) { v.forEach((x, i) => stripReserved(x, `${path}[${i}]`, out)); return; }
+  if (!isObj(v)) return;
+  for (const k of Object.keys(v)) {
+    const sub = path ? `${path}.${k}` : k;
+    if (k === '__proto__') { delete v[k]; out.push(sub + ' (ignored)'); continue; }
+    stripReserved(v[k], sub, out);
   }
 }
 
@@ -93,6 +109,9 @@ function restoreUnknown(raw: unknown, parsed: unknown, path: string, out: string
  *  v2 → v3: settings.units changes shape from one unit per dimension to
  *           { unit, digits } per quantity kind (migrateDisplayUnitsV2). This is the
  *           only step that rewrites a value; the units chosen in v2 are kept.
+ *  v3 → v4: beams get `usageOverride: null`, `levelOffsets: {start: 0, end: 0}` and
+ *           `cardinalPoint: 10` (centroid) so every existing beam keeps its geometry.
+ *           New beams are created with cardinal point 8 (top centre).
  */
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let doc = structuredClone(raw);
@@ -108,6 +127,12 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   if (doc.schemaVersion === 2) {
     const settings = isObj(doc.settings) ? { ...doc.settings, units: migrateDisplayUnitsV2(doc.settings.units) } : doc.settings;
     doc = { ...doc, schemaVersion: 3, settings };
+  }
+  if (doc.schemaVersion === 3) {
+    const members = Array.isArray(doc.members)
+      ? (doc.members as unknown[]).map(m => (isObj(m) && m.type === 'beam' ? { usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 10, ...m } : m))
+      : doc.members;
+    doc = { ...doc, schemaVersion: 4, members };
   }
   return doc;
 }

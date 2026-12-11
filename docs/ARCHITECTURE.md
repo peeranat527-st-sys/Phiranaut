@@ -203,6 +203,32 @@
     - ไม่ใช่ BOQ เพราะยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ
 - **แทนที่:** ไม่มี (เพิ่มอย่างเดียว) เปลี่ยนเฉพาะ `download()` ใน `io/fileio.ts` ให้ export และรับ MIME type ได้ ค่าเริ่มต้นเหมือนเดิม
 
+### ADR-022 แยก Physical line กับ Analytical line ของคาน (Package 01.5 · schema v4)
+- **บริบท:** ค้างจาก 01.4 สามข้อ (Usage override, Level offset, Cardinal point) และเฟส 1 ต่อไปต้องโมเดลเสาเข็ม ฐานราก และหลังคาลาด Founder อนุมัติ schema v4 เมื่อ 2026-12-11
+- **การตัดสินใจ:**
+  - Beam เพิ่ม `usageOverride`, `levelOffsets {start, end}` และ `cardinalPoint` (1–11)
+  - **Analytical line** ยังวิ่งจากจุดต่อถึงจุดต่อเสมอ ไม่มีการย้ายจุดต่อ
+  - **Physical line** = analytical + level offset (แนวดิ่ง) + cardinal shift (ตามแกน local y/z) คำนวณใน `core/model/physical.ts` ที่เดียว ทั้งภาพ 3D และปริมาณใช้ฟังก์ชันนี้
+  - ความยาวและปริมาตรใช้ physical line (คานที่ยกปลายข้างเดียวจะยาวขึ้นตามความลาด) ทั้ง TS และ Python
+  - ไฟล์เก่า migrate เป็น cardinal 10 (centroid) เพื่อให้ภาพเหมือนเดิม คานใหม่ใช้ 8 (หลังคานเสมอระดับชั้น) ตามแนวปฏิบัติของ ETABS/SAP2000
+  - ผลต่างระหว่างสองเส้นจะกลายเป็น rigid link ในโมเดลวิเคราะห์ของ Package 02
+  - `beamUsage()` คืนค่า override ถ้ามี ส่วน `derivedBeamUsage()` คืนค่าจากการเชื่อมต่อเสมอ
+  - Copy to Stories รับจุดต่อที่ไม่อยู่บนระดับชั้นได้แล้ว (ใช้ชั้นที่อยู่ต่ำกว่าหรือเท่ากับจุดล่างสุดเป็นชั้นอ้างอิง) และปฏิเสธเฉพาะจุดต่อที่อยู่บนระดับชั้นแล้วจะไปตกที่ที่ไม่มีชั้น เตรียมไว้สำหรับเสาเข็มและหลังคาลาด
+- **แทนที่:** ข้อจำกัด "จุดต่อของชิ้นส่วนที่คัดลอกต้องอยู่บนระดับชั้น" ใน `copyReference()` / `copyToStories()` (ADR-021)
+
+### ADR-023 ป้าย 3D เป็น sprite ใน WebGL แทน drei `<Html>` (Package 01.5)
+- **บริบท:** Known Bug 1 (React 19 StrictMode: "synchronously unmount a root") และ 01.3 ต้องแก้ป้ายลอยทับ modal ด้วย CSS
+- **การตัดสินใจ:** `render/labels.tsx`
+  - `ScreenLabel` ขนาดคงที่เป็นพิกเซล สำหรับป้ายชั้น ชื่อชิ้นส่วน และตัวเลขแกน
+  - `WorldLabel` ขนาดคงที่เป็นมิลลิเมตร สำหรับวงกลมกริด ขนาด = 0.7 × ระยะกริดที่แคบที่สุด (100–1200 mm) จึงไม่ซ้อนกัน (Known Bug 4)
+  - ไม่รับการคลิก (raycast ปิด) และวาดทับโมเดล (ไม่ทดสอบ depth) เหมือนป้ายเดิม
+- **แทนที่:** drei `<Html>` ทุกจุดใน `Viewport.tsx` และ class CSS `.grid-bubble`, `.story-tag`, `.member-label`
+- **ผลข้างเคียง:** e2e ที่เคยตรวจว่าป้าย DOM อยู่ใต้ modal เปลี่ยนเป็นตรวจว่าไม่มีป้าย DOM เลย
+
+### ADR-024 แยก chunk ของ three.js (Package 01.5)
+- **การตัดสินใจ:** `vite.config.ts` แยก `three`, `r3f` (react-three และ dependency) และ `Viewport` ออกจากกัน โดยไม่ดึง dependency ร่วมเข้า group (`includeDependenciesRecursively: false`) หน้าแรกจึงไม่ preload 3D
+- three.js เป็น ES module ก้อนเดียว (~742 kB) แยกต่อไม่ได้ จึงตั้ง `chunkSizeWarningLimit: 760`
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```

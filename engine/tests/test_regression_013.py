@@ -62,7 +62,7 @@ def test_v2_file_loads_as_v3(raw):
     v2["schemaVersion"] = 2
     v2["settings"]["units"] = dict(V2_SI)
     p, src = S.load_project_with_report(v2)
-    assert src == 2 and p.schemaVersion == 3
+    assert src == 2 and p.schemaVersion == 4
     assert p.settings.units.structureLength.unit == "m"
     assert p.settings.units.sectionLength.unit == "mm"
     assert [i for i in validate(p) if i.code == "INCONSISTENT_UNITS"] == []

@@ -207,6 +207,19 @@ describe('C04 save of project A never changes the state of project B', () => {
     expect(names).toEqual(['f1.cvp.json', 'f2.cvp.json']);
   });
 
+  it('01.5 review M05: a Save As whose write fails keeps the previous file as the Save target', async () => {
+    const writes: string[] = [];
+    let picks = 0;
+    const file = (name: string, fail = false) => ({ name, createWritable: async () => ({ write: async () => { writes.push(name); if (fail) throw new Error('disk full'); }, close: async () => {}, abort: async () => {} }) });
+    g.window = { showSaveFilePicker: async () => (++picks === 1 ? file('A.cvp.json') : file('B.cvp.json', true)) };
+    useApp.getState().newProject({ name: 'M05' });
+    await fileio.saveProject(false); // picks A, writes A
+    await fileio.saveProject(true); // Save As picks B, write fails
+    await fileio.saveProject(false); // must write A again, without a picker
+    expect(picks).toBe(2);
+    expect(writes).toEqual(['A.cvp.json', 'B.cvp.json', 'A.cvp.json']);
+  });
+
   it('each loaded project gets its own session id', () => {
     const s1 = (useApp.getState() as Any).sessionId;
     useApp.getState().load(demo(), null, 'again');
@@ -439,14 +452,14 @@ describe('m02 members are drawn in batches, not one draw call each', () => {
 // ---------------------------------------------------------------- schema v2 (Founder approved)
 describe('schema v2 migration', () => {
   it('v1 files are migrated: member metadata {} and material verification null', () => {
-    expect(schema.SCHEMA_VERSION).toBe(3); // Package 01.3 bumped to v3; v1 files go v1 → v2 → v3
+    expect(schema.SCHEMA_VERSION).toBe(4); // Package 01.5 bumped to v4; v1 files go v1 → v2 → v3 → v4
     const v1 = JSON.parse(serializeProject(demo()));
     v1.schemaVersion = 1;
     v1.settings.units = { length: 'm', force: 'kN', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'kN·m', area: 'mm²', volume: 'm³', density: 'kg/m³' };
     for (const m of v1.members) delete m.metadata;
     for (const m of v1.materials) delete m.verification;
     const r = parseProjectWithReport(JSON.stringify(v1)) as Any;
-    expect(r.project.schemaVersion).toBe(3);
+    expect(r.project.schemaVersion).toBe(4);
     expect(r.project.members.every((m: Any) => typeof m.metadata === 'object')).toBe(true);
     expect(r.project.materials.every((m: Any) => m.verification === null)).toBe(true);
     expect(r.migratedFrom).toBe(1);
