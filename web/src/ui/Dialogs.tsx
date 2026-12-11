@@ -5,7 +5,7 @@ import { addSection, copySection, deleteSection, SHAPE_INFO } from '../core/libr
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
 import { projectQuantities } from '../core/model/quantities';
-import { columnBaseNodes, createFootings, FOOTING_KIND_LABEL, footingVolume, foundationQuantities, FOUNDATION_RULES, parseAsBuiltList, pileDeviation, PILE_TYPE_LABEL, pileVolume, setPilesAsBuilt } from '../core/model/foundations';
+import { columnBaseNodes, createFootings, FOOTING_KIND_LABEL, footingVolume, foundationQuantities, FOUNDATION_RULES, asBuiltRangeErrors, parseAsBuiltList, pileDeviation, PILE_TYPE_LABEL, pileVolume, setPilesAsBuilt } from '../core/model/foundations';
 import { copyReference, copyToStories, memberSchedule, selectSimilar, toCsv, USAGE_LABEL, type ScheduleRow } from '../core/model/modeling';
 import { ensureNode, mergeDuplicateNodes, previewMerge, type MergeResolution } from '../core/model/nodes';
 import { SECTION_SHAPES, type FootingKind, type Material, type PileType, type SectionShape } from '../core/model/schema';
@@ -677,6 +677,7 @@ function AsBuiltDialog() {
   const U = du('sectionLength');
   const parsed = parseAsBuiltList(text, mode, v => fromInput('sectionLength', String(v), U) ?? NaN);
   const unknown = parsed.inputs.filter(i => !p.piles.some(q => q.id === i.pileId)).map(i => i.pileId);
+  const errors = [...parsed.errors, ...asBuiltRangeErrors(p, parsed.inputs)];
   const run = () => {
     const ok = apply(`บันทึกตำแหน่งเข็มจริง ${parsed.inputs.length} ต้น`, q => setPilesAsBuilt(q, parsed.inputs.map(i => ({ ...i, surveyedAt: date }))));
     if (!ok) return;
@@ -693,10 +694,10 @@ function AsBuiltDialog() {
       <p className="note">วางรายการจากผลสำรวจ บรรทัดละ 1 ต้น: <code>รหัสเข็ม, {mode === 'offset' ? 'dx, dy' : 'x, y'}</code> หน่วย {U} (คั่นด้วย , หรือ tab หรือเว้นวรรค) · บรรทัดที่ขึ้นต้นด้วย # ถูกข้าม</p>
       <textarea className="pedit" data-testid="asbuilt-text" rows={8} style={{ width: '100%', fontFamily: 'monospace' }} value={text} placeholder={mode === 'offset' ? 'P-001, 60, -40\nP-002, 120, 0' : 'P-001, 4060, 4960'} onChange={e => setText(e.target.value)} />
       <div className="row"><label>วันที่สำรวจ <input className="pedit" value={date} placeholder="2026-12-11" onChange={e => setDate(e.target.value)} /></label></div>
-      {parsed.errors.map(e => <p key={e} className="note warn">{e}</p>)}
+      {errors.map(e => <p key={e} className="note warn" data-testid="asbuilt-error">{e}</p>)}
       {unknown.length > 0 && <p className="note warn">ไม่พบเสาเข็ม: {unknown.join(', ')}</p>}
       <p className="note">อ่านได้ {parsed.inputs.length} ต้น · ตำแหน่งจริงใช้กับภาพ, ระยะห่าง/ระยะขอบ และค่าเยื้องศูนย์ของกลุ่มเข็ม · ตำแหน่งตามแบบยังเก็บไว้</p>
-      <div className="actions"><button className="btn pri" data-testid="asbuilt-apply" disabled={!parsed.inputs.length || !!parsed.errors.length || !!unknown.length} onClick={run}>บันทึก</button></div>
+      <div className="actions"><button className="btn pri" data-testid="asbuilt-apply" disabled={!parsed.inputs.length || !!errors.length || !!unknown.length} onClick={run}>บันทึก</button></div>
     </Modal>
   );
 }

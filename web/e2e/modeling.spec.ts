@@ -240,6 +240,10 @@ test('foundations: create pile caps, paste as-built offsets, see the eccentricit
   const unit = await page.locator('.modal .note code').first().textContent();
   expect(unit).toContain('dx, dy');
   // the dialog takes values in the section-length display unit (mm in the default units)
+  // re-review N02: a value out of range on line 2 blocks the whole list
+  await page.getByTestId('asbuilt-text').fill(`${pid}, 60, -40\n${pid}, 1e309, 0`);
+  await expect(page.getByTestId('asbuilt-error')).toHaveText(['บรรทัด 2: พิกัดเกินช่วงตัวเลข']);
+  await expect(page.getByTestId('asbuilt-apply')).toBeDisabled();
   await page.getByTestId('asbuilt-text').fill(`${pid}, 60, -40`);
   await page.getByTestId('asbuilt-apply').click();
   const dev = (await state(page, `(() => { const q = s.project.piles.find(x => x.id === '${pid}'); return [q.asBuilt.x - q.design.x, q.asBuilt.y - q.design.y]; })()`)) as number[];

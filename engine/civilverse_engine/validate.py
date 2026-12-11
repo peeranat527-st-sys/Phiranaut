@@ -365,6 +365,8 @@ def validate(p: ProjectFile) -> list[Issue]:
 
 
 # SAMPLE practice values — mirror of FOUNDATION_RULES in web/src/core/model/foundations.ts
+# numerical slack for foundation geometry, mm — same value as GEOM_EPS_MM in foundations.ts (re-review N01)
+GEOM_EPS_MM = 1e-6
 FOUNDATION_RULES = {"minSpacingFactor": 3, "minEdgeFactor": 1, "asBuiltTolerance": 75.0}
 
 
@@ -394,6 +396,29 @@ def footing_eccentricity(p: ProjectFile, f) -> Optional[dict]:
     return {"design": ecc([(q.design.x, q.design.y) for q in ps]), "asBuilt": ecc([_pile_plan(q) for q in ps]) if surveyed else None, "surveyed": surveyed}
 
 
+def _edge_distance(f, x: float, y: float) -> float:
+    lx, ly = _footing_local(f, x, y)
+    return min(f.size.B / 2 - abs(lx), f.size.L / 2 - abs(ly))
+
+
+def _piles_overlap(f, a, b) -> bool:
+    """Real section shapes in the footing's local axes (pilesOverlap in TS). Touching is not overlap."""
+    (ax, ay), (bx, by) = _pile_plan(a), _pile_plan(b)
+    r = -(f.rotation if f is not None else 0.0)
+    c, s = math.cos(r), math.sin(r)
+    gx, gy = bx - ax, by - ay
+    dx, dy = gx * c - gy * s, gx * s + gy * c
+    if a.type == "bored" and b.type == "bored":
+        return math.hypot(dx, dy) < (a.size + b.size) / 2 - GEOM_EPS_MM
+    if a.type == "drivenSquare" and b.type == "drivenSquare":
+        h = (a.size + b.size) / 2 - GEOM_EPS_MM
+        return abs(dx) < h and abs(dy) < h
+    sq, ci, sx, sy = (a, b, dx, dy) if a.type == "drivenSquare" else (b, a, -dx, -dy)
+    h = sq.size / 2
+    ex, ey = max(abs(sx) - h, 0.0), max(abs(sy) - h, 0.0)
+    return math.hypot(ex, ey) < ci.size / 2 - GEOM_EPS_MM
+
+
 def _validate_foundations(p: ProjectFile, push) -> None:
     R, tol = FOUNDATION_RULES, p.settings.mergeTolerance
     mats = {m.id for m in p.materials}
@@ -410,6 +435,8 @@ def _validate_foundations(p: ProjectFile, push) -> None:
         col = nodes.get(f.columnNodeId) if f.columnNodeId else None
         if f.columnNodeId and col is None:
             push("error", "MISSING_NODE_REF", f"footing {f.id}: column node {f.columnNodeId} not found", ref)
+        if col is not None and _edge_distance(f, col.x, col.y) < -GEOM_EPS_MM:
+            push("error", "FOOTING_COLUMN_OUTSIDE", f"footing {f.id}: column base {col.id} outside the footing", ref)
         if col is not None and abs(col.z - f.topZ) > tol:
             push("warning", "FOOTING_TOP_MISMATCH", f"footing {f.id}: top level differs from the column base", ref)
         ps = by_footing.get(f.id, [])
@@ -444,7 +471,7 @@ def _validate_foundations(p: ProjectFile, push) -> None:
         d_in = inside(q.design.x, q.design.y)
         if d_in < 0:
             push("error", "PILE_OUTSIDE_FOOTING", f"pile {q.id}: design position outside footing {f.id}", ref)
-        elif d_in < R["minEdgeFactor"] * q.size - 1e-6:  # same 1e-6 mm slack as TS
+        elif d_in < R["minEdgeFactor"] * q.size - GEOM_EPS_MM:
             push("warning", "PILE_EDGE_DISTANCE", f"pile {q.id}: edge distance {d_in:.0f} mm (sample limit)", ref)
         if q.asBuilt is not None:
             if inside(q.asBuilt.x, q.asBuilt.y) < 0:
@@ -458,9 +485,9 @@ def _validate_foundations(p: ProjectFile, push) -> None:
                 (ax, ay), (bx, by) = _pile_plan(ps[i]), _pile_plan(ps[j])
                 d = math.hypot(ax - bx, ay - by)
                 refs = [{"kind": "pile", "id": ps[i].id}, {"kind": "pile", "id": ps[j].id}]
-                if d < (ps[i].size + ps[j].size) / 2:
+                if _piles_overlap(footings.get(ps[i].footingId), ps[i], ps[j]):
                     push("error", "PILE_OVERLAP", f"piles {ps[i].id} and {ps[j].id} overlap", refs)
-                elif d < R["minSpacingFactor"] * max(ps[i].size, ps[j].size) - 1e-6:
+                elif d < R["minSpacingFactor"] * max(ps[i].size, ps[j].size) - GEOM_EPS_MM:
                     push("warning", "PILE_SPACING", f"piles {ps[i].id} and {ps[j].id} closer than the sample minimum spacing", refs)
 
 

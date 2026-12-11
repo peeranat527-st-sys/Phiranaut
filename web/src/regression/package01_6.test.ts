@@ -186,3 +186,173 @@ describe('schema v5 and the demo', () => {
     expect(validateProject(p).filter(i => i.severity === 'error')).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------- Codex review of PR #7
+import { footingEdgeDistance, pilesOverlap } from '../core/model/foundations';
+
+describe('PR #7 review 1: square pile overlap from the real section shape', () => {
+  const two = (dx: number, dy: number, rotation = 0, types: ['drivenSquare' | 'bored', 'drivenSquare' | 'bored'] = ['drivenSquare', 'drivenSquare']) => {
+    let p = cap4(frame()).project;
+    const f = p.footings[0];
+    p = updateFooting(p, f.id, { rotation });
+    const nf = p.footings[0];
+    const [a, b] = p.piles.filter(q => q.footingId === f.id);
+    const c = Math.cos(rotation), s = Math.sin(rotation);
+    const bx = a.design.x + dx * c - dy * s, by = a.design.y + dx * s + dy * c; // dx, dy in the cap's local axes
+    p = { ...p, piles: p.piles.map(q => (q.id === a.id ? { ...q, type: types[0] } : q.id === b.id ? { ...q, type: types[1], design: { x: bx, y: by } } : q)) };
+    return { p, f: nf, a: p.piles.find(q => q.id === a.id)!, b: p.piles.find(q => q.id === b.id)! };
+  };
+  it('220 mm squares 200/200 apart overlap 20 × 20 mm → PILE_OVERLAP, quantities blocked', () => {
+    const { p, f, a, b } = two(200, 200);
+    expect(pilesOverlap(f, a, b)).toBe(true);
+    expect(codes(p)).toContain('error:PILE_OVERLAP');
+    expect(projectQuantities(p).status).toBe('blocked');
+  });
+  it('touching exactly (220 apart) is not an overlap; rotated cap uses local axes', () => {
+    expect(pilesOverlap(two(220, 0).f, two(220, 0).a, two(220, 0).b)).toBe(false);
+    expect(pilesOverlap(two(220, 220).f, two(220, 220).a, two(220, 220).b)).toBe(false);
+    const r = two(200, 200, Math.PI / 6);
+    expect(pilesOverlap(r.f, r.a, r.b)).toBe(true);
+    expect(codes(r.p)).toContain('error:PILE_OVERLAP');
+    const t = two(220, 0, Math.PI / 6);
+    expect(pilesOverlap(t.f, t.a, t.b)).toBe(false);
+  });
+  it('as-built positions are used (pilePlan)', () => {
+    let { p, a, b } = two(660, 0);
+    expect(codes(p)).not.toContain('error:PILE_OVERLAP');
+    p = setPilesAsBuilt(p, [{ pileId: b.id, mode: 'xy', x: a.design.x + 200, y: a.design.y + 200 }]);
+    expect(codes(p)).toContain('error:PILE_OVERLAP');
+  });
+  it('circles and circle-square', () => {
+    const c = two(200, 200, 0, ['bored', 'bored']); // centre distance 283 > 220
+    expect(pilesOverlap(c.f, c.a, c.b)).toBe(false);
+    const m = two(200, 200, 0, ['drivenSquare', 'bored']); // nearest corner (110,110) to (200,200): 127 > 110
+    expect(pilesOverlap(m.f, m.a, m.b)).toBe(false);
+    const n = two(200, 0, 0, ['drivenSquare', 'bored']); // 90 < 110
+    expect(pilesOverlap(n.f, n.a, n.b)).toBe(true);
+  });
+});
+
+describe('PR #7 review 2: pasted as-built list is strict', () => {
+  it('missing coordinate and ambiguous separators are errors with line numbers', () => {
+    const r = parseAsBuiltList('P-001,,120,0\nP-001,1,234.5,6,789.0', 'xy');
+    expect(r.inputs).toEqual([]);
+    expect(r.errors[0]).toMatch(/บรรทัด 1: พิกัดขาด/);
+    expect(r.errors[1]).toMatch(/บรรทัด 2: ตัวคั่นกำกวม/);
+  });
+  it('comma, tab and spaces still work, with notes and unit conversion', () => {
+    const r = parseAsBuiltList('P-001, 0.06, -0.04\nP-002\t0.12\t0\tรอยร้าว\nP-003 -0.01 0.02 หมายเหตุ ยาว\nP-004;0;0', 'offset', v => v * 1000);
+    expect(r.errors).toEqual([]);
+    expect(r.inputs.map(i => [i.pileId, i.x, i.y, i.note ?? ''])).toEqual([['P-001', 60, -40, ''], ['P-002', 120, 0, 'รอยร้าว'], ['P-003', -10, 20, 'หมายเหตุ ยาว'], ['P-004', 0, 0, '']]);
+    expect(parseAsBuiltList('P-001\t1,234.5\t6', 'xy').errors[0]).toMatch(/ไม่ใช่ตัวเลข/);
+  });
+});
+
+describe('PR #7 review 3: the column base must stand on its footing', () => {
+  it('pile cap, spread footing and rotated footing moved 10 m away → FOOTING_COLUMN_OUTSIDE', () => {
+    const cap = cap4(frame()).project;
+    const f = cap.footings[0];
+    expect(codes(cap)).not.toContain('error:FOOTING_COLUMN_OUTSIDE');
+    expect(codes(updateFooting(cap, f.id, { center: { x: f.center.x + 10000, y: f.center.y } }))).toContain('error:FOOTING_COLUMN_OUTSIDE');
+    const sp = createFootings(frame(), columnBaseNodes(frame()), { kind: 'spread', B: 1500, L: 1000, H: 400, materialId: 'MAT-C24' }).project;
+    const g = sp.footings[0];
+    expect(codes(sp)).not.toContain('error:FOOTING_COLUMN_OUTSIDE');
+    expect(codes(updateFooting(sp, g.id, { center: { x: g.center.x + 10000, y: g.center.y } }))).toContain('error:FOOTING_COLUMN_OUTSIDE');
+    // rotated: centre 600 mm off along global x; 1500 × 1000 footing — inside when its long side is along x,
+    // outside when rotated 90° (the column is then 600 mm from the centre across the 1000 mm side)
+    const off = updateFooting(sp, g.id, { center: { x: g.center.x + 600, y: g.center.y } });
+    expect(codes(off)).not.toContain('error:FOOTING_COLUMN_OUTSIDE');
+    expect(codes(updateFooting(off, g.id, { rotation: Math.PI / 2 }))).toContain('error:FOOTING_COLUMN_OUTSIDE');
+    expect(footingEdgeDistance(g, g.center.x + 750, g.center.y)).toBeCloseTo(0, 9); // on the edge counts as inside
+  });
+});
+
+describe('PR #7 review 4: automatic cap size keeps the sample edge distance for 1–6 piles', () => {
+  it('every pile centre ≥ 220 mm from the edge, cap centred on the pile-group centroid', () => {
+    for (let n = 1; n <= 6; n++) {
+      const r = createFootings(frame(), [columnBaseNodes(frame())[0]], { kind: 'pileCap', H: 600, materialId: 'MAT-C24', piles: { type: 'drivenSquare', size: 220, length: 12000, count: n } });
+      const f = r.project.footings[0], ps = r.project.piles;
+      const minEdge = Math.min(...ps.map(q => footingEdgeDistance(f, q.design.x, q.design.y)));
+      expect(minEdge, `n=${n}`).toBeGreaterThanOrEqual(220 - 1e-9);
+      const cx = ps.reduce((a, q) => a + q.design.x, 0) / n, cy = ps.reduce((a, q) => a + q.design.y, 0) / n;
+      expect(cx).toBeCloseTo(f.center.x, 9);
+      expect(cy).toBeCloseTo(f.center.y, 9);
+      expect(codes(r.project)).not.toContain('warning:PILE_EDGE_DISTANCE');
+    }
+    // 3 piles, s = 660: apex at r = 660/√3 = 381.05 → L = 2·381.05 + 440 = 1202.1 mm (was 1011.6)
+    expect(capSizeFor(pileLayout(3, 660), 220).L).toBeCloseTo(2 * 660 / Math.sqrt(3) + 440, 9);
+  });
+});
+
+import { asBuiltRangeErrors, GEOM_EPS_MM } from '../core/model/foundations';
+
+describe('re-review N01: touching piles on a rotated cap are not an overlap (shared numerical slack)', () => {
+  const two = (d: number, rotation: number) => {
+    let p = cap4(frame()).project;
+    const f = p.footings[0];
+    p = updateFooting(p, f.id, { rotation });
+    const [a, b] = p.piles.filter(q => q.footingId === f.id);
+    // b at d along the cap's rotated x axis from a, written in global coordinates
+    const bx = a.design.x + d * Math.cos(rotation), by = a.design.y + d * Math.sin(rotation);
+    p = { ...p, piles: p.piles.map(q => (q.id === b.id ? { ...q, design: { x: bx, y: by } } : q)) };
+    return { p, f: p.footings[0], a: p.piles.find(q => q.id === a.id)!, b: p.piles.find(q => q.id === b.id)! };
+  };
+  const deg40 = (40 * Math.PI) / 180;
+  it('the slack is 1e-6 mm (same value in the engine)', () => expect(GEOM_EPS_MM).toBe(1e-6));
+  it('220 mm squares at (0,0) and (220 cos 40°, 220 sin 40°) on a cap rotated 40° touch → no PILE_OVERLAP, quantities shown', () => {
+    const { p, f, a, b } = two(220, deg40);
+    expect(pilesOverlap(f, a, b)).toBe(false);
+    expect(codes(p).filter(c => c.startsWith('error:'))).toEqual([]);
+    expect(projectQuantities(p).status).toBe('provisional');
+    expect(projectQuantities(p).pileVolume).not.toBeNull();
+  });
+  it('a real overlap just inside the edge (1e-3 mm) on the same cap is still found', () => {
+    const { p, f, a, b } = two(220 - 1e-3, deg40);
+    expect(pilesOverlap(f, a, b)).toBe(true);
+    expect(codes(p)).toContain('error:PILE_OVERLAP');
+    expect(projectQuantities(p).status).toBe('blocked');
+  });
+  it('touching at many angles is never an overlap', () => {
+    for (let k = 0; k < 360; k += 5) {
+      const { f, a, b } = two(220, (k * Math.PI) / 180);
+      expect(pilesOverlap(f, a, b), `${k}°`).toBe(false);
+    }
+  });
+});
+
+describe('re-review N02: as-built values out of range block the save', () => {
+  it('line 2 with 1e309 is reported after unit conversion; nothing from the list is saved', () => {
+    const r = parseAsBuiltList('P-001,0.06,0\nP-002,1e309,0', 'offset', v => v * 1000);
+    expect(r.errors).toEqual(['บรรทัด 2: พิกัดเกินช่วงตัวเลข']);
+    // the dialog disables the save while any error is listed — line 1 alone is not saved either
+  });
+  it('a finite input that overflows only after the m → mm conversion is caught', () => {
+    expect(parseAsBuiltList('P-001,1e306,0', 'xy', v => v * 1000).errors).toEqual(['บรรทัด 1: พิกัดเกินช่วงตัวเลข']);
+  });
+  it('an offset that overflows when added to the design position is caught before saving', () => {
+    const p = cap4(frame()).project;
+    const q = p.piles[0];
+    const big = { ...p, piles: p.piles.map(x => (x.id === q.id ? { ...x, design: { x: 1.7e308, y: 0 } } : x)) };
+    const r = parseAsBuiltList(`${q.id},1.7e308,0`, 'offset');
+    expect(r.errors).toEqual([]);
+    expect(asBuiltRangeErrors(big, r.inputs)).toEqual(['บรรทัด 1: พิกัดเกินช่วงตัวเลข']);
+    expect(() => setPilesAsBuilt(big, r.inputs)).toThrow(/เกินช่วง/);
+  });
+  it('normal comma, tab and space lists still convert units', () => {
+    const r = parseAsBuiltList('P-001,0.06,-0.04\nP-002\t0.12\t0\nP-003 -0.01 0.02', 'offset', v => v * 1000);
+    expect(r.errors).toEqual([]);
+    expect(r.inputs.map(i => [i.pileId, i.x, i.y, i.line])).toEqual([['P-001', 60, -40, 1], ['P-002', 120, 0, 2], ['P-003', -10, 20, 3]]);
+  });
+});
+
+describe('PR #8 review: numbers inside the note are not extra coordinates', () => {
+  it('space, tab and comma lists with a numbered note are read', () => {
+    const r = parseAsBuiltList('P-001 120 0 สำรวจครั้งที่ 1\nP-002\t60\t-40\tสำรวจครั้งที่ 2\nP-003,10,20,รอบ 3', 'offset');
+    expect(r.errors).toEqual([]);
+    expect(r.inputs.map(i => [i.pileId, i.x, i.y, i.note])).toEqual([['P-001', 120, 0, 'สำรวจครั้งที่ 1'], ['P-002', 60, -40, 'สำรวจครั้งที่ 2'], ['P-003', 10, 20, 'รอบ 3']]);
+  });
+  it('a number right after the coordinates is still ambiguous', () => {
+    expect(parseAsBuiltList('P-001,1,234.5,6,789.0', 'xy').errors[0]).toMatch(/บรรทัด 1: ตัวคั่นกำกวม/);
+    expect(parseAsBuiltList('P-001 1 234.5 6', 'xy').errors[0]).toMatch(/ตัวคั่นกำกวม/);
+  });
+});
