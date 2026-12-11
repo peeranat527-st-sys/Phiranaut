@@ -269,7 +269,9 @@ export function parseAsBuiltList(text: string, mode: AsBuiltInput['mode'], toMm:
     if (!parts[0]) { errors.push(`${L}: ไม่มีรหัสเข็ม`); return; }
     if (parts.length < 3) { errors.push(`${L}: ต้องมี รหัสเข็ม และค่า 2 ค่า`); return; }
     if (parts[1] === '' || parts[2] === '') { errors.push(`${L}: พิกัดขาด (ช่องว่างระหว่างตัวคั่น)`); return; }
-    if (parts.slice(3).some(s => num.test(s))) { errors.push(`${L}: ตัวคั่นกำกวม — มีตัวเลขเกิน 2 ค่า (ห้ามใช้ , คั่นหลักพัน)`); return; }
+    // PR #8 review: only a number right after the two coordinates is ambiguous (1,234.5,6 → 1 | 234.5 | 6);
+    // numbers later in the note ("สำรวจครั้งที่ 1") are part of the note
+    if (parts.length > 3 && num.test(parts[3])) { errors.push(`${L}: ตัวคั่นกำกวม — มีตัวเลขเกิน 2 ค่า (ห้ามใช้ , คั่นหลักพัน)`); return; }
     if (!num.test(parts[1]) || !num.test(parts[2])) { errors.push(`${L}: ค่า "${parts[1]}", "${parts[2]}" ไม่ใช่ตัวเลข`); return; }
     const x = toMm(Number(parts[1])), y = toMm(Number(parts[2]));
     // re-review N02: check the value after unit conversion (1e309 → Infinity, 1e306 m → Infinity mm)

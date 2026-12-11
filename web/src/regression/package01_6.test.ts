@@ -344,3 +344,15 @@ describe('re-review N02: as-built values out of range block the save', () => {
     expect(r.inputs.map(i => [i.pileId, i.x, i.y, i.line])).toEqual([['P-001', 60, -40, 1], ['P-002', 120, 0, 2], ['P-003', -10, 20, 3]]);
   });
 });
+
+describe('PR #8 review: numbers inside the note are not extra coordinates', () => {
+  it('space, tab and comma lists with a numbered note are read', () => {
+    const r = parseAsBuiltList('P-001 120 0 สำรวจครั้งที่ 1\nP-002\t60\t-40\tสำรวจครั้งที่ 2\nP-003,10,20,รอบ 3', 'offset');
+    expect(r.errors).toEqual([]);
+    expect(r.inputs.map(i => [i.pileId, i.x, i.y, i.note])).toEqual([['P-001', 120, 0, 'สำรวจครั้งที่ 1'], ['P-002', 60, -40, 'สำรวจครั้งที่ 2'], ['P-003', 10, 20, 'รอบ 3']]);
+  });
+  it('a number right after the coordinates is still ambiguous', () => {
+    expect(parseAsBuiltList('P-001,1,234.5,6,789.0', 'xy').errors[0]).toMatch(/บรรทัด 1: ตัวคั่นกำกวม/);
+    expect(parseAsBuiltList('P-001 1 234.5 6', 'xy').errors[0]).toMatch(/ตัวคั่นกำกวม/);
+  });
+});
