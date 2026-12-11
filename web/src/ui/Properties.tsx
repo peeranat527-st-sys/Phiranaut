@@ -96,7 +96,6 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Start Node">{m.startNode}</Row>
       <Row k="End Node">{m.endNode}</Row>
       {m.type === 'column' ? <><Row k="Base Story">{story(m.baseStoryId)}</Row><Row k="Top Story">{story(m.topStoryId)}</Row></> : <Row k="Story">{story(m.storyId)}</Row>}
-      {m.type === 'beam' && <BeamRows p={p} beams={[m]} label={m.id} />}
       <Row k="Section"><SectionSelect p={p} value={m.sectionId} onChange={v => upd('เปลี่ยนหน้าตัด', { sectionId: v })} /></Row>
       <Row k="Section size">{sec ? secSize(sec) : '—'}</Row>
       <Row k="Material"><MaterialSelect p={p} value={m.materialId} onChange={v => upd('เปลี่ยนวัสดุ', { materialId: v })} /></Row>
@@ -105,6 +104,7 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Rotation"><QEdit dim="angle" value={m.rotation} onCommit={v => upd('หมุน', { rotation: v })} /></Row>
       <Row k="Offset start"><QEdit dim="structureLength" value={m.offsets.start} onCommit={v => upd('offset', { offsets: { ...m.offsets, start: v } })} /></Row>
       <Row k="Offset end"><QEdit dim="structureLength" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
+      {m.type === 'beam' && <BeamRows p={p} beams={[m]} label={m.id} />}
       <Row k="Volume">{Number.isFinite(vol) ? fmt('volume', vol) : 'Pending (section props)'}</Row>
       <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
       {ax && <><div className="psub">Local axes (global)</div><Row k="1 (x)">{vec(ax.x)}</Row><Row k="2 (y)">{vec(ax.y)}</Row><Row k="3 (z)">{vec(ax.z)}</Row></>}
