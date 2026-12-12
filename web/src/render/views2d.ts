@@ -12,6 +12,7 @@
  */
 import type { Member, Project } from '../core/model/schema';
 import { indexById } from '../core/model/project';
+import { bbox2, finiteRange } from '../core/coords/extent';
 import { sortedGrid } from '../core/model/grid';
 import { ownerStory, sortedStories } from '../core/model/story';
 import { memberRenderSpec } from './memberSpec';
@@ -62,17 +63,27 @@ function shapeOf(p: Project, m: Member, proj: Proj, where: Shape2D['where'], nod
 }
 
 function boxOf(v: Omit<View2D, 'box'>): View2D['box'] {
-  const pts = [...v.shapes.flatMap(s => [...s.outline, ...s.line]), ...v.areas.flatMap(a => a.outline), ...v.datums.flatMap(d => [d.a, d.b]), ...v.levels.flatMap(d => [d.a, d.b])];
-  if (!pts.length) return { min: [0, 0], max: [1000, 1000] };
-  return { min: [Math.min(...pts.map(q => q[0])), Math.min(...pts.map(q => q[1]))], max: [Math.max(...pts.map(q => q[0])), Math.max(...pts.map(q => q[1]))] };
+  // review M-03: one pass with an accumulator (no spread of large arrays), non-finite points skipped
+  function* pts() {
+    for (const s of v.shapes) { yield* s.outline; yield* s.line; }
+    for (const a of v.areas) yield* a.outline;
+    for (const d of v.datums) { yield d.a; yield d.b; }
+    for (const d of v.levels) { yield d.a; yield d.b; }
+  }
+  const b = bbox2(pts());
+  if (!b) return { min: [0, 0], max: [1000, 1000] };
+  // zero extent (a single point): give the box a size so the viewBox is valid
+  if (b.max[0] - b.min[0] < 1) { b.min[0] -= 500; b.max[0] += 500; }
+  if (b.max[1] - b.min[1] < 1) { b.min[1] -= 500; b.max[1] += 500; }
+  return b;
 }
 
 /** Grid lines drawn across the extent of the model, extended by `ext` mm. */
 function planGrids(p: Project, ext: number): Datum2D[] {
   const xs = sortedGrid(p, 'x'), ys = sortedGrid(p, 'y');
-  const allX = [...xs.map(g => g.coord), ...p.nodes.map(n => n.x)], allY = [...ys.map(g => g.coord), ...p.nodes.map(n => n.y)];
-  if (!allX.length || !allY.length) return [];
-  const x0 = Math.min(...allX) - ext, x1 = Math.max(...allX) + ext, y0 = Math.min(...allY) - ext, y1 = Math.max(...allY) + ext;
+  const rx = finiteRange([...xs.map(g => g.coord), ...p.nodes.map(n => n.x)]), ry = finiteRange([...ys.map(g => g.coord), ...p.nodes.map(n => n.y)]);
+  if (!rx || !ry) return [];
+  const x0 = rx[0] - ext, x1 = rx[1] + ext, y0 = ry[0] - ext, y1 = ry[1] + ext;
   return [
     ...xs.map(g => ({ id: g.id, label: g.label, a: [g.coord, y0] as P2, b: [g.coord, y1] as P2 })),
     ...ys.map(g => ({ id: g.id, label: g.label, a: [x0, g.coord] as P2, b: [x1, g.coord] as P2 })),
@@ -140,8 +151,9 @@ export function elevationView(p: Project, axis: 'x' | 'y', gridId: string, ext =
   const st = sortedStories(p);
   const hs = [...cross.map(c => c.coord), ...shapes.flatMap(s => s.line.map(q => q[0]))];
   const zs = [...st.map(s => s.elevation), ...shapes.flatMap(s => s.line.map(q => q[1]))];
-  const h0 = (hs.length ? Math.min(...hs) : 0) - ext, h1 = (hs.length ? Math.max(...hs) : 0) + ext;
-  const z0 = (zs.length ? Math.min(...zs) : 0) - ext / 2, z1 = (zs.length ? Math.max(...zs) : 0) + ext / 2;
+  const rh = finiteRange(hs) ?? [0, 0], rz = finiteRange(zs) ?? [0, 0];
+  const h0 = rh[0] - ext, h1 = rh[1] + ext;
+  const z0 = rz[0] - ext / 2, z1 = rz[1] + ext / 2;
   const v = {
     shapes,
     datums: cross.map(c => ({ id: c.id, label: c.label, a: [c.coord, z0] as P2, b: [c.coord, z1] as P2 })),

@@ -11,6 +11,7 @@
  * Package 01.2 (m02): members in the normal state are drawn in instanced batches
  * (InstancedMembers, see memberBatches.ts) — a fixed number of draw calls for any model size.
  */
+import { finiteRange } from '../core/coords/extent';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -278,8 +279,9 @@ function GridView({ p, z, showLabels }: { p: Project; z: number; showLabels: boo
 function StoriesView({ p, activeId }: { p: Project; activeId: string | null }) {
   const geo = useMemo(() => {
     const xs = p.nodes.map(n => n.x).concat(p.grids.x.map(g => g.coord)), ys = p.nodes.map(n => n.y).concat(p.grids.y.map(g => g.coord));
-    if (!xs.length) return null;
-    const x0 = Math.min(...xs) - 800, x1 = Math.max(...xs) + 800, y0 = Math.min(...ys) - 800, y1 = Math.max(...ys) + 800;
+    const rx = finiteRange(xs), ry = finiteRange(ys); // review M-03: no spread of large arrays
+    if (!rx || !ry) return null;
+    const x0 = rx[0] - 800, x1 = rx[1] + 800, y0 = ry[0] - 800, y1 = ry[1] + 800;
     return { x0, x1, y0, y1 };
   }, [p.nodes, p.grids]);
   if (!geo) return null;

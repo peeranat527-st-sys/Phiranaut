@@ -1,4 +1,5 @@
 /** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
+import { finiteRange } from '../core/coords/extent';
 import { useState, type ReactNode } from 'react';
 import { addMaterial, copyMaterial, deleteMaterial, materialUsage, materialUseCount, SAMPLE_SOURCE } from '../core/library/materials';
 import { addSection, computeSectionProps, copySection, deleteSection, SHAPE_INFO, STEEL_SHAPES, sectionProvenance, SECTION_PROVENANCE_LABEL } from '../core/library/sections';
@@ -792,8 +793,7 @@ function SlabDialog() {
     useApp.getState().openDialog(null);
   };
   // plan picker (SVG, plan Y up)
-  const xs = bays.flatMap(b => b.polygon.map(q => q.x)), ys = bays.flatMap(b => b.polygon.map(q => q.y));
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const [x0, x1] = finiteRange(bays.flatMap(b => b.polygon.map(q => q.x))) ?? [0, 1], [y0, y1] = finiteRange(bays.flatMap(b => b.polygon.map(q => q.y))) ?? [0, 1];
   const W = 420, H = bays.length ? Math.max(120, Math.min(320, (W * (y1 - y0)) / Math.max(1, x1 - x0))) : 120, pad = 8;
   const sx = (x: number) => pad + ((x - x0) / Math.max(1, x1 - x0)) * (W - 2 * pad), sy = (y: number) => H - pad - ((y - y0) / Math.max(1, y1 - y0)) * (H - 2 * pad);
   const canCreate = !!storyId && !!mat && (mode === 'bays' ? picked.size > 0 : poly.points.length >= 3 && !poly.errors.length);
@@ -970,7 +970,7 @@ function RoofTrussDialog() {
     const cnt = (r: string) => l.members.filter(m => m.role === r).length;
     preview.text = `โครงถัก ${nT + 1} ชุด @ ${fmt('structureLength', along / nT)} · ช่วง ${fmt('structureLength', span)} · ${l.panels} ช่อง · สูง ${fmt('structureLength', l.rise)} · ต่อโครงถัก: จันทัน/คอร์ดบน ${cnt('top')}, คอร์ดล่าง ${cnt('bottom')}, ตัวตั้ง ${cnt('vertical')}, ตัวทแยง ${cnt('diagonal')} · แป ${l.purlinPoints.length} แนว` + (l.warnings.length ? ' · ⚠ ' + l.warnings.join(' · ') : '');
     const xsP = l.members.flatMap(m => [m.a[0], m.b[0]]), zsP = l.members.flatMap(m => [m.a[1], m.b[1]]);
-    const minX = Math.min(...xsP), maxX = Math.max(...xsP), minZ = Math.min(...zsP, 0), maxZ = Math.max(...zsP);
+    const [minX, maxX] = finiteRange(xsP) ?? [0, 1], [minZ, maxZ] = finiteRange([...zsP, 0]) ?? [0, 1];
     const W = maxX - minX || 1, H = maxZ - minZ || 1, pad = W * 0.04;
     preview.svg = (
       <svg data-testid="truss-preview" viewBox={`${minX - pad} ${-maxZ - pad} ${W + 2 * pad} ${H + 2 * pad}`} style={{ width: '100%', height: 140, background: 'var(--panel, #f6f7f9)' }}>
@@ -1095,7 +1095,7 @@ function RafterRoofDialog() {
     preview.text = `${RAFTER_ROOF_LABEL[shape]} · สูง ${fmt('structureLength', l.rise)} · จันทัน @ ${fmt('structureLength', l.rafterSpacing)} · แป ${l.purlinRows} แนว/ด้าน · เส้นโครง: ` +
       (['ridge', 'hip', 'valley', 'rafter', 'jack', 'purlin'] as RafterRole[]).filter(r => cnt(r)).map(r => `${RAFTER_ROLE_LABEL[r]} ${cnt(r)}`).join(', ') + (l.warnings.length ? ' · ⚠ ' + l.warnings.join(' · ') : '');
     const px = l.lines.flatMap(x => [x.a[0], x.b[0]]), py = l.lines.flatMap(x => [x.a[1], x.b[1]]);
-    const minX = Math.min(...px), maxX = Math.max(...px), minY = Math.min(...py), maxY = Math.max(...py);
+    const [minX, maxX] = finiteRange(px) ?? [0, 1], [minY, maxY] = finiteRange(py) ?? [0, 1];
     const W = maxX - minX || 1, H = maxY - minY || 1, pad = Math.max(W, H) * 0.04;
     preview.svg = (
       <svg data-testid="rafter-preview" viewBox={`${minX - pad} ${-maxY - pad} ${W + 2 * pad} ${H + 2 * pad}`} style={{ width: '100%', height: 200, background: 'var(--panel, #f6f7f9)' }}>
