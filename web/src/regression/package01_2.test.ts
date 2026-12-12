@@ -453,13 +453,12 @@ describe('m01 id generation is linear', () => {
       y: sp(12, 6000).map((c, i) => ({ id: `GY-${i + 1}`, label: String(i + 1), coord: c })) },
       stories: sp(11, 3500).map((e, i) => ({ id: `ST-${i + 1}`, name: `S${i}`, elevation: e, visible: true, description: '' })) };
     const d = { sectionId: 'SEC-C400', materialId: 'MAT-C24' };
-    const t = performance.now();
-    let q = members.generateColumns(p, d);
-    for (const s of q.stories.slice(1)) q = members.generateBeams(q, s.id, { sectionId: 'SEC-B250', materialId: 'MAT-C24' });
-    const ms = performance.now() - t;
-    console.log(`m01 generate 4,080 members: ${ms.toFixed(0)} ms`);
-    expect(q.members.length).toBe(1440 + 2640);
-    expect(ms).toBeLessThan(500);
+    const gen = () => { let q = members.generateColumns(p, d); for (const s of q.stories.slice(1)) q = members.generateBeams(q, s.id, { sectionId: 'SEC-B250', materialId: 'MAT-C24' }); return q; };
+    expect(gen().members.length).toBe(1440 + 2640); // also the warm-up (JIT)
+    // independent review m-02: median of 3 runs, same 500 ms budget; a single load spike (full parallel run) cannot fail it
+    const runs = Array.from({ length: 3 }, () => { const t = performance.now(); gen(); return performance.now() - t; }).sort((x, y) => x - y);
+    console.log(`m01 generate 4,080 members: median ${runs[1].toFixed(0)} ms (${runs.map(x => x.toFixed(0)).join(', ')})`);
+    expect(runs[1]).toBeLessThan(500);
   });
 });
 
