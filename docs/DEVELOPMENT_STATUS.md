@@ -2,6 +2,10 @@
 
 อัปเดต: 2026-12-11
 
+## Package 01.8a — Independent Review (GPT) · schema v8 (2026-12-12 · HOLD MERGE รอ Independent Re-review)
+- แก้ M-01 (มวลเหล็กที่แทนค่าไม่ได้), M-06 (ที่มา/การตรวจสอบหน้าตัด · schema v8 Founder อนุมัติ), m-01 (เอกสาร schema), m-02 (เทสต์เวลา)
+- ADR-030 · ไม่ได้ merge เข้า main
+
 ## Package 01.8a — หน้าตัดเหล็ก (schema v7 · รอ Codex ตรวจ)
 - Branch: `feature/package-01-8a-steel-sections` (ฐาน `main` = `094e4a6` หลัง merge 01.7)
 - **ทำแล้ว:** คุณสมบัติหน้าตัดเหล็กทุกรูป, ตัวซีรีดเย็น, ตารางขนาด (sample), น้ำหนักเหล็ก, cardinal point ด้วย centroid จริง, เตือนวัสดุไม่ตรงรูปหน้าตัด

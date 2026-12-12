@@ -14,6 +14,9 @@ import type { Project } from '../model/schema';
 
 export const DEMO_NOTICE = 'DEMONSTRATION MODEL — NOT FOR CONSTRUCTION';
 
+/** schema v8 (review M-06): the demonstration sections are sample data */
+export const DEMO_SECTION_SOURCE = 'SAMPLE — CIVILVERSE demonstration model, not a design';
+
 export function buildDemoProject(now = new Date()): Project {
   let p = createProject(
     {
@@ -35,8 +38,8 @@ export function buildDemoProject(now = new Date()): Project {
     { name: 'Floor 3', elevation: 6000 },
     { name: 'Roof', elevation: 9000 },
   ]);
-  p = addSection(p, { id: 'SEC-C400', name: 'C400x400 (sample)', shape: 'rect', dims: { b: 400, h: 400 }, materialId: 'MAT-C24' });
-  p = addSection(p, { id: 'SEC-B250', name: 'B250x500 (sample)', shape: 'rect', dims: { b: 250, h: 500 }, materialId: 'MAT-C24' });
+  p = addSection(p, { id: 'SEC-C400', name: 'C400x400 (sample)', shape: 'rect', dims: { b: 400, h: 400 }, materialId: 'MAT-C24', source: DEMO_SECTION_SOURCE, sample: true });
+  p = addSection(p, { id: 'SEC-B250', name: 'B250x500 (sample)', shape: 'rect', dims: { b: 250, h: 500 }, materialId: 'MAT-C24', source: DEMO_SECTION_SOURCE, sample: true });
   p = generateColumns(p, { sectionId: 'SEC-C400', materialId: 'MAT-C24' });
   for (const s of sortedStories(p).slice(1)) p = generateBeams(p, s.id, { sectionId: 'SEC-B250', materialId: 'MAT-C24' });
   // base supports are not part of Package 01 (no solver); recorded as a fixed boundary condition definition only

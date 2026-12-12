@@ -136,7 +136,7 @@ export function importLegacyModel(raw: LegacyModel, name = 'Imported 3D Frame mo
     const matId = own
       ? materialFor(finitePos(s.E) ? s.E : baseE, finitePos(s.G) ? s.G : raw.G, finitePos(s.gamma) ? s.gamma : raw.gamma, `Imported concrete (${nm})`)
       : 'MAT-C-IMP';
-    sections.push({ id: secIds[k], name: nm, shape: 'rect', dims: { b: m(s.b), h: m(s.h) }, materialId: matId });
+    sections.push({ id: secIds[k], name: nm, shape: 'rect', dims: { b: m(s.b), h: m(s.h) }, materialId: matId, source: 'Imported legacy model (unverified)', sample: false, verification: null });
     secMap.set(nm, secIds[k]);
   });
 

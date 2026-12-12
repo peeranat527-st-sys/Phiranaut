@@ -268,6 +268,18 @@
   - ตารางขนาด (`steelTable.ts`) เก็บเฉพาะชื่อและขนาด เป็น **ค่าตัวอย่าง** จนกว่า Founder ตรวจกับ มอก. 1227 / 1228 / 107
 - **แทนที่:** สถานะ Pending ของหน้าตัดเหล็ก (Package 01) และ CARDINAL_POINT_PENDING ของ cardinal 10
 
+### ADR-030 ที่มาและการตรวจสอบของหน้าตัด (schema v8) และมวลเหล็กที่แทนค่าได้ (independent review M-01, M-06 · Founder อนุมัติ v8 2026-12-12)
+> เลข ADR-028 / ADR-029 ใช้ใน PR #12 (Package 01.9) จึงใช้ ADR-030 ที่นี่เพื่อไม่ให้ชนกัน
+- **บริบท M-06:** ตารางเหล็กแสดงคำว่า SAMPLE ใน UI แต่หน้าตัดที่สร้างไม่ได้เก็บสถานะนั้น บันทึกแล้วเปิดใหม่จึงแยกข้อมูลตัวอย่างออกจากข้อมูลจริงไม่ได้ (ขัด AGENTS.md ข้อ 6)
+- **การตัดสินใจ M-06:**
+  - Section มี `source`, `sample`, `verification` แบบเดียวกับ Material แต่บันทึกการตรวจเก็บ **snapshot** ของ `shape`, `dims`, `materialId` (ไม่ใช่ชื่อ)
+  - สถานะ 4 แบบ: Verified / Sample / Unverified / Verification out of date · หน้าตัดที่ผู้ใช้ป้อนเอง = Unverified (แยกจาก Sample) · ไม่ถือว่า Unverified เป็น error เพราะหน้าตัดที่วิศวกรกำหนดเองเป็นข้อมูลออกแบบ ไม่ใช่ค่าจากมาตรฐาน
+  - `verification` สร้างผ่าน `verifySection()` เท่านั้น · `updateSection()` ที่เปลี่ยน shape/dims/material ยกเลิก verification อัตโนมัติ · validation เตือน `SECTION_VERIFICATION_STALE` เมื่อบันทึกในไฟล์ไม่ตรงข้อมูลปัจจุบัน
+  - migration v7→v8 ไม่ตั้ง Verified ให้ข้อมูลเก่าในทุกกรณี (source '', sample false, verification null)
+- **บริบท M-01:** ความหนาแน่นบวกที่เล็กมาก (5e-324) ทำให้มวลเหล็ก underflow เป็น 0 โดยไม่มี error
+- **การตัดสินใจ M-01:** `steelMass()` (TS) / `steel_mass()` (Python) คืน NaN เมื่อผลไม่ใช่จำนวนจำกัด หรือผลคูณบวกต่ำกว่า double ปกติที่เล็กที่สุด (2⁻¹⁰²²) · validation รายงาน `STEEL_MASS_OUT_OF_RANGE` / `STEEL_MASS_TOTAL_OUT_OF_RANGE` (error) ปริมาณจึงถูก block · ไม่ได้ตั้ง density ต่ำสุดทางวิศวกรรมเอง · UI เรียกค่าเป็น "มวล (kg)" เพราะน้ำหนัก (N) = มวล × g เป็นงาน Package 02 · ชื่อ field `steelWeight` คงไว้
+- **ผลต่อฟังก์ชันเดิม:** `addSection` รับ provenance (default ผู้ใช้ป้อนเอง) และปฏิเสธ verification ที่ส่งมาตรง ๆ · `updateSection` ยกเลิก verification เมื่อข้อมูลสาระสำคัญเปลี่ยน · ไม่มีฟังก์ชันถูกลบ
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```

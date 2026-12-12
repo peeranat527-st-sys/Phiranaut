@@ -25,7 +25,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 # Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
 MAX_OBJECTS = 200_000
 MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
@@ -248,12 +248,33 @@ Material = Annotated[Union[Concrete, Rebar, Steel], Field(discriminator="kind")]
 SectionShape = Literal["rect", "circle", "H", "I", "channel", "angle", "lippedChannel", "RHS", "SHS", "CHS"]  # lippedChannel: v7
 
 
+class SectionSnapshot(Model):
+    shape: SectionShape
+    dims: dict[str, Finite]
+    materialId: Id
+
+
+class SectionVerification(Model):
+    """Schema v8 (review M-06): check of a section against a standard, with a snapshot of the data."""
+
+    standard: Annotated[str, StrictMark(), Field(min_length=3)]
+    clause: NonEmpty
+    verifiedBy: NonEmpty
+    verifiedAt: NonEmpty
+    snapshot: SectionSnapshot
+    note: Str
+
+
 class Section(Model):
     id: Id
     name: NonEmpty
     shape: SectionShape
     dims: dict[str, Finite]
     materialId: Id
+    # schema v8 (review M-06): provenance; migrated files get "", False, None (unverified)
+    source: Str
+    sample: Bool
+    verification: Optional[SectionVerification]
 
 
 class Offsets(Model):
@@ -522,6 +543,7 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
     v4 -> v5: adds footings [] and piles [] (Package 01.6).
     v5 -> v6: adds slabs [] and view.show.slabs = True (Package 01.7).
     v6 -> v7: nothing changes (Package 01.8a adds the section shape lippedChannel).
+    v7 -> v8: sections get source "", sample False, verification None where missing (review M-06).
     """
     if not isinstance(raw, dict):
         raise ProjectFileError("not an object")
@@ -564,6 +586,11 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
         doc = {"slabs": [], **doc, "view": view, "schemaVersion": 6} if "view" in doc else {"slabs": [], **doc, "schemaVersion": 6}
     if doc.get("schemaVersion") == 6:
         doc = {**doc, "schemaVersion": 7}
+    if doc.get("schemaVersion") == 7:
+        secs = doc.get("sections")
+        if isinstance(secs, list):
+            secs = [{"source": "", "sample": False, "verification": None, **s} if isinstance(s, dict) else s for s in secs]
+        doc = {**doc, "schemaVersion": 8, **({"sections": secs} if "sections" in doc else {})}
     return doc, (None if src == SCHEMA_VERSION else src)
 
 

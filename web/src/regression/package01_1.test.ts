@@ -23,7 +23,7 @@ const demo = () => buildDemoProject(T0);
 const codes = (p: Project) => new Set(validateProject(p).map(i => i.code));
 const col = (p: Project, id: string) => p.members.find(m => m.id === id)!;
 const withSection = (p: Project, id: string, b: number, h: number): Project => ({
-  ...p, sections: [...p.sections, { id, name: id, shape: 'rect', dims: { b, h }, materialId: 'MAT-C24' }],
+  ...p, sections: [...p.sections, { id, name: id, shape: 'rect', dims: { b, h }, materialId: 'MAT-C24', source: '', sample: false, verification: null }],
 });
 
 // ---------------------------------------------------------------- R01
@@ -458,7 +458,7 @@ describe('R17 performance on a larger model', () => {
     const { generateColumns, generateBeams } = await import('../core/model/members');
     const { sampleMaterials } = await import('../core/library/materials');
     let p = createProject({ name: 'big' }, T0);
-    p = { ...p, materials: sampleMaterials(), sections: [{ id: 'S', name: 'S', shape: 'rect', dims: { b: 300, h: 600 }, materialId: 'MAT-C24' }] };
+    p = { ...p, materials: sampleMaterials(), sections: [{ id: 'S', name: 'S', shape: 'rect', dims: { b: 300, h: 600 }, materialId: 'MAT-C24', source: '', sample: false, verification: null }] };
     p = setGrid(setGrid(p, 'x', uniformCoords(12, 6000)), 'y', uniformCoords(12, 6000));
     p = setStories(p, Array.from({ length: 11 }, (_, k) => ({ name: `L${k}`, elevation: k * 3500 })));
     let t = performance.now();

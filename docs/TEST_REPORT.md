@@ -1,5 +1,21 @@
 # TEST_REPORT
 
+## Package 01.8a — แก้ตาม Independent Review (GPT) ของ PR #11 · schema v8 (2026-12-12)
+Windows 11 รันจริงบน branch `feature/package-01-8a-steel-sections` · รายละเอียดแต่ละข้อ: [FIX_RESPONSE_PR_11_12.md](handoff/FIX_RESPONSE_PR_11_12.md)
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 265 / 265 (รวมเทสต์ reproduction 2 ไฟล์ใน `_repro/` ที่ไม่ได้ commit) |
+| `cd web; npm run build` | ✅ |
+| `cd web; npm run e2e` | ✅ 15 / 15 |
+| `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 230 / 230 |
+
+- M-01 ก่อนแก้ (density 5e-324): `{"status":"provisional","steelWeight":0,"errorCount":0}` · หลังแก้: `{"status":"blocked","steelWeight":null,"errorCount":1}`
+- M-06 ก่อนแก้: section หลัง Save/Reopen มีเพียง `id, name, shape, dims, materialId` · หลังแก้: v8 มี `source, sample, verification`
+- m-02: เทสต์ complexity ใหม่ fail เมื่อจำลอง nextIds แบบ O(n²) (mutation check)
+- contract TS↔Python: ไฟล์ v1–v7 ทุกรุ่น migrate เป็น v8 ได้ผลเหมือนกัน + เคสมวลเหล็ก 3 เคส + เคสการตรวจสอบหน้าตัด 5 เคส
+
 ## Package 01.8a — แก้ตาม Codex review ของ PR #11 (2026-12-11)
 - ข้อ P2: Merge Duplicate Nodes ไม่เห็นความขัดแย้งของคานตัวซี (`lippedChannel`) ที่หันคนละด้าน → `nodes.ts` ใช้ชุดรูปหน้าตัดไม่สมมาตรชุดเดียวกับ `physical.ts` (`ASYMMETRIC_SHAPES`)
 - เพิ่มเทสต์ 2 ข้อใน `package01_8a.test.ts` (ตรวจแล้วว่าเทสต์ fail เมื่อถอดการแก้ออก)

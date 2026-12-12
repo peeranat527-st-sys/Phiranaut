@@ -1,6 +1,6 @@
 {
   "schema": "civilverse.project",
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "meta": {
     "projectId": "demo-0000-0000-0000-000000000001",
     "name": "Demo RC Frame (3 storeys)",
@@ -841,7 +841,10 @@
         "b": 400,
         "h": 400
       },
-      "materialId": "MAT-C24"
+      "materialId": "MAT-C24",
+      "source": "SAMPLE — CIVILVERSE demonstration model, not a design",
+      "sample": true,
+      "verification": null
     },
     {
       "id": "SEC-B250",
@@ -851,7 +854,10 @@
         "b": 250,
         "h": 500
       },
-      "materialId": "MAT-C24"
+      "materialId": "MAT-C24",
+      "source": "SAMPLE — CIVILVERSE demonstration model, not a design",
+      "sample": true,
+      "verification": null
     }
   ],
   "members": [

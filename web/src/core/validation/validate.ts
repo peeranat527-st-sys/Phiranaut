@@ -1,9 +1,10 @@
 /** Model validation engine. */
 import { materialProblems, verificationProblem } from '../library/materials';
-import { computeSectionProps, STEEL_SHAPES } from '../library/sections';
+import { computeSectionProps, sectionVerificationProblem, STEEL_SHAPES } from '../library/sections';
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
 import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
+import { steelMass } from '../model/mass';
 import { FOUNDATION_RULES, footingEccentricity, footingEdgeDistance, GEOM_EPS_MM, pileDeviation, pilePlan, pilesOverlap, toFootingLocal } from '../model/foundations';
 import { bearingEdges, openingInside, polygonProblem, polygonsOverlap, POLYGON_PROBLEM_LABEL, slabDepth, SLAB_RULES, slabsOverlap, supportedEdges } from '../model/slabs';
 import type { Pile, Project } from '../model/schema';
@@ -111,7 +112,14 @@ export function validateProject(p: Project): ValidationIssue[] {
     // Package 01.8a: a steel shape made of a non-steel material is almost certainly a mistake
     const mk = mats.get(s.materialId)?.kind;
     if (STEEL_SHAPES.has(s.shape) && mk && mk !== 'steel') push('warning', 'SECTION_MATERIAL_MISMATCH', `หน้าตัด ${s.id}: รูปหน้าตัดเหล็ก (${s.shape}) แต่วัสดุเป็น ${mk}`, [{ kind: 'section', id: s.id }]);
+    // schema v8 (review M-06): a verification record must still describe the section exactly
+    if (s.verification) {
+      const why = sectionVerificationProblem(s);
+      if (why) push('warning', 'SECTION_VERIFICATION_STALE', `หน้าตัด ${s.id}: บันทึกการตรวจสอบใช้ไม่ได้ — ${why}`, [{ kind: 'section', id: s.id }]);
+    }
   }
+  const sampleSecs = p.sections.filter(s => s.sample === true);
+  if (sampleSecs.length) push('info', 'SAMPLE_SECTION', `หน้าตัด ${sampleSecs.length} รายการเป็นข้อมูลตัวอย่าง (Sample) ยังไม่ได้ตรวจสอบกับมาตรฐาน`, sampleSecs.slice(0, 200).map(s => ({ kind: 'section' as const, id: s.id })));
 
   // ---- members ----
   const nodes = indexById(p.nodes), secs = indexById(p.sections);
@@ -119,6 +127,7 @@ export function validateProject(p: Project): ValidationIssue[] {
   const degree = new Map<string, number>();
   for (const m of p.members) for (const id of [m.startNode, m.endNode]) degree.set(id, (degree.get(id) ?? 0) + 1);
   const pairSeen = new Map<string, string>();
+  let steelTotal = 0; // kg, review M-01
   for (const m of p.members) {
     const ref = [{ kind: 'member' as const, id: m.id }];
     const a = nodes.get(m.startNode), b = nodes.get(m.endNode);
@@ -155,6 +164,17 @@ export function validateProject(p: Project): ValidationIssue[] {
         if (m.type === 'column' && !vertical) push('warning', 'INCLINED_COLUMN', `${m.id}: เสาไม่ตั้งฉาก (เอียง)`, ref);
         if (m.type === 'beam' && vertical) push('warning', 'VERTICAL_BEAM', `${m.id}: คานอยู่ในแนวดิ่ง`, ref);
       }
+      // review M-01: steel mass = area × clear length × density must be a representable number
+      // (no overflow, no underflow of a positive product to 0 / subnormal); same rule in validate.py
+      const mat = mats.get(m.materialId), sp = sec ? computeSectionProps(sec) : null;
+      if (mat?.kind === 'steel' && sp?.status === 'ok' && offOk && physicalEndsFinite(m, a, b)) {
+        const Lc = Lp - m.offsets.start - m.offsets.end, v = sp.props.A * Lc;
+        if (Number.isFinite(v) && Lc > 0) {
+          const ms = steelMass(v, mat.density);
+          if (Number.isNaN(ms)) push('error', 'STEEL_MASS_OUT_OF_RANGE', `${m.id}: มวลเหล็ก (ปริมาตร × ความหนาแน่น ${mat.density} kg/m³) เกินช่วงตัวเลขที่แทนค่าได้ — ตรวจความหนาแน่นของวัสดุ ${mat.id}`, ref);
+          else steelTotal += ms;
+        }
+      }
       const sig = [m.startNode, m.endNode].sort().join('|');
       const prev = pairSeen.get(sig);
       if (prev) push('error', 'DUPLICATE_MEMBER', `${prev} และ ${m.id} ซ้อนกันระหว่างจุดต่อเดียวกัน`, [{ kind: 'member', id: prev }, ...ref]);
@@ -164,6 +184,7 @@ export function validateProject(p: Project): ValidationIssue[] {
       }
     }
   }
+  if (!Number.isFinite(steelTotal)) push('error', 'STEEL_MASS_TOTAL_OUT_OF_RANGE', 'มวลเหล็กรวมของโมเดลเกินช่วงตัวเลขที่แทนค่าได้ — ตรวจความหนาแน่นของวัสดุเหล็ก', []);
   const unused = p.nodes.filter(n => !degree.has(n.id));
   if (unused.length) push('info', 'UNUSED_NODES', `มีจุดต่อที่ไม่มีชิ้นส่วนเชื่อม ${unused.length} จุด`, unused.slice(0, 200).map(n => ({ kind: 'node' as const, id: n.id })));
 

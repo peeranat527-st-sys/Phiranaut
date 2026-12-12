@@ -34,10 +34,10 @@ function xBeam(p: Project): Beam {
 }
 
 describe('schema v4', () => {
-  it('version 7 (01.8a); new beams get cardinal point 8, no override, zero level offsets', () => {
-    expect(SCHEMA_VERSION).toBe(7);
+  it('version 8 (review M-06); new beams get cardinal point 8, no override, zero level offsets', () => {
+    expect(SCHEMA_VERSION).toBe(8);
     const p = buildDemoProject();
-    expect(p.schemaVersion).toBe(7);
+    expect(p.schemaVersion).toBe(8);
     expect(beams(p).every(b => b.cardinalPoint === 8 && b.usageOverride === null && b.levelOffsets.start === 0 && b.levelOffsets.end === 0)).toBe(true);
     expect(BEAM_V4_DEFAULTS.cardinalPoint).toBe(8);
   });
@@ -49,7 +49,7 @@ describe('schema v4', () => {
     v3.members[0].vendorTag = 'keep-me';
     const r = parseProjectWithReport(JSON.stringify(v3)) as Any;
     expect(r.migratedFrom).toBe(3);
-    expect(r.project.schemaVersion).toBe(7);
+    expect(r.project.schemaVersion).toBe(8);
     const bs = r.project.members.filter((m: Any) => m.type === 'beam');
     expect(bs.every((b: Any) => b.cardinalPoint === 10 && b.usageOverride === null && b.levelOffsets.start === 0 && b.levelOffsets.end === 0)).toBe(true);
     expect(r.project.members.filter((m: Any) => m.type === 'column').some((c: Any) => 'cardinalPoint' in c)).toBe(false);

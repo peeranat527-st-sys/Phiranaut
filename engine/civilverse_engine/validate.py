@@ -170,6 +170,22 @@ def section_props(s: Section) -> Optional[dict[str, float]]:
     return _steel_props(s.shape, s.dims)
 
 
+# Independent review M-01: smallest positive normal double (2^-1022), same as MIN_NORMAL in core/model/mass.ts
+MIN_NORMAL = 2.2250738585072014e-308
+
+
+def steel_mass(volume_mm3: float, density: float) -> float:
+    """Steel MASS in kg (not weight). NaN when not representable: overflow / NaN, or a positive
+    volume × positive density that underflows to 0 or a subnormal. Same as steelMass() in TS."""
+    v = volume_mm3 / UNIT_TABLE["volume"]["m³"]
+    m = v * density
+    if not math.isfinite(m):
+        return math.nan
+    if v > 0 and density > 0 and not (m >= MIN_NORMAL):
+        return math.nan
+    return m
+
+
 def section_area(s: Section) -> Optional[float]:
     """Area in mm² for supported, valid sections; None otherwise (never raises)."""
     return section_status(s).area
@@ -220,6 +236,27 @@ def verification_problem(m: Material) -> Optional[str]:
     for k in {*cur, *v.values}:
         if k not in cur or k not in v.values or not _same(cur[k], v.values[k]):
             return f"current {k} does not match the verified value"
+    return None
+
+
+def section_verification_problem(s: Section) -> Optional[str]:
+    """Mirror of sectionVerificationProblem() in web/src/core/library/sections.ts (None = verified)."""
+    v = s.verification
+    if v is None:
+        return "no verification record"
+    if s.sample:
+        return "section still marked sample"
+    if not has_standard_reference(v.standard):
+        return "no standard document"
+    if not v.clause.strip():
+        return "no clause"
+    if not v.verifiedBy.strip():
+        return "no verifier"
+    if not _parse_iso(v.verifiedAt):
+        return "invalid verification date"
+    snap = v.snapshot
+    if snap.shape != s.shape or snap.materialId != s.materialId or set(snap.dims) != set(s.dims) or any(not _same(snap.dims[k], s.dims[k]) for k in s.dims):
+        return "current shape, dimensions or material differ from the verified snapshot"
     return None
 
 
@@ -340,6 +377,14 @@ def validate(p: ProjectFile) -> list[Issue]:
         mk = mat_kind.get(s.materialId)
         if s.shape in STEEL_SHAPES and mk is not None and mk != "steel":
             push("warning", "SECTION_MATERIAL_MISMATCH", f"section {s.id}: steel shape {s.shape} with {mk} material", ref)
+        # schema v8 (review M-06)
+        if s.verification is not None:
+            why = section_verification_problem(s)
+            if why:
+                push("warning", "SECTION_VERIFICATION_STALE", f"section {s.id}: verification not valid: {why}", ref)
+    sample_secs = [s for s in p.sections if s.sample]
+    if sample_secs:
+        push("info", "SAMPLE_SECTION", f"{len(sample_secs)} sections are sample data, not verified against a standard", [{"kind": "section", "id": s.id} for s in sample_secs[:200]])
 
     # ---- members ----
     nodes = {}
@@ -354,6 +399,8 @@ def validate(p: ProjectFile) -> list[Issue]:
         for i in (m.startNode, m.endNode):
             degree[i] = degree.get(i, 0) + 1
     pair_seen: dict[str, str] = {}
+    mat_by_id = {mt.id: mt for mt in p.materials}  # last one wins, like indexById in TS
+    steel_total = 0.0  # kg, review M-01
     for m in p.members:
         ref = [{"kind": "member", "id": m.id}]
         a, b = nodes.get(m.startNode), nodes.get(m.endNode)
@@ -406,6 +453,18 @@ def validate(p: ProjectFile) -> list[Issue]:
                 push("warning", "INCLINED_COLUMN", f"{m.id}: inclined column", ref)
             if m.type == "beam" and vertical:
                 push("warning", "VERTICAL_BEAM", f"{m.id}: vertical beam", ref)
+        # review M-01: steel mass must be a representable number (steelMass in TS)
+        mat = mat_by_id.get(m.materialId)
+        area = section_area(sec) if sec is not None else None
+        if mat is not None and mat.kind == "steel" and area is not None and off_ok and _physical_ends_finite(m, a, b):
+            Lc = Lp - m.offsets.start - m.offsets.end
+            v = area * Lc
+            if math.isfinite(v) and Lc > 0:
+                ms = steel_mass(v, mat.density)
+                if math.isnan(ms):
+                    push("error", "STEEL_MASS_OUT_OF_RANGE", f"{m.id}: steel mass (volume x density {mat.density} kg/m3) out of numeric range", ref)
+                else:
+                    steel_total += ms
         sig = "|".join(sorted((m.startNode, m.endNode)))
         prev = pair_seen.get(sig)
         if prev is not None:
@@ -415,6 +474,8 @@ def validate(p: ProjectFile) -> list[Issue]:
         if degree.get(m.startNode, 0) == 1 and degree.get(m.endNode, 0) == 1:
             push("warning", "DISCONNECTED_MEMBER", f"{m.id}: not connected to other members", ref)
 
+    if not math.isfinite(steel_total):
+        push("error", "STEEL_MASS_TOTAL_OUT_OF_RANGE", "total steel mass out of numeric range", [])
     unused = [n for n in p.nodes if n.id not in degree]
     if unused:
         push("info", "UNUSED_NODES", f"{len(unused)} nodes without members", [{"kind": "node", "id": n.id} for n in unused[:200]])
@@ -723,7 +784,7 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
             continue
         # Package 01.8a: steel members by weight (kg), concrete members by volume
         if mat.kind == "steel":
-            steel_w += v / UNIT_TABLE["volume"]["m³"] * mat.density
+            steel_w += steel_mass(v, mat.density)  # kg (mass), review M-01
         else:
             vol += v
     # Package 01.6: foundation volumes, same rule as projectQuantities() in TS (withheld when blocked)
