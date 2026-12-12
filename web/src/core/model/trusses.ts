@@ -194,6 +194,41 @@ export interface RoofFramingReport {
   warnings: string[];
 }
 
+// ---------------------------------------------------------------- split safety (independent review M-02, M-04)
+const BEAM_KEYS = new Set(['id', 'type', 'startNode', 'endNode', 'sectionId', 'materialId', 'rotation', 'offsets', 'releaseId', 'metadata', 'storyId', 'usageOverride', 'levelOffsets', 'cardinalPoint']);
+const END_PAIR_KEYS = new Set(['start', 'end']);
+/** string values equal to `id` anywhere inside `v` → their paths */
+function refsTo(v: unknown, id: string, path: string, out: string[]) {
+  if (out.length >= 20) return;
+  if (v === id) out.push(path);
+  else if (Array.isArray(v)) v.forEach((x, i) => refsTo(x, id, `${path}[${i}]`, out));
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) refsTo(x, id, `${path}.${k}`, out);
+}
+const PROJECT_KEYS = new Set(['schema', 'schemaVersion', 'meta', 'settings', 'grids', 'stories', 'nodes', 'materials', 'sections', 'members', 'footings', 'piles', 'slabs', 'future', 'view']);
+const FUTURE_KEYS_WITHOUT_MEMBER_REFS = new Set(['loadCases', 'loadCombinations', 'nodalLoads', 'boundaryConditions', 'endReleases', 'analysisResults', 'designResults', 'quantities']);
+/**
+ * Why beam `m` cannot be split safely (empty = it can):
+ *  - M-02: member loads or other engineering data refer to its id — there is no approved load
+ *    remapping yet (Package 02 must split loads keeping their resultant force and moment);
+ *  - M-04: the member carries fields this program does not know (extensions kept by the unknown-field
+ *    policy) at its top level or inside offsets / levelOffsets — which piece owns them is unknown;
+ *  - an end release (handled by the caller's existing check).
+ * `metadata` is member-level traceability by schema definition and is kept on both pieces.
+ */
+export function splitBlockers(p: Project, m: Beam): string[] {
+  const out: string[] = [];
+  for (const l of p.future.memberLoads) if (l.memberId === m.id) out.push(`member load ${l.id} (future.memberLoads)`);
+  const unknownRefs: string[] = [];
+  for (const [k, v] of Object.entries(p.future)) if (!FUTURE_KEYS_WITHOUT_MEMBER_REFS.has(k) && k !== 'memberLoads') refsTo(v, m.id, `future.${k}`, unknownRefs);
+  for (const [k, v] of Object.entries(p)) if (!PROJECT_KEYS.has(k)) refsTo(v, m.id, k, unknownRefs);
+  for (const x of p.members) if (x.id !== m.id) for (const [k, v] of Object.entries(x)) if (!BEAM_KEYS.has(k) && k !== 'baseStoryId' && k !== 'topStoryId') refsTo(v, m.id, `members[${x.id}].${k}`, unknownRefs);
+  out.push(...unknownRefs.map(r => `engineering reference ${r}`));
+  const rec = m as unknown as Record<string, unknown>;
+  for (const k of Object.keys(rec)) if (!BEAM_KEYS.has(k)) out.push(`extension field ${k}`);
+  for (const k of ['offsets', 'levelOffsets'] as const) for (const f of Object.keys((rec[k] ?? {}) as object)) if (!END_PAIR_KEYS.has(f)) out.push(`extension field ${k}.${f}`);
+  return out;
+}
+
 /**
  * Split every beam that passes through `pt` (strictly inside, within tolerance). Returns the new beam ids.
  * Throws when a resulting piece would have no clear length (the point lies inside an end offset).
@@ -213,6 +248,11 @@ export function splitBeamsAt(p: Project, pt: Vec3, tol = p.settings.mergeToleran
   });
   if (!hits.length) return { project: p, split: [] };
   for (const m of hits) if (m.releaseId) throw new Error(`คาน ${m.id} มี end release อยู่ จึงแบ่งอัตโนมัติไม่ได้ — ลบ release ก่อน`);
+  // review M-02 / M-04: refuse before anything changes (the generators are all or nothing)
+  for (const m of hits) {
+    const why = splitBlockers(p, m);
+    if (why.length) throw new Error(`คาน ${m.id} แบ่งอัตโนมัติไม่ได้ เพราะมีข้อมูลที่ยังจัดสรรให้ท่อนใหม่อย่างปลอดภัยไม่ได้: ${why.join(', ')} — ยังไม่มีระบบ remap (Package 02)`);
+  }
   const r = ensureNode(p, { x: pt[0], y: pt[1], z: pt[2] });
   let q = r.project;
   const split: string[] = [];
