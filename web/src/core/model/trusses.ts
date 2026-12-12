@@ -19,7 +19,8 @@ import { createBeamBetween, memberClearLength } from './members';
 import { ensureNode } from './nodes';
 import { indexById } from './project';
 import { addSection } from '../library/sections';
-import type { Beam, Member, Project } from './schema';
+import type { Beam, Member, Project, SectionShape } from './schema';
+import { STEEL_TABLE, STEEL_TABLE_SOURCE } from '../library/steelTable';
 
 export const TRUSS_TYPES = ['howe', 'pratt', 'warren', 'fink', 'kingpost'] as const;
 export type TrussType = (typeof TRUSS_TYPES)[number];
@@ -387,17 +388,34 @@ export const SAMPLE_ROOF_SECTIONS = [
   { key: 'brace', name: 'RB12 round bar (sample)', shape: 'circle', dims: { d: 12 } },
 ] as const;
 
-/** Add the sample sections that are missing (matched by name); returns their ids by key. */
-export function ensureSampleRoofSections(p: Project, steelMaterialId: string): { project: Project; ids: Record<(typeof SAMPLE_ROOF_SECTIONS)[number]['key'], string> } {
+/** schema v8 (review M-06): source text of roof sample sections that are not rows of the steel table */
+export const ROOF_SAMPLE_SOURCE = 'SAMPLE — CIVILVERSE roof generator sample section, not checked against มอก.';
+export interface SampleSectionDef { key: string; name: string; shape: SectionShape; dims: Readonly<Record<string, number>> }
+const sameDims = (a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>) =>
+  Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => Object.prototype.hasOwnProperty.call(b, k) && b[k] === v);
+/**
+ * Add the sample sections that are missing; returns their ids by key (independent review M-05).
+ * A section is reused only when it IS this sample: same shape, every dimension, material, sample
+ * flag and source — never by name alone. Otherwise a new sample section is added under a free
+ * name; existing sections (and the members using them) are never changed.
+ */
+export function ensureSampleSections<K extends string>(p: Project, defs: readonly (SampleSectionDef & { key: K })[], steelMaterialId: string): { project: Project; ids: Record<K, string> } {
   const mat = p.materials.find(m => m.id === steelMaterialId);
   if (!mat || mat.kind !== 'steel') throw new Error('ต้องเลือกวัสดุเหล็กโครงสร้าง (เพิ่มได้ที่ Assign › Material)');
   let q = p;
-  const ids = {} as Record<(typeof SAMPLE_ROOF_SECTIONS)[number]['key'], string>;
-  for (const s of SAMPLE_ROOF_SECTIONS) {
-    const have = q.sections.find(x => x.name === s.name);
+  const ids = {} as Record<K, string>;
+  for (const s of defs) {
+    const row = STEEL_TABLE.find(r => r.name === s.name && r.shape === s.shape && sameDims(r.dims, s.dims));
+    const source = row ? STEEL_TABLE_SOURCE : ROOF_SAMPLE_SOURCE;
+    const have = q.sections.find(x => x.shape === s.shape && sameDims(x.dims, s.dims) && x.materialId === steelMaterialId && x.sample === true && x.source === source && !x.verification);
     if (have) { ids[s.key] = have.id; continue; }
-    q = addSection(q, { name: s.name, shape: s.shape, dims: { ...s.dims }, materialId: steelMaterialId });
+    let name = s.name;
+    for (let k = 2; q.sections.some(x => x.name === name); k++) name = `${s.name} (sample ${k})`;
+    q = addSection(q, { name, shape: s.shape, dims: { ...s.dims }, materialId: steelMaterialId, source, sample: true });
     ids[s.key] = q.sections.at(-1)!.id;
   }
   return { project: q, ids };
+}
+export function ensureSampleRoofSections(p: Project, steelMaterialId: string): { project: Project; ids: Record<(typeof SAMPLE_ROOF_SECTIONS)[number]['key'], string> } {
+  return ensureSampleSections(p, SAMPLE_ROOF_SECTIONS, steelMaterialId);
 }

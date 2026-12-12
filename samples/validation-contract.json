@@ -308792,8 +308792,8 @@
               "t": 3.2
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม)",
+            "sample": true,
             "verification": null,
             "id": "SEC-001"
           },
@@ -308805,8 +308805,8 @@
               "t": 2.3
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม)",
+            "sample": true,
             "verification": null,
             "id": "SEC-002"
           },
@@ -308820,8 +308820,8 @@
               "t": 2.3
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม)",
+            "sample": true,
             "verification": null,
             "id": "SEC-003"
           },
@@ -308832,8 +308832,8 @@
               "d": 12
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — CIVILVERSE roof generator sample section, not checked against มอก.",
+            "sample": true,
             "verification": null,
             "id": "SEC-004"
           }
@@ -318286,8 +318286,8 @@
               "t": 2.3
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม)",
+            "sample": true,
             "verification": null,
             "id": "SEC-001"
           },
@@ -318300,8 +318300,8 @@
               "t": 3.2
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม)",
+            "sample": true,
             "verification": null,
             "id": "SEC-002"
           },
@@ -318315,8 +318315,8 @@
               "t": 2.3
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม)",
+            "sample": true,
             "verification": null,
             "id": "SEC-003"
           },
@@ -318328,8 +318328,8 @@
               "t": 3.2
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม)",
+            "sample": true,
             "verification": null,
             "id": "SEC-004"
           },
@@ -318340,8 +318340,8 @@
               "d": 12
             },
             "materialId": "MAT-S245",
-            "source": "",
-            "sample": false,
+            "source": "SAMPLE — CIVILVERSE roof generator sample section, not checked against มอก.",
+            "sample": true,
             "verification": null,
             "id": "SEC-005"
           }

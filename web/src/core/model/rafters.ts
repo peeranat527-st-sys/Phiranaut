@@ -15,13 +15,12 @@
  * same height meet exactly on the hips.
  */
 import { memberLocalAxes, type Vec3 } from '../coords/transform';
-import { addSection } from '../library/sections';
 import { createBeamBetween, createColumnBetween } from './members';
 import { ensureNode } from './nodes';
 import { indexById } from './project';
 import type { Beam, Project } from './schema';
 import { roofGeometry } from './roofs';
-import { CENTROID, PIN_RELEASE, PIN_RELEASE_ID, splitBeamsAt } from './trusses';
+import { CENTROID, ensureSampleSections, PIN_RELEASE, PIN_RELEASE_ID, splitBeamsAt } from './trusses';
 
 export const RAFTER_ROOF_SHAPES = ['gable', 'hip', 'shed'] as const;
 export type RafterRoofShape = (typeof RAFTER_ROOF_SHAPES)[number];
@@ -586,15 +585,6 @@ export type SampleRafterKey = (typeof SAMPLE_RAFTER_SECTIONS)[number]['key'];
 
 /** Add the sample sections that are missing (matched by name); returns their ids by key. */
 export function ensureSampleRafterSections(p: Project, steelMaterialId: string): { project: Project; ids: Record<SampleRafterKey, string> } {
-  const mat = p.materials.find(m => m.id === steelMaterialId);
-  if (!mat || mat.kind !== 'steel') throw new Error('ต้องเลือกวัสดุเหล็กโครงสร้าง (เพิ่มได้ที่ Assign › Material)');
-  let q = p;
-  const ids = {} as Record<SampleRafterKey, string>;
-  for (const s of SAMPLE_RAFTER_SECTIONS) {
-    const have = q.sections.find(x => x.name === s.name);
-    if (have) { ids[s.key] = have.id; continue; }
-    q = addSection(q, { name: s.name, shape: s.shape, dims: { ...s.dims }, materialId: steelMaterialId });
-    ids[s.key] = q.sections.at(-1)!.id;
-  }
-  return { project: q, ids };
+  // review M-05 / M-06: reuse only an identical sample section; new ones are marked sample with their source
+  return ensureSampleSections(p, SAMPLE_RAFTER_SECTIONS, steelMaterialId);
 }
