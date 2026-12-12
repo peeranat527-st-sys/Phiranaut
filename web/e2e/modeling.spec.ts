@@ -303,7 +303,7 @@ test('slabs: pick framed bays, paste a polygon, add a stair opening, click a sla
   await page.screenshot({ path: '../docs/screenshots/package01-7-slabs.png' });
 });
 
-test('steel sections: pick from the sample table, properties computed, beam weight shown (01.8a)', async ({ page }) => {
+test('steel sections: pick from the sample table (marked sample), properties computed, beam mass shown (01.8a)', async ({ page }) => {
   const g = 'window.__civilverse.getState()';
   await page.locator('.ribbon button[title="Section"]').click();
   await page.getByTestId('sec-table').selectOption('H-200×100×5.5×8');
@@ -313,6 +313,9 @@ test('steel sections: pick from the sample table, properties computed, beam weig
   expect(sec.shape).toBe('H');
   expect(sec.dims).toEqual({ h: 200, b: 100, tw: 5.5, tf: 8 });
   expect(sec.materialId).toBe('MAT-S245');
+  // schema v8 (review M-06): a section taken unchanged from the sample table is marked sample, and stays so
+  expect(await state(page, `s.project.sections.find(x => x.name === 'H-200×100×5.5×8').sample`)).toBe(true);
+  await expect(page.getByTestId('sec-prov-' + sec.id)).toHaveText('Sample');
   await page.keyboard.press('Escape');
   // assign to one beam (section + steel material) and read its weight in Properties
   const bid = (await state(page, `s.project.members.find(m => m.type === 'beam').id`)) as string;

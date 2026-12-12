@@ -65,7 +65,7 @@ def test_r07_summary_never_raises_on_bad_refs(raw):
     bad = copy.deepcopy(raw)
     bad["members"][0]["sectionId"] = "SEC-404"
     bad["members"][1]["startNode"] = "N-404"
-    bad["sections"].append({"id": "SEC-H", "name": "H", "shape": "H", "dims": {"h": 200}, "materialId": "MAT-404"})
+    bad["sections"].append({"id": "SEC-H", "name": "H", "shape": "H", "dims": {"h": 200}, "materialId": "MAT-404", "source": "", "sample": False, "verification": None})
     s = summary(ProjectFile.model_validate(bad))
     assert s["membersExcludedFromVolume"] == 2
 
@@ -94,7 +94,7 @@ def test_r08_strict_types(raw, path, value):
 def test_r08_integer_valued_float_accepted_for_int(raw):
     ok = copy.deepcopy(raw)
     ok["meta"]["projectVersion"] = 3.0
-    ok["schemaVersion"] = 7.0  # Package 01.8a: schema v7
+    ok["schemaVersion"] = 8.0  # review M-06: schema v8
     p = ProjectFile.model_validate(ok)
     assert p.meta.projectVersion == 3
 

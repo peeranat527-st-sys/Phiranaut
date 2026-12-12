@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { computeSectionProps, SHAPE_INFO, STEEL_SHAPES } from '../core/library/sections';
 import { updateMaterial, verificationProblem } from '../core/library/materials';
-import { updateSection } from '../core/library/sections';
+import { sectionProvenance, sectionVerificationProblem, SECTION_PROVENANCE_LABEL, updateSection, verifySection } from '../core/library/sections';
 import { gridImpact, updateGridLine } from '../core/model/grid';
 import { memberAxes, memberClearLength, memberLength, memberQuantityStatus, memberVolume, updateBeams, updateMembers, type BeamPatch } from '../core/model/members';
 import { beamUsage, CARDINAL_LABEL, derivedBeamUsage, USAGE_LABEL } from '../core/model/modeling';
@@ -14,6 +14,7 @@ import { clearPilesAsBuilt, FOOTING_KIND_LABEL, footingEccentricity, footingVolu
 import { OPENING_KIND_LABEL, removeOpening, signedArea, slabConcreteVolume, slabDepth, SLAB_KIND_LABEL, slabNetArea, slabTopZ, updateSlab, type SlabPatch } from '../core/model/slabs';
 import { SLAB_KINDS, type Material, type Member, type Pile, type Project, type SlabKind } from '../core/model/schema';
 import { UNIT_TABLE } from '../core/units/units';
+import { steelMass } from '../core/model/mass';
 import { storyHeight, storyImpact, updateStory } from '../core/model/story';
 import { parseNumber, type QuantityKind } from '../core/units/units';
 import { useApp } from '../store/store';
@@ -114,9 +115,11 @@ function MemberProps({ p, id }: { p: Project; id: string }) {
       <Row k="Offset end"><QEdit dim="structureLength" value={m.offsets.end} onCommit={v => upd('offset', { offsets: { ...m.offsets, end: v } })} /></Row>
       {m.type === 'beam' && <BeamRows p={p} beams={[m]} label={m.id} />}
       {(() => {
-        // Package 01.8a: steel members also show their weight (area × clear length × density)
+        // Package 01.8a: steel members also show their MASS in kg (area × clear length × density) — review M-01
         const mat = p.materials.find(x => x.id === m.materialId);
-        return mat?.kind === 'steel' && qs === 'ok' && Number.isFinite(vol) ? <Row k="Weight"><span data-testid="member-weight">{fmt('mass', (vol / UNIT_TABLE.volume['m³']) * mat.density)}</span> <small>(provisional)</small></Row> : null;
+        if (!(mat?.kind === 'steel' && qs === 'ok' && Number.isFinite(vol))) return null;
+        const kg = steelMass(vol, mat.density);
+        return <Row k="Mass (steel)"><span data-testid="member-weight">{Number.isNaN(kg) ? <span className="warn">คำนวณไม่ได้ — ดู Validation</span> : <>{fmt('mass', kg)} <small>(provisional)</small></>}</span></Row>;
       })()}
       <Row k="Volume">{qs === 'invalid' ? <span className="warn" data-testid="volume-invalid">Invalid — ดู Validation</span> : qs === 'pending' || !Number.isFinite(vol) ? 'Pending (section props)' : <>{fmt('volume', vol)} <small>(provisional)</small></>}</Row>
       <Row k="End release">{m.releaseId ?? 'none'} <small>(Package 02)</small></Row>
@@ -428,6 +431,12 @@ function SectionProps({ p, id }: { p: Project; id: string }) {
       {SHAPE_INFO[s.shape].dims.map(k => <Row key={k} k={k}><QEdit dim="sectionLength" value={s.dims[k]} onCommit={v => apply('แก้ขนาดหน้าตัด', q => updateSection(q, id, { dims: { [k]: v } }))} /></Row>)}
       <Row k="Material"><MaterialSelect p={p} value={s.materialId} onChange={v => apply('วัสดุหน้าตัด', q => updateSection(q, id, { materialId: v }))} /></Row>
       <Row k="Used by">{used} ชิ้นส่วน</Row>
+      {/* schema v8 (review M-06): where the size comes from; verification is a separate confirmed step */}
+      {s.sample && <div className="sample-note">SAMPLE DATA — ขนาดจากตารางตัวอย่าง/โมเดลตัวอย่าง ยังไม่ได้ตรวจสอบกับมาตรฐาน</div>}
+      <Row k="Source"><Edit value={s.source ?? ''} onCommit={v => apply('แหล่งที่มาหน้าตัด', q => updateSection(q, id, { source: v }))} /></Row>
+      <Row k="Provenance"><span data-testid="sec-provenance">{SECTION_PROVENANCE_LABEL[sectionProvenance(s)]}</span>
+        {s.verification && <small> — {sectionVerificationProblem(s) ?? `${s.verification.standard} ${s.verification.clause} โดย ${s.verification.verifiedBy} (${s.verification.verifiedAt.slice(0, 10)})`}</small>}</Row>
+      <VerifySectionForm key={s.id + (s.verification?.verifiedAt ?? '')} id={s.id} />
       <div className="psub">Computed properties</div>
       {r.status === 'ok' ? <>
         <Row k="A">{fmt('sectionArea', r.props.A)}</Row>
@@ -460,6 +469,28 @@ function ProjectProps({ p }: { p: Project }) {
       <Row k="Coordinate system">Global right-handed, Z up</Row>
       <Row k="Merge tolerance">{fmt('structureLength', p.settings.mergeTolerance, 'mm')}</Row>
     </>
+  );
+}
+
+/** Schema v8 (review M-06): verifying a section records the standard and a snapshot of shape, dims, material. */
+function VerifySectionForm({ id }: { id: string }) {
+  const apply = useApp(s => s.apply);
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ standard: '', clause: '', verifiedBy: '', note: '', checked: false });
+  if (!open) return <Row k=""><button className="btn" onClick={() => setOpen(true)}>บันทึกการตรวจสอบหน้าตัดกับมาตรฐาน…</button></Row>;
+  const ok = f.standard.trim().length >= 3 && f.clause.trim() && f.verifiedBy.trim() && f.checked;
+  const field = (k: 'standard' | 'clause' | 'verifiedBy' | 'note', label: string, ph: string) => (
+    <Row k={label}><input aria-label={'section ' + label} value={f[k]} placeholder={ph} onChange={e => setF({ ...f, [k]: e.target.value })} /></Row>
+  );
+  return (
+    <div className="verify-form" data-testid="verify-section-form">
+      {field('standard', 'มาตรฐาน', 'ชื่อเอกสาร + ปี/ฉบับ')}
+      {field('clause', 'ข้อ/ตาราง', 'เช่น ตาราง 2')}
+      {field('verifiedBy', 'ผู้ตรวจ', 'ชื่อวิศวกร')}
+      {field('note', 'หมายเหตุ', '')}
+      <label className="chk"><input type="checkbox" checked={f.checked} onChange={e => setF({ ...f, checked: e.target.checked })} /> ข้าพเจ้าตรวจสอบรูปหน้าตัด ขนาดทุกค่า และวัสดุ กับเอกสารข้างต้นแล้ว</label>
+      <div className="row-btns"><button className="btn" disabled={!ok} onClick={() => { if (ok && apply('บันทึกการตรวจสอบหน้าตัด', q => verifySection(q, id, f))) setOpen(false); }}>บันทึก</button><button className="btn" onClick={() => setOpen(false)}>ยกเลิก</button></div>
+    </div>
   );
 }
 

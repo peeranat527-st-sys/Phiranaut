@@ -13,13 +13,14 @@
  *  - steel weight of a 6 m H-200×100 beam (steel 7850 kg/m³): 2612 mm² × 6000 mm = 0.015672 m³ → 123.03 kg
  */
 import { describe, expect, it } from 'vitest';
-import { sampleMaterials } from '../core/library/materials';
-import { addSection, computeSectionProps, SHAPE_INFO, STEEL_SHAPES } from '../core/library/sections';
-import { STEEL_TABLE } from '../core/library/steelTable';
+import { materialProblems, sampleMaterials } from '../core/library/materials';
+import { addSection, copySection, sectionProvenance, sectionVerificationProblem, updateSection, verifySection, type NewSection, computeSectionProps, SHAPE_INFO, STEEL_SHAPES } from '../core/library/sections';
+import { STEEL_TABLE, STEEL_TABLE_SOURCE } from '../core/library/steelTable';
+import { useApp } from '../store/store';
 import { cardinalPointPending, cardinalShift, physicalLine } from '../core/model/physical';
 import { memberSchedule } from '../core/model/modeling';
 import { createProject } from '../core/model/project';
-import { projectQuantities } from '../core/model/quantities';
+import { projectQuantities, steelMass } from '../core/model/quantities';
 import { SECTION_SHAPES, type Beam, type Project, type Section } from '../core/model/schema';
 import { parseProjectWithReport, serializeProject } from '../core/model/serialize';
 import { buildDemoProject } from '../core/demo/demoModel';
@@ -33,7 +34,7 @@ const props = (shape: Section['shape'], dims: Record<string, number>) => {
   return r.props;
 };
 
-function oneBeam(sec: Omit<Section, 'id' | 'materialId'>, material = 'MAT-S245', beam: Partial<Beam> = {}): Project {
+function oneBeam(sec: Omit<NewSection, 'id' | 'materialId'>, material = 'MAT-S245', beam: Partial<Beam> = {}): Project {
   let p = createProject({ name: 's' });
   p = { ...p, materials: sampleMaterials() };
   p = addSection(p, { id: 'SEC-S', materialId: material, ...sec });
@@ -161,13 +162,15 @@ describe('cardinal points with the real centroid', () => {
   });
 });
 
-describe('schema v7', () => {
-  it('v6 files load unchanged as v7; lipped channel round-trips', () => {
+describe('schema v7 / v8', () => {
+  it('v6 files load as v8 (sections unverified); lipped channel round-trips', () => {
     const v6 = JSON.parse(serializeProject(buildDemoProject()));
     v6.schemaVersion = 6;
+    for (const s of v6.sections) { delete s.source; delete s.sample; delete s.verification; } // a real v6 file has no provenance
     const r = parseProjectWithReport(JSON.stringify(v6));
     expect(r.migratedFrom).toBe(6);
-    expect(r.project.schemaVersion).toBe(7);
+    expect(r.project.schemaVersion).toBe(8);
+    expect(r.project.sections.map(s => [s.source, s.sample, s.verification])).toEqual(r.project.sections.map(() => ['', false, null]));
     const p = oneBeam({ name: 'C', shape: 'lippedChannel', dims: { h: 100, b: 50, c: 20, t: 3.2 } });
     expect(parseProjectWithReport(serializeProject(p)).project.sections[0]).toEqual(p.sections[0]);
   });
@@ -179,7 +182,7 @@ describe('Codex review of PR #11: lipped channel orientation counts when merging
     let p = createProject({ name: 'pr11' });
     p = { ...p, materials: sampleMaterials(), settings: { ...p.settings, mergeTolerance: 1 } };
     const sec = shape === 'rect' ? { shape, dims: { b: 50, h: 100 } } : { shape, dims: { h: 100, b: 50, c: 20, t: 2.3 } };
-    p = addSection(p, { id: 'SEC-C', name: 'C', materialId: p.materials.find(m => m.kind === 'steel')!.id, ...sec } as Section);
+    p = addSection(p, { id: 'SEC-C', name: 'C', materialId: p.materials.find(m => m.kind === 'steel')!.id, ...sec } as NewSection);
     const n = (id: string, x: number, y: number) => ({ id, x, y, z: 0, storyId: null, grid: { x: null, y: null }, restraintId: null, metadata: {} });
     const b = (id: string, s: string, e: string, rotation: number) => ({ id, type: 'beam', startNode: s, endNode: e, sectionId: 'SEC-C', materialId: p.sections[0].materialId, rotation, offsets: { start: 0, end: 0 }, releaseId: null, metadata: {}, storyId: null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 10 }) as Beam;
     return { ...p, nodes: [n('N-1', 0, 0), n('N-2', 4000, 0), n('N-3', 0, 0.5), n('N-4', 4000, 0.5)], members: [b('B-1', 'N-1', 'N-2', 0), b('B-2', 'N-3', 'N-4', r2)] };
@@ -193,5 +196,128 @@ describe('Codex review of PR #11: lipped channel orientation counts when merging
   it('same rotation is not a conflict; a doubly symmetric box at 0 vs π is not either', () => {
     expect(previewMerge(twin('lippedChannel', 0)).memberConflicts).toEqual([]);
     expect(previewMerge(twin('rect', Math.PI)).memberConflicts).toEqual([]);
+  });
+});
+
+describe('independent review M-01: steel mass numerical integrity (TS ↔ Python)', () => {
+  const H = { name: 'H', shape: 'H' as const, dims: { h: 200, b: 100, tw: 5.5, tf: 8 } };
+  const withDensity = (p: Project, d: number): Project => ({ ...p, materials: p.materials.map(m => (m.id === 'MAT-S245' ? { ...m, density: d } : m)) as Project['materials'] });
+  const codesOf = (p: Project) => validateProject(p).map(i => `${i.severity}:${i.code}`);
+  /** n separate 6 m steel beams (no shared or duplicate nodes) */
+  function many(n: number): Project {
+    const p = oneBeam(H);
+    const nodes = [], members = [];
+    for (let i = 0; i < n; i++) {
+      nodes.push({ ...p.nodes[0], id: `N-${2 * i + 1}`, y: i * 1000 }, { ...p.nodes[1], id: `N-${2 * i + 2}`, y: i * 1000 });
+      members.push({ ...p.members[0], id: `B-${i + 1}`, startNode: `N-${2 * i + 1}`, endNode: `N-${2 * i + 2}` });
+    }
+    return { ...p, nodes, members } as Project;
+  }
+  it('normal density 7850: 123.0252 kg, no mass issue', () => {
+    const p = withDensity(oneBeam(H), 7850);
+    expect(projectQuantities(p).steelWeight!).toBeCloseTo(123.0252, 4);
+    expect(codesOf(p).filter(c => c.includes('STEEL_MASS'))).toEqual([]);
+    expect(steelMass(2612 * 6000, 7850)).toBeCloseTo(123.0252, 4);
+  });
+  it('zero and negative density are rejected by the material schema', () => {
+    const s = oneBeam(H).materials.find(m => m.id === 'MAT-S245')!;
+    expect(materialProblems({ ...s, density: 0 }).length).toBeGreaterThan(0);
+    expect(materialProblems({ ...s, density: -7850 }).length).toBeGreaterThan(0);
+  });
+  it('extremely small positive density (5e-324): mass underflows → error, quantities blocked, never a silent 0', () => {
+    const p = withDensity(oneBeam(H), 5e-324);
+    expect(codesOf(p)).toContain('error:STEEL_MASS_OUT_OF_RANGE');
+    const q = projectQuantities(p);
+    expect(q.status).toBe('blocked');
+    expect(q.steelWeight).toBeNull();
+    expect(q.errorCount).toBeGreaterThan(0);
+    expect(Number.isNaN(steelMass(2612 * 6000, 5e-324))).toBe(true);
+    expect(Number.isNaN(memberSchedule(p).rows[0].weight)).toBe(true);
+  });
+  it('extremely large density (1e308): member mass overflows → error, blocked', () => {
+    const p = withDensity(oneBeam(H), 1e308);
+    expect(steelMass(2612 * 6000, 1e308)).toBeCloseTo(1.5672e306, -300); // still finite per member
+    const big = withDensity(oneBeam(H, 'MAT-S245', {}), 1.7e308);
+    // 0.015672 m³ × 1.7e308 is finite; push the volume up with a longer beam so the product overflows
+    const long = { ...big, nodes: big.nodes.map(n => (n.id === 'N-2' ? { ...n, x: 6e15 } : n)) };
+    expect(Number.isFinite(steelMass(2612 * 6e15, 1.7e308))).toBe(false);
+    expect(codesOf(long)).toContain('error:STEEL_MASS_OUT_OF_RANGE');
+    expect(projectQuantities(long).status).toBe('blocked');
+    expect(codesOf(p)).not.toContain('error:STEEL_MASS_OUT_OF_RANGE');
+  });
+  it('aggregate overflow: every member finite, the total is not → error, blocked', () => {
+    const p = withDensity(many(120), 1e308); // 120 × 1.5672e306 = 1.88e308 > Number.MAX_VALUE
+    expect(codesOf(p)).not.toContain('error:STEEL_MASS_OUT_OF_RANGE');
+    expect(codesOf(p)).toContain('error:STEEL_MASS_TOTAL_OUT_OF_RANGE');
+    expect(projectQuantities(p).status).toBe('blocked');
+    const ok = withDensity(many(100), 1e308); // 1.5672e308 < MAX_VALUE
+    expect(codesOf(ok).filter(c => c.includes('STEEL_MASS'))).toEqual([]);
+    expect(projectQuantities(ok).steelWeight!).toBeCloseTo(1.5672e308, -304);
+  });
+});
+
+describe('independent review M-06: section provenance and verification (schema v8)', () => {
+  const STD = { standard: 'Example Standard 2026 (test)', clause: 'Table 1', verifiedBy: 'Test Engineer' };
+  const T = new Date('2026-12-12T00:00:00.000Z');
+  const tableRow = STEEL_TABLE.find(r => r.name === 'C-100×50×20×2.3')!;
+  const withTable = () => addSection(buildDemoProject(T), { name: tableRow.name, shape: tableRow.shape, dims: tableRow.dims, materialId: 'MAT-S245', source: STEEL_TABLE_SOURCE, sample: true });
+  const last = (p: Project) => p.sections.at(-1)!;
+  it('a section from the sample table stays sample after Save → Reopen; a user section is unverified, not sample', () => {
+    const p = withTable();
+    const back = parseProjectWithReport(serializeProject(p)).project;
+    expect(last(back)).toEqual(last(p));
+    expect(sectionProvenance(last(back))).toBe('sample');
+    expect(last(back).source).toBe(STEEL_TABLE_SOURCE);
+    const u = addSection(p, { name: 'my box', shape: 'RHS', dims: { h: 120, b: 60, t: 3 }, materialId: 'MAT-S245' });
+    expect([last(u).sample, last(u).source, last(u).verification, sectionProvenance(last(u))]).toEqual([false, '', null, 'unverified']);
+    expect(validateProject(p).find(i => i.code === 'SAMPLE_SECTION')!.refs.map(r => r.id)).toContain(last(p).id);
+  });
+  it('verification is never set on creation or by a plain edit', () => {
+    const p = withTable();
+    expect(() => addSection(p, { name: 'x', shape: 'rect', dims: { b: 1, h: 1 }, materialId: 'MAT-C24', verification: {} } as never)).toThrow();
+    expect(() => updateSection(p, last(p).id, { verification: {} } as never)).toThrow();
+    expect(() => verifySection(p, last(p).id, { ...STD, standard: 'SAMPLE DATA' })).toThrow();
+  });
+  it('verifying records a snapshot; the section is verified and no longer sample', () => {
+    const q = verifySection(withTable(), withTable().sections.at(-1)!.id, STD, T);
+    const s = last(q);
+    expect(s.sample).toBe(false);
+    expect(s.verification!.snapshot).toEqual({ shape: 'lippedChannel', dims: { b: 50, c: 20, h: 100, t: 2.3 }, materialId: 'MAT-S245' });
+    expect(sectionProvenance(s)).toBe('verified');
+    expect(sectionVerificationProblem(s)).toBeNull();
+    expect(validateProject(q).map(i => i.code)).not.toContain('SECTION_VERIFICATION_STALE');
+    expect(parseProjectWithReport(serializeProject(q)).project.sections.at(-1)).toEqual(s);
+  });
+  it('changing shape, a dimension or the material revokes the verification; renaming does not', () => {
+    const v = verifySection(withTable(), withTable().sections.at(-1)!.id, STD, T);
+    const id = last(v).id;
+    expect(last(updateSection(v, id, { name: 'renamed C' })).verification).not.toBeNull();
+    expect(last(updateSection(v, id, { dims: { t: 3.2 } })).verification).toBeNull();
+    expect(last(updateSection(v, id, { shape: 'channel', dims: { tw: 2.3, tf: 2.3 } })).verification).toBeNull();
+    const steel2 = { ...v.materials.find(m => m.id === 'MAT-S245')!, id: 'MAT-S2', name: 'Steel 2' };
+    const v2 = { ...v, materials: [...v.materials, steel2] } as Project;
+    const moved = last(updateSection(v2, id, { materialId: 'MAT-S2' }));
+    expect([moved.verification, sectionProvenance(moved)]).toEqual([null, 'unverified']);
+    // a record edited outside the program (file) that no longer matches is reported, never trusted
+    const hand = { ...v, sections: v.sections.map(s => (s.id === id ? { ...s, dims: { ...s.dims, t: 4 } } : s)) };
+    expect(sectionProvenance(last(hand))).toBe('stale');
+    expect(validateProject(hand).map(i => `${i.severity}:${i.code}`)).toContain('warning:SECTION_VERIFICATION_STALE');
+  });
+  it('copy keeps the provenance; Undo / Redo restore it', () => {
+    const p = withTable();
+    const c = last(copySection(p, last(p).id));
+    expect([c.sample, c.source]).toEqual([true, STEEL_TABLE_SOURCE]);
+    useApp.getState().load(p, null, 'reset');
+    const id = last(p).id;
+    useApp.getState().apply('verify', q => verifySection(q, id, STD, T));
+    expect(sectionProvenance(last(useApp.getState().project))).toBe('verified');
+    useApp.getState().apply('edit', q => updateSection(q, id, { dims: { t: 3.2 } }));
+    expect(sectionProvenance(last(useApp.getState().project))).toBe('unverified');
+    useApp.getState().undo();
+    expect(sectionProvenance(last(useApp.getState().project))).toBe('verified');
+    useApp.getState().undo();
+    expect(sectionProvenance(last(useApp.getState().project))).toBe('sample');
+    useApp.getState().redo();
+    expect(last(useApp.getState().project).verification!.snapshot.dims.t).toBe(2.3);
   });
 });

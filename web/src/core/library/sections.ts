@@ -17,7 +17,8 @@
  */
 import { nextIds } from '../model/project';
 import { fromCanonical, type UnitOf } from '../units/units';
-import type { Project, Section, SectionShape } from '../model/schema';
+import type { Project, Section, SectionShape, SectionVerification } from '../model/schema';
+import { hasStandardReference } from './materials';
 
 export interface SectionProperties {
   A: number; // mm²
@@ -186,20 +187,75 @@ export function describeSection(s: Pick<Section, 'shape' | 'dims'>, u: { unit: s
   return `${s.shape} ${SHAPE_INFO[s.shape].dims.map(k => f(d[k])).join('×')} ${u.unit}`;
 }
 
-export function addSection(p: Project, s: Omit<Section, 'id'> & { id?: string }): Project {
+// ---------------------------------------------------------------- provenance (schema v8, review M-06)
+/** Input of addSection: provenance defaults to user-entered (source '', sample false); never verified on creation. */
+export type NewSection = Omit<Section, 'id' | 'source' | 'sample' | 'verification'> & { id?: string; source?: string; sample?: boolean };
+/** The section data a verification is about: shape, every dimension and the material. */
+export function sectionSnapshot(s: Pick<Section, 'shape' | 'dims' | 'materialId'>): SectionVerification['snapshot'] {
+  return { shape: s.shape, dims: Object.fromEntries(Object.keys(s.dims).sort().map(k => [k, s.dims[k]])), materialId: s.materialId };
+}
+function sameSnapshot(a: SectionVerification['snapshot'], b: SectionVerification['snapshot']): boolean {
+  const ka = Object.keys(a.dims), kb = Object.keys(b.dims);
+  return a.shape === b.shape && a.materialId === b.materialId && ka.length === kb.length && ka.every(k => Object.prototype.hasOwnProperty.call(b.dims, k) && a.dims[k] === b.dims[k]);
+}
+/** Why `s` does not count as verified, or null when it does (same rules as materials). */
+export function sectionVerificationProblem(s: Section): string | null {
+  const v = s.verification;
+  if (!v) return 'ไม่มีบันทึกการตรวจสอบ';
+  if (s.sample) return 'หน้าตัดยังระบุเป็น Sample';
+  if (!hasStandardReference(v.standard)) return 'ไม่ได้ระบุเอกสารมาตรฐาน';
+  if (!v.clause.trim()) return 'ไม่ได้ระบุข้อ/ตารางของมาตรฐาน';
+  if (!v.verifiedBy.trim()) return 'ไม่ได้ระบุผู้ตรวจสอบ';
+  if (Number.isNaN(Date.parse(v.verifiedAt))) return 'วันที่ตรวจสอบไม่ถูกต้อง';
+  if (!sameSnapshot(sectionSnapshot(s), v.snapshot)) return 'รูปหน้าตัด ขนาด หรือวัสดุปัจจุบันไม่ตรงกับที่ตรวจสอบไว้';
+  return null;
+}
+export type SectionProvenance = 'verified' | 'sample' | 'unverified' | 'stale';
+/**
+ * verified   — a valid verification record matching the current data;
+ * sample     — sample data (not checked against a standard);
+ * stale      — a verification record exists but no longer matches (or is incomplete);
+ * unverified — entered by the user / provenance unknown, no verification.
+ */
+export function sectionProvenance(s: Section): SectionProvenance {
+  if (s.verification) return sectionVerificationProblem(s) === null ? 'verified' : 'stale';
+  return s.sample ? 'sample' : 'unverified';
+}
+export const SECTION_PROVENANCE_LABEL: Record<SectionProvenance, string> = { verified: 'Verified', sample: 'Sample', unverified: 'Unverified', stale: 'Verification out of date' };
+
+/** Record a check against a standard: snapshot of the current data; the section stops being sample. */
+export function verifySection(p: Project, id: string, v: { standard: string; clause: string; verifiedBy: string; note?: string }, now = new Date()): Project {
+  const cur = p.sections.find(s => s.id === id);
+  if (!cur) throw new Error(`ไม่พบหน้าตัด ${id}`);
+  if (!hasStandardReference(v.standard)) throw new Error('ต้องระบุเอกสารมาตรฐาน (ไม่ใช่ข้อความ Sample)');
+  if (!v.clause.trim() || !v.verifiedBy.trim()) throw new Error('ต้องระบุข้อ/ตาราง และผู้ตรวจสอบ');
+  const verification: SectionVerification = { standard: v.standard.trim(), clause: v.clause.trim(), verifiedBy: v.verifiedBy.trim(), verifiedAt: now.toISOString(), snapshot: sectionSnapshot(cur), note: v.note ?? '' };
+  return { ...p, sections: p.sections.map(s => (s.id === id ? { ...s, sample: false, verification } : s)) };
+}
+
+export function addSection(p: Project, input: NewSection): Project {
+  if ('verification' in input && (input as { verification?: unknown }).verification) throw new Error('บันทึกการตรวจสอบหน้าตัดสร้างได้ผ่าน verifySection เท่านั้น');
+  const s = { ...input, source: input.source ?? '', sample: input.sample ?? false, verification: null };
   const id = s.id ?? nextIds('SEC', p.sections.map(q => q.id), 1)[0];
   if (p.sections.some(q => q.id === id)) throw new Error(`รหัสหน้าตัด ${id} ซ้ำ`);
   if (p.sections.some(q => q.name === s.name)) throw new Error(`ชื่อหน้าตัด "${s.name}" ซ้ำ`);
   if (!p.materials.some(m => m.id === s.materialId)) throw new Error(`ไม่พบวัสดุ ${s.materialId}`);
   const r = computeSectionProps(s);
   if (r.status === 'invalid') throw new Error('ขนาดหน้าตัดไม่ถูกต้อง: ' + r.errors.join(', '));
-  return { ...p, sections: [...p.sections, { ...s, id }] };
+  return { ...p, sections: [...p.sections, { ...s, id } as Section] };
 }
 
-export function updateSection(p: Project, id: string, patch: Partial<Omit<Section, 'id'>>): Project {
+/**
+ * Edit a section. Changing the shape, any dimension or the material revokes an existing verification
+ * (review M-06, Founder condition 5): the record no longer describes the section. The sample flag is
+ * kept (edited sample data is still not verified). Verification is set only through verifySection.
+ */
+export function updateSection(p: Project, id: string, patch: Partial<Omit<Section, 'id' | 'verification'>>): Project {
   const cur = p.sections.find(s => s.id === id);
   if (!cur) throw new Error(`ไม่พบหน้าตัด ${id}`);
+  if ('verification' in patch) throw new Error('บันทึกการตรวจสอบหน้าตัดสร้างได้ผ่าน verifySection เท่านั้น');
   const next: Section = { ...cur, ...patch, dims: { ...cur.dims, ...(patch.dims ?? {}) }, id };
+  if (cur.verification && !sameSnapshot(sectionSnapshot(cur), sectionSnapshot(next))) next.verification = null;
   if (p.sections.some(q => q.id !== id && q.name === next.name)) throw new Error(`ชื่อหน้าตัด "${next.name}" ซ้ำ`);
   if (!p.materials.some(m => m.id === next.materialId)) throw new Error(`ไม่พบวัสดุ ${next.materialId}`);
   const r = computeSectionProps(next);

@@ -1,7 +1,7 @@
 /** Modal dialogs for project, units, grid, story, node, member, library, move/copy, validation. */
 import { useState, type ReactNode } from 'react';
 import { addMaterial, copyMaterial, deleteMaterial, materialUsage, materialUseCount, SAMPLE_SOURCE } from '../core/library/materials';
-import { addSection, computeSectionProps, copySection, deleteSection, SHAPE_INFO, STEEL_SHAPES } from '../core/library/sections';
+import { addSection, computeSectionProps, copySection, deleteSection, SHAPE_INFO, STEEL_SHAPES, sectionProvenance, SECTION_PROVENANCE_LABEL } from '../core/library/sections';
 import { STEEL_TABLE, STEEL_TABLE_SOURCE } from '../core/library/steelTable';
 import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
@@ -375,7 +375,7 @@ function ScheduleDialog() {
   const csv = () => {
     const num = (k: 'structureLength' | 'volume', v: number) => (Number.isFinite(v) ? toInput(k, v) : '');
     const status = (st: ScheduleRow['status']) => (st === 'ok' ? (q.status === 'blocked' ? 'blocked' : 'provisional') : st);
-    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Analytical length (${L})`, `Volume (${V})`, `Steel weight (${du('mass')})`, 'Quantity status'],
+    const text = toCsv(['ID', 'Type', 'Usage', 'Story', 'Section', `Analytical length (${L})`, `Volume (${V})`, `Steel mass (${du('mass')})`, 'Quantity status'],
       shown.map(r => [r.id, r.type, usage(r.usage, r.usageOverridden), r.story, r.section, num('structureLength', r.length), r.status === 'ok' && q.status !== 'blocked' ? num('volume', r.volume) : '', r.status === 'ok' && q.status !== 'blocked' && Number.isFinite(r.weight) ? toInput('mass', r.weight) : '', status(r.status)]))
       + '\r\n' + toCsv(['# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ. Overlaps at joints are not deducted.' + (q.status === 'blocked' ? ` Model has ${q.errorCount} validation error(s): volumes withheld.` : '')], []);
     download('﻿' + text, (p.meta.name || 'project').replace(/[\\/:*?"<>|]+/g, '_') + '-member-schedule.csv', 'text/csv');
@@ -394,7 +394,7 @@ function ScheduleDialog() {
         ))}
       </tbody></table>
       <h4>รายการชิ้นส่วน</h4>
-      <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th><th>Weight</th></tr></thead><tbody>
+      <div style={{ maxHeight: '40vh', overflow: 'auto' }}><table className="tbl" data-testid="schedule-rows"><thead><tr><th>ID</th><th>Usage</th><th>Story</th><th>Section</th><th>Length</th><th>Volume</th><th>Steel mass</th></tr></thead><tbody>
         {shown.map(r => (
           <tr key={r.id}><td><button className="linkish" onClick={() => { select([{ kind: 'member', id: r.id }]); useApp.getState().openDialog(null); }}>{r.id}</button></td>
             <td>{usage(r.usage, r.usageOverridden)}</td><td>{r.story}</td><td>{r.section}</td><td className="num">{fmt('structureLength', r.length)}</td><td className="num">{vol(r.volume, r.status)}</td><td className="num">{Number.isNaN(r.weight) && r.status === 'ok' ? '—' : wt(r.weight, r.status)}</td></tr>
@@ -467,10 +467,10 @@ function SectionDialog() {
   const secLen = (t: string) => fromInput('sectionLength', t, L);
   return (
     <Modal title="Section Library" wide>
-      <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Shape</th><th>Size</th><th>Material</th><th>Status</th><th>Used</th><th /></tr></thead><tbody>
+      <table className="tbl"><thead><tr><th>ID</th><th>Name</th><th>Shape</th><th>Size</th><th>Material</th><th>Status</th><th>Provenance</th><th>Used</th><th /></tr></thead><tbody>
         {p.sections.map(s => (
           <tr key={s.id}><td>{s.id}</td><td><button className="linkish" onClick={() => { select([{ kind: 'section', id: s.id }]); useApp.getState().openDialog(null); }}>{s.name}</button></td><td>{s.shape}</td><td>{secSize(s)}</td><td>{p.materials.find(m => m.id === s.materialId)?.name ?? s.materialId}</td>
-            <td>{(() => { const r = computeSectionProps(s); return r.status === 'ok' ? 'OK' : r.status === 'pending' ? <em className="tag warn">Pending</em> : <em className="tag warn">Invalid</em>; })()}</td><td className="num">{p.members.filter(m => m.sectionId === s.id).length}</td>
+            <td>{(() => { const r = computeSectionProps(s); return r.status === 'ok' ? 'OK' : r.status === 'pending' ? <em className="tag warn">Pending</em> : <em className="tag warn">Invalid</em>; })()}</td><td data-testid={'sec-prov-' + s.id}>{(() => { const v = sectionProvenance(s); return <em className={'tag' + (v === 'verified' ? '' : ' warn')} title={s.source}>{SECTION_PROVENANCE_LABEL[v]}</em>; })()}</td><td className="num">{p.members.filter(m => m.sectionId === s.id).length}</td>
             <td className="nowrap"><button className="mini" title="Copy" onClick={() => apply('คัดลอกหน้าตัด', q => copySection(q, s.id))}>⧉</button><button className="mini" title="Delete" onClick={() => apply('ลบหน้าตัด', q => deleteSection(q, s.id))}>✕</button></td></tr>
         ))}
       </tbody></table>
@@ -493,7 +493,10 @@ function SectionDialog() {
         <button className="btn" data-testid="sec-add" onClick={() => {
           const d: Record<string, number> = {};
           for (const k of SHAPE_INFO[shape].dims) { const v = secLen(dims[k] ?? ''); if (v === null) return useApp.getState().message('error', `${k} ไม่ถูกต้อง`); d[k] = v; }
-          apply('เพิ่มหน้าตัด', q => addSection(q, { name: name || `${shape} ${Object.values(d).join('x')}`, shape, dims: d, materialId: mat }));
+          // schema v8 (review M-06): a section is sample data when it is exactly a row of the sample steel table
+          const row = STEEL_TABLE.find(r => r.shape === shape && Object.keys(r.dims).length === Object.keys(d).length && Object.entries(r.dims).every(([k, v]) => d[k] === v));
+          const prov = row ? { source: STEEL_TABLE_SOURCE, sample: true } : { source: '', sample: false };
+          apply('เพิ่มหน้าตัด', q => addSection(q, { name: name || `${shape} ${Object.values(d).join('x')}`, shape, dims: d, materialId: mat, ...prov }));
         }}>เพิ่ม</button>
       </div>
       {STEEL_SHAPES.has(shape) && <p className="note">หน้าตัดเหล็ก: คุณสมบัติคำนวณจากขนาด ไม่รวมรัศมีมุม/fillet (ค่าต่างจากตารางผู้ผลิตเล็กน้อย) · มุมเหล็กฉากคิดรอบแกนเรขาคณิต ไม่ใช่แกนหลัก · shear center ของหน้าตัดไม่สมมาตรยังไม่คำนวณ · ตารางขนาด: {STEEL_TABLE_SOURCE}</p>}

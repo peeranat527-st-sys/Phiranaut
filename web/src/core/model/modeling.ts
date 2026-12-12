@@ -10,7 +10,7 @@
  */
 import { copyMembers, memberLength, memberQuantityStatus, memberVolume, type CopyReport, type QuantityStatus } from './members';
 import { indexById } from './project';
-import { UNIT_TABLE } from '../units/units';
+import { steelMass } from './mass';
 import { ownerStory, sortedStories, storyAt } from './story';
 import type { Beam, Member, ModelNode, Project, Story } from './schema';
 
@@ -249,7 +249,8 @@ export function memberSchedule(p: Project): { rows: ScheduleRow[]; groups: Sched
     section: secName(m.sectionId),
     length: memberLength(p, m, nodes),
     volume: memberVolume(p, m, nodes),
-    weight: (() => { const mat = mats.get(m.materialId); return mat?.kind === 'steel' ? (memberVolume(p, m, nodes) / UNIT_TABLE.volume['m³']) * mat.density : NaN; })(),
+    // kg (mass); NaN when not steel or when the mass is not representable (review M-01)
+    weight: (() => { const mat = mats.get(m.materialId); return mat?.kind === 'steel' ? steelMass(memberVolume(p, m, nodes), mat.density) : NaN; })(),
     status: memberQuantityStatus(p, m, nodes),
   }));
   rows.sort((a, b) => (a.type === b.type ? a.id.localeCompare(b.id, undefined, { numeric: true }) : a.type === 'column' ? -1 : 1));

@@ -11,11 +11,12 @@
  *                           data, steel sections are pending and excluded).
  * The same rule is used by the engine summary (engine/civilverse_engine/validate.py).
  */
+export { steelMass } from './mass';
 import { indexById } from './project';
 import { foundationQuantities } from './foundations';
 import { memberVolume } from './members';
 import { slabQuantities } from './slabs';
-import { UNIT_TABLE } from '../units/units';
+import { steelMass } from './mass';
 import type { Project } from './schema';
 import { validateProject, type ValidationIssue } from '../validation/validate';
 
@@ -23,7 +24,7 @@ export interface ProjectQuantities {
   status: 'blocked' | 'provisional';
   /** mm³; null when blocked — columns and beams of CONCRETE material (Package 01.8a) */
   grossVolume: number | null;
-  /** kg; null when blocked — columns and beams of STEEL material: area × clear length × density (Package 01.8a) */
+  /** MASS in kg (not weight / force); null when blocked — columns and beams of STEEL material: area × clear length × density (Package 01.8a, review M-01) */
   steelWeight: number | null;
   /** mm³; null when blocked — Package 01.6 foundations (footings B×L×H, piles area × length) */
   footingVolume: number | null;
@@ -47,7 +48,8 @@ export function projectQuantities(p: Project, issues: readonly ValidationIssue[]
     const v = memberVolume(p, m, nodes), mat = mats.get(m.materialId);
     if (!Number.isFinite(v) || !mat || mat.kind === 'rebar') { excluded.push(m.id); continue; }
     // Package 01.8a: steel members are measured by weight, concrete members by volume
-    if (mat.kind === 'steel') steel += (v / UNIT_TABLE.volume['m³']) * mat.density; else vol += v;
+    // review M-01: a mass that is not representable is a validation error (STEEL_MASS_OUT_OF_RANGE), never a silent 0
+    if (mat.kind === 'steel') steel += steelMass(v, mat.density); else vol += v;
   }
   const fq = foundationQuantities(p);
   const sq = slabQuantities(p);

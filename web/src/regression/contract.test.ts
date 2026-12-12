@@ -60,6 +60,18 @@ function schemaCases(): { name: string; text: string }[] {
     mut('v2 file is migrated (N-mm)', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, length: 'mm', force: 'N', moment: 'N·mm', volume: 'mm³' }; }),
     mut('v2 file with unknown unit', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, length: 'inch' }; }),
     mut('v2 file with prototype unit name', r => { r.schemaVersion = 2; r.settings.units = { ...V2_SI, force: 'toString' }; }),
+    // schema v8 (review M-06): every older version migrates to v8; sections without provenance become
+    // unverified (source '', sample false, verification null) — never verified automatically
+    ...[1, 2, 3, 4, 5, 6, 7].map(v => mut(`v${v} file migrates to v8 (sections unverified)`, r => {
+      r.schemaVersion = v;
+      if (v <= 2) r.settings.units = { ...V2_SI };
+      for (const x of r.sections) { delete x.source; delete x.sample; delete x.verification; }
+      r.sections[0].vendorNote = 'kept'; // unknown field survives the migration
+    })),
+    mut('v7 file that already carries a sample flag keeps it', r => { r.schemaVersion = 7; for (const x of r.sections) { delete x.verification; } }),
+    mut('section sample flag as string', r => { r.sections[0].sample = 'true'; }),
+    mut('section verification without snapshot', r => { r.sections[0].sample = false; r.sections[0].verification = { standard: 'Example Std (test)', clause: 'T1', verifiedBy: 'T', verifiedAt: '2026-12-10T00:00:00.000Z', note: '' }; }),
+    mut('unknown field inside a section verification', r => { const x = r.sections[0]; x.sample = false; x.verification = { standard: 'Example Std (test)', clause: 'T1', verifiedBy: 'T', verifiedAt: '2026-12-10T00:00:00.000Z', snapshot: { shape: x.shape, dims: x.dims, materialId: x.materialId }, note: '', reviewer2: 'kept' }; }),
     mut('v2 file without units', r => { r.schemaVersion = 2; delete r.settings.units; }),
     mut('non-integer projectVersion', r => { r.meta.projectVersion = 1.5; }),
     mut('negative projectVersion', r => { r.meta.projectVersion = -1; }),
@@ -116,8 +128,8 @@ function validationCases(): { name: string; project: Project }[] {
   add('duplicate member of different type', p => { const c = col(p); p.members.push({ ...c, id: 'B-900', type: 'beam', storyId: null, usageOverride: null, levelOffsets: { start: 0, end: 0 }, cardinalPoint: 8 } as unknown as Member); });
   add('section problems', p => {
     p.sections[0].dims.b = 0;
-    p.sections.push({ id: 'SEC-H', name: 'H 200', shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 }, materialId: p.materials[0].id });
-    p.sections.push({ id: 'SEC-MISS', name: 'rect missing h', shape: 'rect', dims: { b: 200 }, materialId: 'MAT-404' });
+    p.sections.push({ id: 'SEC-H', name: 'H 200', shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 }, materialId: p.materials[0].id, source: '', sample: false, verification: null });
+    p.sections.push({ id: 'SEC-MISS', name: 'rect missing h', shape: 'rect', dims: { b: 200 }, materialId: 'MAT-404', source: '', sample: false, verification: null });
   });
   add('material problems', p => {
     const c = p.materials.find(m => m.kind === 'concrete')!;
@@ -253,17 +265,47 @@ function validationCases(): { name: string; project: Project }[] {
   });
   // Package 01.8a: steel sections (properties, invalid proportions, weight, material mismatch)
   const steelBeam = (p: Project, sec: Record<string, unknown>, mat = 'MAT-S245') => {
-    p.sections.push({ id: 'SEC-ST', name: 'steel', materialId: mat, ...sec } as Project['sections'][number]);
+    p.sections.push({ id: 'SEC-ST', name: 'steel', materialId: mat, source: '', sample: false, verification: null, ...sec } as Project['sections'][number]);
     lone(p, [90000, 0, 0], [96000, 0, 0], { sectionId: 'SEC-ST', materialId: mat, cardinalPoint: 8 });
   };
   add('steel H beam measured by weight', p => steelBeam(p, { shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } }));
-  add('steel lipped channel and tube', p => { steelBeam(p, { shape: 'lippedChannel', dims: { h: 100, b: 50, c: 20, t: 3.2 } }); p.sections.push({ id: 'SEC-T', name: 'tube', shape: 'CHS', dims: { d: 89.1, t: 3.2 }, materialId: 'MAT-S245' }); });
+  add('steel lipped channel and tube', p => { steelBeam(p, { shape: 'lippedChannel', dims: { h: 100, b: 50, c: 20, t: 3.2 } }); p.sections.push({ id: 'SEC-T', name: 'tube', shape: 'CHS', dims: { d: 89.1, t: 3.2 }, materialId: 'MAT-S245', source: '', sample: false, verification: null }); });
+  // independent review M-01: steel mass must be representable (underflow, member overflow, total overflow)
+  const steelDensity = (p: Project, d: number) => { (p.materials.find(m => m.id === 'MAT-S245') as { density: number }).density = d; };
+  const steelLine = (p: Project, k: number, y: number, length: number) => {
+    p.nodes.push({ id: `N-M${k}A`, x: 90000, y, z: 0, storyId: null, grid: { x: null, y: null }, restraintId: null, metadata: {} },
+      { id: `N-M${k}B`, x: 90000 + length, y, z: 0, storyId: null, grid: { x: null, y: null }, restraintId: null, metadata: {} });
+    p.members.push({ ...beam(p), id: `B-M${k}`, startNode: `N-M${k}A`, endNode: `N-M${k}B`, storyId: null, cardinalPoint: 8, levelOffsets: { start: 0, end: 0 }, offsets: { start: 0, end: 0 }, sectionId: 'SEC-ST', materialId: 'MAT-S245' } as Member);
+  };
+  add('steel mass underflows (density 5e-324)', p => { steelBeam(p, { shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } }); steelDensity(p, 5e-324); });
+  add('steel member mass overflows', p => {
+    steelBeam(p, { shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } });
+    steelLine(p, 1, 5000, 600000); // 600 m: 1.5672 m³
+    steelDensity(p, 1.7e308);
+  });
+  add('steel total mass overflows, each member finite', p => {
+    steelBeam(p, { shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } });
+    steelLine(p, 1, 5000, 600000);
+    steelLine(p, 2, 9000, 600000);
+    steelDensity(p, 1e308); // 2 × 1.5672e308 > max double
+  });
   add('steel angle web too thick', p => steelBeam(p, { shape: 'angle', dims: { h: 50, b: 50, t: 50 } }));
   add('steel channel with concrete material', p => steelBeam(p, { shape: 'channel', dims: { h: 150, b: 75, tw: 6.5, tf: 10 } }, 'MAT-C24'));
   add('slab level out of range', p => { const st = p.stories.find(s => s.id === slab(p, 'SL-009').storyId)!; st.elevation = 1.7e308; slab(p, 'SL-009').levelOffset = 1.7e308; });
+  // schema v8 (review M-06): section verification against the current data (snapshot)
+  const verifySec = (p: Project, i: number) => {
+    const x = p.sections[i];
+    x.sample = false;
+    x.verification = { standard: 'Example Standard 2026 (test)', clause: 'Table 1', verifiedBy: 'Test Engineer', verifiedAt: '2026-12-10T00:00:00.000Z', snapshot: { shape: x.shape, dims: { ...x.dims }, materialId: x.materialId }, note: 'contract test data' };
+  };
+  add('no issue: section verified, snapshot matches', p => verifySec(p, 0));
+  add('section verification stale after a dimension change', p => { verifySec(p, 0); p.sections[0].dims.b += 50; });
+  add('section verification stale after a material change', p => { verifySec(p, 0); p.sections[0].materialId = p.materials.find(m => m.kind === 'concrete' && m.id !== p.sections[0].materialId)!.id; });
+  add('section verified but still marked sample', p => { verifySec(p, 1); p.sections[1].sample = true; });
+  add('section verification names no standard', p => { verifySec(p, 0); p.sections[0].verification!.standard = 'SAMPLE DATA'; });
   // 01.5 review M02
   add('cardinal 11 on channel is pending', p => {
-    p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id });
+    p.sections.push({ id: 'SEC-CH', name: 'C 300', shape: 'channel', dims: { h: 300, b: 100, tw: 6, tf: 10 }, materialId: p.materials[0].id, source: '', sample: false, verification: null });
     lone(p, [90000, 0, 0], [94000, 0, 0], { sectionId: 'SEC-CH', cardinalPoint: 11 });
   });
   // Package 01.9a: steel roof trusses on the Roof level (webs pinned, verticals are framing)
@@ -324,7 +366,7 @@ describe('TS ↔ Python contract files', () => {
       try {
         const r = parseProjectWithReport(c.text);
         // Package 01.3: a migrated file also records the resulting display units, so the engine must migrate them the same way
-        return { name: c.name, text: c.text, tsAccepts: true, unknownFields: r.unknownFields, migratedFrom: r.migratedFrom, ...(r.migratedFrom === null ? {} : { units: r.project.settings.units }) };
+        return { name: c.name, text: c.text, tsAccepts: true, unknownFields: r.unknownFields, migratedFrom: r.migratedFrom, ...(r.migratedFrom === null ? {} : { units: r.project.settings.units, sectionProvenance: r.project.sections.map(x => [x.id, x.source, x.sample, x.verification]) }) };
       } catch {
         return { name: c.name, text: c.text, tsAccepts: false, unknownFields: [] as string[], migratedFrom: null };
       }
