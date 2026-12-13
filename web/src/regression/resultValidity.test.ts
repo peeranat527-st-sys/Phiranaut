@@ -7,6 +7,7 @@ import { buildDemoProject } from '../core/demo/demoModel';
 import { DISPLAY_ONLY, engineeringInputKey } from '../core/model/dependency';
 import type { Project } from '../core/model/schema';
 import { UNIT_PRESETS } from '../core/units/units';
+import { PIN_RELEASE } from '../core/model/trusses';
 
 const base = () => {
   const p = buildDemoProject(new Date(0));
@@ -50,6 +51,39 @@ describe('result validity (engineering input key)', () => {
     ];
     for (const [name, edit] of cases) expect(changed(edit), name).toBe(true);
   });
+  // review observation 8.1: assignments must point at definitions that exist in the same project
+  it('support / release ASSIGNMENT changes with real references → OUTDATED', () => {
+    const fixture = () => {
+      const p = buildDemoProject(new Date(0));
+      p.future.boundaryConditions = [
+        { id: 'BC-FIX', name: 'Fixed', dof: [true, true, true, true, true, true] },
+        { id: 'BC-PIN', name: 'Pinned', dof: [true, true, true, false, false, false] },
+      ];
+      p.future.endReleases = [JSON.parse(JSON.stringify(PIN_RELEASE))];
+      const base = p.nodes.filter(n => n.z === Math.min(...p.nodes.map(q => q.z)));
+      for (const n of base) n.restraintId = 'BC-FIX';
+      return p;
+    };
+    const p0 = fixture();
+    const bcIds = new Set(p0.future.boundaryConditions.map(b => b.id)), relIds = new Set(p0.future.endReleases.map(r => r.id));
+    expect(p0.nodes.filter(n => n.restraintId !== null).every(n => bcIds.has(n.restraintId!))).toBe(true);
+    expect(relIds.has('R-PIN')).toBe(true);
+    const key0 = engineeringInputKey(p0);
+    const edits: [string, (p: Project) => void][] = [
+      ['Node.restraintId BC-FIX → BC-PIN (both defined)', p => { p.nodes.find(n => n.restraintId === 'BC-FIX')!.restraintId = 'BC-PIN'; }],
+      ['Node.restraintId BC-FIX → none', p => { p.nodes.find(n => n.restraintId === 'BC-FIX')!.restraintId = null; }],
+      ['support definition BC-FIX → pinned DOF while assigned', p => { p.future.boundaryConditions[0].dof = [true, true, true, false, false, false]; }],
+      ['release assignment none → R-PIN (defined)', p => { p.members[0].releaseId = 'R-PIN'; }],
+      ['release definition R-PIN: torsion released too', p => { p.future.endReleases[0].start[3] = true; }],
+    ];
+    for (const [name, edit] of edits) {
+      const q = fixture(); edit(q);
+      expect(engineeringInputKey(q), name).not.toBe(key0);
+    }
+    // the same data rebuilt gives the same key (no false OUTDATED)
+    expect(engineeringInputKey(fixture())).toBe(key0);
+  });
+
   it('key ignores property order (stable JSON)', () => {
     const a = base(); const b = base();
     b.nodes[0] = Object.fromEntries(Object.entries(b.nodes[0]).reverse()) as typeof b.nodes[0];

@@ -9,13 +9,20 @@ import { fromCanonical } from '../units/units';
  * explicit sign and the unit, whatever the display units are: "±0.00 m", "+3.20 m", "-1.50 m".
  * The sign follows the ROUNDED value, so −4 mm reads "±0.00 m" (never "-0.00 m"). The stored
  * elevation (mm) is never changed. A value that cannot be represented in m reads "—".
+ *
+ * Rounding policy (review observation 8.2): to the nearest 0.01 m, halves AWAY FROM ZERO
+ * (5 mm → +0.01 m, -5 mm → -0.01 m, 1005 mm → +1.01 m). Number.toFixed() is not used: it rounds the
+ * binary value of mm/1000, so 15 mm gave 0.01 but 25 mm gave 0.03. The value is converted to cm
+ * through units.ts (exact for whole mm), rounded once, and written with integer digits only.
  */
 export function formatStoryLevel(elevationMm: number): string {
-  let m: number;
-  try { m = fromCanonical('length', elevationMm, 'm'); } catch { return '—'; }
-  const text = Math.abs(m).toFixed(2);
-  if (Number(text) === 0) return '±0.00 m';
-  return `${m > 0 ? '+' : '-'}${text} m`;
+  let cm: number;
+  try { cm = fromCanonical('length', elevationMm, 'cm'); } catch { return '—'; }
+  const hundredths = Math.round(Math.abs(cm)); // Math.round on a non-negative value = half away from zero
+  if (!Number.isSafeInteger(hundredths)) return '—';
+  if (hundredths === 0) return '±0.00 m';
+  const whole = Math.floor(hundredths / 100), frac = hundredths % 100;
+  return `${cm > 0 ? '+' : '-'}${whole}.${String(frac).padStart(2, '0')} m`;
 }
 
 export function sortedStories(p: Project): Story[] {
