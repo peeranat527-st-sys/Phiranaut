@@ -20,6 +20,14 @@
 - Validation (TS + Python): `INVALID_RELEASE_REF` (error) และไม่เตือน `VERTICAL_BEAM` สำหรับตัวตั้งของโครงถัก (`metadata.trussRole`)
 
  — 2026-12-11 — Package 01.8a หน้าตัดเหล็ก (schema v7)
+## [0.1.9-r2] — 2026-12-12 — แก้ตาม Independent Review (GPT) ของ PR #12 · ได้ schema v8 จาก PR #11
+- **M-02 / M-04:** ตัวสร้างหลังคาไม่แบ่งคานที่มี member load, การอ้างอิงทางวิศวกรรม หรือ extension field — ปฏิเสธทั้งชุดพร้อมบอก path (ADR-031)
+- **M-03:** มุมมอง 2D และ preview ไม่ใช้ `Math.min(...array)` แล้ว โมเดล 30,000 ชิ้นแสดงได้
+- **M-05:** หน้าตัดตัวอย่างของหลังคาใช้ซ้ำเฉพาะเมื่อข้อมูลตรงกันทุกค่า ไม่ใช่แค่ชื่อ
+- **M-06:** หน้าตัดตัวอย่างของตัวสร้างหลังคาเป็น Sample พร้อม source
+- **m-03:** แก้ถ้อยคำระยะแปใน TEST_REPORT
+- เอกสาร handoff: FIX_RESPONSE, ENGINEERING_READINESS_AUDIT, ANALYTICAL_MODEL_ARCHITECTURE_PROPOSAL, CONTINUOUS_LOAD_PATH_PROPOSAL, REVIEW_REQUEST
+
 ## [0.1.9-r1] — 2026-12-11 — แก้ตาม Codex review ของ PR #12
 - สร้างโครงหลังคาไม่ได้ (แจ้งเหตุผล) เมื่อจุดรองรับใหม่ตกอยู่ในช่วง end offset ของคานเดิม แทนการสร้างคานที่ยาวติดลบ
 - แปลน 2D ชั้น Roof แสดงจันทัน อกไก่ แป ที่อยู่เหนือระดับชั้น

@@ -11,6 +11,10 @@
   - แผ่นมุงหลังคาและน้ำหนักบรรทุก (Package 02)
   - การตรวจเสถียรภาพของ release ทั้งโมเดล (ทำพร้อม solver)
   - ดั้งสร้างได้เฉพาะตรงคาน/จุดต่อที่ระดับชายคา
+## Package 01.9 — Independent Review (GPT) (2026-12-12 · HOLD MERGE รอ Independent Re-review)
+- แก้ M-02, M-03, M-04, M-05, M-06 (ส่วนหลังคา), m-03 · ได้ schema v8 จาก PR #11 · ADR-031
+- ข้อเสนอสถาปัตยกรรม (ยังไม่พัฒนา): analytical model 3 ชั้น, continuous load path, Package 01.10 ก่อน Package 02
+
 ## Package 01.8a — Independent Review (GPT) · schema v8 (2026-12-12 · HOLD MERGE รอ Independent Re-review)
 - แก้ M-01 (มวลเหล็กที่แทนค่าไม่ได้), M-06 (ที่มา/การตรวจสอบหน้าตัด · schema v8 Founder อนุมัติ), m-01 (เอกสาร schema), m-02 (เทสต์เวลา)
 - ADR-030 · ไม่ได้ merge เข้า main

@@ -12,6 +12,22 @@
 
 ## Package 01.9 — โครงหลังคาเหล็ก และมุมมอง 2D (2026-12-11)
 Windows 11, Node (local), Python venv · รันจริงบน branch `feature/package-01-9-roofs-views`
+## Package 01.9 — แก้ตาม Independent Review (GPT) ของ PR #12 (2026-12-13)
+Windows 11 รันจริงบน branch `feature/package-01-9-roofs-views` (รวม PR #11 ถึง `7ee79bb`) · log: `deliverables/pr11-12-closeout/logs/PR12_*.log`
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npm ci` | ✅ found 0 vulnerabilities |
+| `cd web; npm test` | ✅ exit 0 · 326 / 326 ในเครื่อง = 322 เทสต์ที่ commit + 4 เทสต์ reproduction/investigation ใน `_repro/` (ไม่ได้ commit) |
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npm run build` | ✅ |
+| `cd web; npm run e2e` | ✅ 19 / 19 |
+| `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 233 / 233 |
+| Browser console (dev server, built-in browser) | ✅ ไม่มี error / warning · Section Library มี Provenance · สร้างหลังคาได้ · หลังคาถูกปฏิเสธเมื่อมี member load |
+
+- `package01_9_review.test.ts` 13 tests: ก่อนแก้ fail 11 (M-02 ×3, M-04 ×1, M-05/M-06 ×6, M-03 30,000 ชิ้น `RangeError`) · หลังแก้ผ่าน 13
+- benchmark 4,080 ชิ้น fail 1 ครั้งระหว่างรันเต็มชุด → เปลี่ยนเป็น median 3 รอบ (`7ee79bb` บน PR #11) แล้วรันเต็มชุดผ่าน 2 ครั้งติดกัน
+
 ## Package 01.8a — แก้ตาม Independent Review (GPT) ของ PR #11 · schema v8 (2026-12-12)
 Windows 11 รันจริงบน branch `feature/package-01-8a-steel-sections` · รายละเอียดแต่ละข้อ: [FIX_RESPONSE_PR_11_12.md](handoff/FIX_RESPONSE_PR_11_12.md)
 

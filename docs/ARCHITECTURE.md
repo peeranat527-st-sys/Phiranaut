@@ -294,6 +294,13 @@
 - **การตัดสินใจ M-01:** `steelMass()` (TS) / `steel_mass()` (Python) คืน NaN เมื่อผลไม่ใช่จำนวนจำกัด หรือผลคูณบวกต่ำกว่า double ปกติที่เล็กที่สุด (2⁻¹⁰²²) · validation รายงาน `STEEL_MASS_OUT_OF_RANGE` / `STEEL_MASS_TOTAL_OUT_OF_RANGE` (error) ปริมาณจึงถูก block · ไม่ได้ตั้ง density ต่ำสุดทางวิศวกรรมเอง · UI เรียกค่าเป็น "มวล (kg)" เพราะน้ำหนัก (N) = มวล × g เป็นงาน Package 02 · ชื่อ field `steelWeight` คงไว้
 - **ผลต่อฟังก์ชันเดิม:** `addSection` รับ provenance (default ผู้ใช้ป้อนเอง) และปฏิเสธ verification ที่ส่งมาตรง ๆ · `updateSection` ยกเลิก verification เมื่อข้อมูลสาระสำคัญเปลี่ยน · ไม่มีฟังก์ชันถูกลบ
 
+### ADR-031 การแบ่งคานอัตโนมัติปฏิเสธเมื่อมีข้อมูลที่จัดสรรไม่ได้ และหน้าตัดตัวอย่างหลังคาใช้ซ้ำเฉพาะเมื่อตรงทุกค่า (independent review M-02, M-04, M-05 · Package 01.9)
+- **บริบท:** `splitBeamsAt()` (ADR-028) แบ่งคานโดยไม่ดู `future.memberLoads`, การอ้างอิงอื่น และ field ที่ไม่รู้จัก · `ensureSample*Sections` หา section ด้วยชื่อ
+- **การตัดสินใจ:**
+  - `splitBlockers()` ตรวจก่อนแก้ข้อมูล: member load, ค่าที่เท่ากับ id คานในข้อมูลวิศวกรรม/field ที่ไม่รู้จัก, extension field ของคานและใน offsets/levelOffsets → ปฏิเสธทั้งคำสั่ง (all-or-nothing) พร้อมรายการ path · ไม่ remap load (ยังไม่มีสเปกที่อนุมัติ — Package 02 ต้องรักษาแรงลัพธ์และโมเมนต์ ดู ANALYTICAL_MODEL_ARCHITECTURE_PROPOSAL)
+  - `ensureSampleSections()` ใช้ซ้ำเมื่อ shape, dims ทุกค่า, material, sample, source ตรงกันและไม่มี verification · ไม่ตรง → เพิ่มใหม่ชื่อไม่ซ้ำ · หน้าตัดใหม่ `sample: true` (schema v8)
+- **ผลต่อฟังก์ชันเดิม:** ตัวสร้างหลังคาที่เคยสำเร็จบนโมเดลที่มี member load บนคานชายคา จะถูกปฏิเสธพร้อมเหตุผล · ไม่มีฟังก์ชันถูกลบ (`ensureSampleRoofSections` / `ensureSampleRafterSections` คง signature เดิม)
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```
