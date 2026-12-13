@@ -1,5 +1,13 @@
 # DEVELOPMENT_STATUS — Module 02 / Package 01 – 01.7
 
+
+## Engineering Foundation Audit (2026-12-13 · branch `feature/engineering-foundation-audit` จาก PR #12 · HOLD MERGE)
+- ตรวจ repo เทียบ GitHub: main `094e4a6`, PR #11 `7ee79bb`, PR #12 `de789f9`, schema v8 — ตรงทั้งหมด
+- แก้ F-01 (shortcut หลัง dialog), F-02 (factor หน่วยนอก units) · ขยายหน่วย + unit contract ข้ามภาษา (ADR-032) · ไม่แก้ schema
+- ตรวจกฎกระทรวง 2566 (ราชกิจจาฯ 140/54ก), กฎกระทรวงแผ่นดินไหว 2564, ประกาศ มท. แผ่นดินไหว 2564, มอก. 20, มอก. 1227 จากไฟล์ทางการ · ยังไม่มีค่าใดถูกนำเข้าโปรแกรม
+- แผนและสเปก 11 ฉบับใน `docs/handoff/` · Roadmap Phase A–H และคำถาม Founder D-01..D-14, F-DOC-01..06
+- **ไม่ได้ทำ (ตามคำสั่ง):** Package 02, solver, design engine, schema change
+
 อัปเดต: 2026-12-11
 
 ## Package 01.9 — โครงหลังคาเหล็ก และมุมมอง 2D (ไม่แก้ schema · รอ Codex ตรวจ)

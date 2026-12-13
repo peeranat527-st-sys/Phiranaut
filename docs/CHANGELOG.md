@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.9-audit] — 2026-12-13 — Engineering Foundation Audit (ไม่แก้ schema · ไม่ merge main)
+- **F-01 (Major):** shortcut Delete / Ctrl+Z / Ctrl+Y / F / Ctrl+S ไม่ทำงานกับโมเดลขณะเปิด dialog (เดิมลบองค์อาคารที่เลือกอยู่หลัง dialog ได้) · e2e `foundation-audit.spec.ts`
+- **F-02 (Minor):** ข้อความเตือนระยะแปและป้ายระดับชั้นแปลงหน่วยผ่าน `units.ts` แทน `/1000` (AGENTS.md ข้อ 7) · การแสดงผลไม่เปลี่ยน
+- หน่วยใหม่ (TS + Python, ไม่ใช่ display kind): unitWeight, subgradeModulus, massPerLength, massPerArea, translationalStiffness, rotationalStiffness, massMomentOfInertia, temperatureChange (ΔT), thermalExpansion · `weightFromMass`, `unitWeightFromDensity` (ต้องส่ง gravity) · ADR-032
+- Unit contract ข้ามภาษา `samples/unit-contract.json` (TS สร้าง, Python ตรวจเท่ากันทุกบิต)
+- เอกสาร `docs/handoff/`: FULL_ENGINEERING_GAP_ANALYSIS, THAI_ENGINEERING_STANDARDS_REGISTER (ตรวจกับราชกิจจานุเบกษา/สมอ.), THAI_MATERIAL_AND_SECTION_LIBRARY_PLAN, ENGINEERING_UNIT_AUDIT, MODELLING_WORKFLOW_AND_UX_PLAN, SUPPORT_AND_CONNECTIVITY_SPEC, LOAD_SYSTEM_AND_LOAD_PATH_SPEC, WHOLE_BUILDING_ACCEPTANCE_PLAN, MASTER_DEVELOPMENT_ROADMAP, FOUNDER_DECISION_REQUIRED, INDEPENDENT_REVIEW_REQUEST
+
+
 ## [0.1.9] — 2026-12-11 — Package 01.9 โครงหลังคาเหล็ก และมุมมอง 2D (ไม่แก้ schema)
 ต่อจาก 01.8a (ใช้ตัวซี `lippedChannel` และคุณสมบัติหน้าตัดเหล็กของ 01.8a) · ศึกษาแนวคิดจาก Revit / Robot: [ROOF_FRAMING_STUDY.md](ROOF_FRAMING_STUDY.md)
 - **01.9a Model › Roof Truss:** โครงถักเหล็ก Howe, Pratt, Warren, Fink, King post แบบจั่ว เพิง และคอร์ดขนาน พร้อมแปและค้ำยัน X ช่องริม

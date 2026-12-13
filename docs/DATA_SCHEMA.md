@@ -1,5 +1,8 @@
 # DATA_SCHEMA — Project file `.cvp.json` (schema v8)
 
+
+> **Unit contract (2026-12-13 · ไม่แก้ schema):** ตารางหน่วย TS และ Python ต้องเท่ากันทุกบิต ตรวจโดย `samples/unit-contract.json` · `Material.density` คือ **mass density (kg/m³)** ไม่ใช่ unit weight — แปลงเป็นแรงด้วย `unitWeightFromDensity(ρ, g)` ที่ต้องระบุ gravity ของการวิเคราะห์ · dimension ใหม่ (unitWeight, subgradeModulus, stiffness, ΔT ฯลฯ) ยังไม่มีใน `settings.units` (ดู ENGINEERING_UNIT_AUDIT)
+
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
 - **ตัวเลขทุกตัวในไฟล์ใช้หน่วย canonical:** mm, N, MPa, kg, rad, kg/m³

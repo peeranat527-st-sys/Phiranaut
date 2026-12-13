@@ -1,5 +1,23 @@
 # TEST_REPORT
 
+## Engineering Foundation Audit (2026-12-13)
+Windows 11 รันจริงบน branch `feature/engineering-foundation-audit` (ฐาน `de789f9`) · log: `deliverables/foundation-audit/logs/`
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npm ci` | ✅ exit 0 |
+| `cd web; npm test` | ✅ 21 files · 327 / 327 (รวม unit contract 3 เทสต์ใหม่) |
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npm run build` | ✅ |
+| `cd web; npm run e2e` | ✅ 20 / 20 (รวม `foundation-audit.spec.ts` ใหม่) · console.error 0 · console.warn 22 = `THREE.Clock deprecated` (ไลบรารี three) |
+| `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 661 passed (รวม `test_unit_contract.py` 428) · 1 warning: Starlette `httpx` deprecation (ไลบรารี) |
+| Production smoke (`vite preview`, built-in browser) | ✅ โหลดได้ · F-01 ในตัว build จริง: เปิด dialog กด Delete/Ctrl+Z/F → 87 → 87, ปิดแล้ว Delete → 86, undo → 87 |
+
+- F-01 reproduction: ก่อนแก้ e2e fail `Expected: 87, Received: 86` · หลังแก้ผ่าน
+- F-02: เทสต์เดิม `package01_5.test.ts:245` (ป้าย "Floor 2 +3.00") ผ่านทั้งก่อนและหลัง = การแสดงผลไม่เปลี่ยน
+- Observation O-01: handler keydown เรียก `e.target.closest` จะ throw ถ้ามี event ถูก dispatch บน `window` โดยตรง (พบจากสคริปต์ทดสอบของผู้ตรวจเท่านั้น ผู้ใช้กดคีย์จริงไม่เกิด) · ไม่แก้รอบนี้
+
+
 ## Package 01.9 — แก้ตาม Codex review ของ PR #12 (2026-12-11)
 | ข้อ | การแก้ |
 |---|---|

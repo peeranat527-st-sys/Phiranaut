@@ -301,6 +301,17 @@
   - `ensureSampleSections()` ใช้ซ้ำเมื่อ shape, dims ทุกค่า, material, sample, source ตรงกันและไม่มี verification · ไม่ตรง → เพิ่มใหม่ชื่อไม่ซ้ำ · หน้าตัดใหม่ `sample: true` (schema v8)
 - **ผลต่อฟังก์ชันเดิม:** ตัวสร้างหลังคาที่เคยสำเร็จบนโมเดลที่มี member load บนคานชายคา จะถูกปฏิเสธพร้อมเหตุผล · ไม่มีฟังก์ชันถูกลบ (`ensureSampleRoofSections` / `ensureSampleRafterSections` คง signature เดิม)
 
+### ADR-032 ขยายตารางหน่วยแบบไม่แก้ schema, unit contract ข้ามภาษา และ dialog เป็นเจ้าของคีย์บอร์ด (Engineering Foundation Audit · 2026-12-13)
+- **บริบท:** Founder directive Part 3 ต้องการหน่วย unit weight, subgrade modulus, spring, mass/length, mass/area, mass moment of inertia, ΔT, thermal expansion และการแยกมวลกับน้ำหนัก · ตาราง TS/Python ดูแลด้วยมือโดยไม่มีเทสต์ข้ามภาษา · พบ F-01 (shortcut ทำงานกับโมเดลหลัง dialog) และ F-02 (`/1000` นอกไฟล์หน่วย)
+- **การตัดสินใจ:**
+  - เพิ่มเป็น **dimension** ใน `UNIT_TABLE` (TS) และ `UNIT_TABLE` ใน `units.py` เท่านั้น ไม่เพิ่ม `QUANTITY_KINDS` เพราะ `settings.units` ถูก schema บังคับครบทุก kind → ไม่ bump schema (display kinds ใหม่รอ D-05)
+  - unitWeight แยกจาก subgradeModulus และ translationalStiffness แยกจาก forcePerLength แม้มิติเท่ากัน เพื่อกันการใช้ผิดความหมาย
+  - `weightFromMass(kg, g)` / `unitWeightFromDensity(ρ, g)` บังคับส่ง gravity — STANDARD_GRAVITY ใช้นิยาม kgf/tf เท่านั้น ไม่ใช่ค่าแรงโน้มถ่วงของการวิเคราะห์
+  - อุณหภูมิรองรับเฉพาะ ΔT (ตารางเป็นตัวคูณล้วน ไม่มี offset)
+  - `samples/unit-contract.json` สร้างจาก TS (`UPDATE_SAMPLES=1`) และ Python ต้องได้ค่าเท่ากันทุกบิต
+  - keydown handler ใน `App.tsx` คืนทันทีเมื่อ `dialog !== null` (หลังจัดการ Escape)
+- **ผลต่อฟังก์ชันเดิม:** ไม่มีฟังก์ชันถูกลบหรือเปลี่ยน signature · ป้ายระดับชั้นแสดงเหมือนเดิม · shortcut ไม่ทำงานระหว่างเปิด dialog (ตั้งใจ)
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```
