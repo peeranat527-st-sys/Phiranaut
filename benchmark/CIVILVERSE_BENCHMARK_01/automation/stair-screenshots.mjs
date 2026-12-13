@@ -12,7 +12,7 @@ try {
   await page.waitForTimeout(1500);
   await S.activateStory('GROUND-FLOOR');
   await page.locator('.visibility select').selectOption('active');
-  await S.cmd('select B-591'); await S.menu('View', 'Isometric View'); await S.menu('View', 'Fit to View');
+  await S.cmd('select ' + (process.argv[4] ?? 'B-591')); await S.menu('View', 'Isometric View'); await S.menu('View', 'Fit to View');
   await page.waitForTimeout(800); await page.screenshot({ path: out('screenshots/' + (process.argv[3] ?? 'Stair') + '-3D-GF-filter.png') });
   await S.menu('View', 'Side View'); await S.menu('View', 'Fit to View');
   await page.waitForTimeout(800); await page.screenshot({ path: out('screenshots/' + (process.argv[3] ?? 'Stair') + '-Side-GF-filter.png') });

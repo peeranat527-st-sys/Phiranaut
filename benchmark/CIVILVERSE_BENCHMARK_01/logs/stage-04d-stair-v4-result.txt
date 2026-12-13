@@ -1,0 +1,62 @@
+OPEN v1: Nodes 367 · Columns 47 · Beams 633
+SECTION ST1: 
+DELETE B-011: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 632
+DELETE B-014: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 631
+DELETE B-025: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 630
+DELETE B-027: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 629
+DELETE B-032: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 628
+DELETE B-046: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 627
+DELETE B-047: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 626
+DELETE B-050: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 47 · Beams 625
+DELETE C-023: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 46 · Beams 625
+DELETE C-024: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 367 · Columns 45 · Beams 625
+GROUND-FLOOR beam A 2 A ST [B1 RC 200x400]: info: PM > beam A 2 A ST | success: PM สร้างคาน B-591
+GROUND-FLOOR beam A ST A 3 [B1 RC 200x400]: info: PM > beam A ST A 3 | success: PM สร้างคาน B-592
+GROUND-FLOOR beam B 2 B ST [B1 RC 200x400]: info: PM > beam B 2 B ST | success: PM สร้างคาน B-593
+GROUND-FLOOR beam B ST B 3 [B1 RC 200x400]: info: PM > beam B ST B 3 | success: PM สร้างคาน B-594
+SECOND-FLOOR beam A 2 A ST [B2 RC 200x450]: info: PM > beam A 2 A ST | success: PM สร้างคาน B-595
+SECOND-FLOOR beam A ST A 3 [B2 RC 200x450]: info: PM > beam A ST A 3 | success: PM สร้างคาน B-596
+SECOND-FLOOR beam A 2 S 2 [B2 RC 200x450]: info: PM > beam A 2 S 2 | success: PM สร้างคาน B-597
+SECOND-FLOOR beam S 2 B 2 [B2 RC 200x450]: info: PM > beam S 2 B 2 | success: PM สร้างคาน B-598
+SECOND-FLOOR beam A 3 S 3 [B2 RC 200x450]: info: PM > beam A 3 S 3 | success: PM สร้างคาน B-599
+SECOND-FLOOR beam S 3 B 3 [B2 RC 200x450]: info: PM > beam S 3 B 3 | success: PM สร้างคาน B-600
+SECOND-FLOOR beam S 2 S ST [B1 RC 200x400]: info: PM > beam S 2 S ST | success: PM สร้างคาน B-601
+SECOND-FLOOR beam S ST S 3 [B1 RC 200x400]: info: PM > beam S ST S 3 | success: PM สร้างคาน B-602
+Column C-023 lower (A-3 GF -> landing) [C2 RC 300x300] (0,8,0) -> (0,8,1.6): success: PM สร้าง C-048
+Column C-023 upper (A-3 landing -> 2F) [C2 RC 300x300] (0,8,1.6) -> (0,8,3.2): success: PM สร้าง C-049
+Column C-024 lower (B-3 GF -> landing) [C2 RC 300x300] (4,8,0) -> (4,8,1.6): success: PM สร้าง C-050
+Column C-024 upper (B-3 landing -> 2F) [C2 RC 300x300] (4,8,1.6) -> (4,8,3.2): success: PM สร้าง C-051
+Beam GF STAIR FOOT BEAM A-ST -> foot [B1 RC 200x400] (0,5,0) -> (0.5,5,0): success: PM สร้าง B-603
+Beam GF STAIR FOOT BEAM foot -> B-ST [B1 RC 200x400] (0.5,5,0) -> (4,5,0): success: PM สร้าง B-604
+Beam 2F B-046 A-ST -> flight 2 top [B1 RC 200x400] (0,5,3.2) -> (1.7,5,3.2): success: PM สร้าง B-605
+Beam 2F B-046 flight 2 top -> S-ST [B1 RC 200x400] (1.7,5,3.2) -> (2.2,5,3.2): success: PM สร้าง B-606
+Beam LANDING BEAM A-3 -> strip 1 [B1 RC 200x400] (0,8,1.6) -> (0.5,8,1.6): success: PM สร้าง B-607
+Beam LANDING BEAM strip 1 -> strip 2 [B1 RC 200x400] (0.5,8,1.6) -> (1.7,8,1.6): success: PM สร้าง B-608
+Beam LANDING BEAM strip 2 -> B-3 [B1 RC 200x400] (1.7,8,1.6) -> (4,8,1.6): success: PM สร้าง B-609
+Beam FLIGHT 1 (GF foot -> landing edge) [ST1 RC stair waist strip 1000x150] (0.5,5,0) -> (0.5,7,1.6): success: PM สร้าง B-610
+Beam FLIGHT 1 landing strip (-> landing beam) [ST1 RC stair waist strip 1000x150] (0.5,7,1.6) -> (0.5,8,1.6): success: PM สร้าง B-611
+Beam FLIGHT 2 landing strip (landing beam ->) [ST1 RC stair waist strip 1000x150] (1.7,8,1.6) -> (1.7,7,1.6): success: PM สร้าง B-612
+Beam FLIGHT 2 (landing edge -> 2F beam) [ST1 RC stair waist strip 1000x150] (1.7,7,1.6) -> (1.7,5,3.2): success: PM สร้าง B-613
+LANDING INFILL between strips X1.0-1.2 Y7-8 +1.600 t150: success: PM สร้างพื้น 1 แผ่น
+STEP F1-1 y 5.0000-5.2222 top 0.1778: success: PM สร้างพื้น 1 แผ่น
+STEP F1-2 y 5.2222-5.4444 top 0.3556: success: PM สร้างพื้น 1 แผ่น
+STEP F1-3 y 5.4444-5.6667 top 0.5333: success: PM สร้างพื้น 1 แผ่น
+STEP F1-4 y 5.6667-5.8889 top 0.7111: success: PM สร้างพื้น 1 แผ่น
+STEP F1-5 y 5.8889-6.1111 top 0.8889: success: PM สร้างพื้น 1 แผ่น
+STEP F1-6 y 6.1111-6.3333 top 1.0667: success: PM สร้างพื้น 1 แผ่น
+STEP F1-7 y 6.3333-6.5556 top 1.2444: success: PM สร้างพื้น 1 แผ่น
+STEP F1-8 y 6.5556-6.7778 top 1.4222: success: PM สร้างพื้น 1 แผ่น
+STEP F1-9 y 6.7778-7.0000 top 1.6000: success: PM สร้างพื้น 1 แผ่น
+STEP F2-1 y 6.7778-7.0000 top 1.7778: success: PM สร้างพื้น 1 แผ่น
+STEP F2-2 y 6.5556-6.7778 top 1.9556: success: PM สร้างพื้น 1 แผ่น
+STEP F2-3 y 6.3333-6.5556 top 2.1333: success: PM สร้างพื้น 1 แผ่น
+STEP F2-4 y 6.1111-6.3333 top 2.3111: success: PM สร้างพื้น 1 แผ่น
+STEP F2-5 y 5.8889-6.1111 top 2.4889: success: PM สร้างพื้น 1 แผ่น
+STEP F2-6 y 5.6667-5.8889 top 2.6667: success: PM สร้างพื้น 1 แผ่น
+STEP F2-7 y 5.4444-5.6667 top 2.8444: success: PM สร้างพื้น 1 แผ่น
+STEP F2-8 y 5.2222-5.4444 top 3.0222: success: PM สร้างพื้น 1 แผ่น
+STEP F2-9 y 5.0000-5.2222 top 3.2000: success: PM สร้างพื้น 1 แผ่น
+VALIDATION {"error":0,"warning":23,"info":5}
+COUNTS Nodes 375 · Columns 49 · Beams 648
+automation seconds 208.9, UI actions ~125
+browser dialogs: 

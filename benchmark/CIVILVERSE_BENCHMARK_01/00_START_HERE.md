@@ -15,6 +15,7 @@
 | Stage | `model/stage-01.cvp.json` … `stage-06.cvp.json` |
 | **โมเดล v2 (เพิ่มบันได ตามคำขอ Founder)** | `model/CVP-BM-001_v2_stair.cvp.json` — ดู `STAIR_ADDENDUM_V2.md` (v1 ไม่เปลี่ยน รายงานอื่นอ้าง v1) |
 | **โมเดล v3 (ล่าสุด: แนวแกนถึงกึ่งกลางชานพัก + ลูกตั้ง/ลูกนอน 18 ขั้น)** | `model/CVP-BM-001_v3_stair.cvp.json` — ดู `STAIR_ADDENDUM_V3.md` |
+| **โมเดล v4 (ล่าสุด: บันไดต่อกับโครงหลัก + ปริมาณชานพักไม่นับซ้ำ)** | `model/CVP-BM-001_v4_stair.cvp.json` — ดู `STAIR_ADDENDUM_V4.md` |
 | สำเนาทดสอบแก้ไข | `model/bm/BM-01.cvp.json` … `BM-21.cvp.json` (ต้นฉบับไม่ถูกเขียนทับ) |
 
 ## อ่านตามลำดับนี้
@@ -28,7 +29,8 @@
 8. `USER_WORKFLOW_AUDIT.md`, `FEATURE_GAP_REGISTER.md`, `BUG_REGISTER.md`, `RECOMMENDED_UPGRADE_ROADMAP.md`
 9. `STAIR_ADDENDUM_V2.md` — บันไดใน v2 (คานเอียง ST1 + พื้นชานพัก)
 10. `STAIR_ADDENDUM_V3.md` — บันไดใน v3 (ลูกตั้ง/ลูกนอน)
-11. `CODEX_INDEPENDENT_REVIEW_REQUEST.md`
+11. `STAIR_ADDENDUM_V4.md` — แก้ข้อจำกัด v3 (แบ่งชิ้นส่วนด้วยมือผ่าน UI)
+12. `CODEX_INDEPENDENT_REVIEW_REQUEST.md`
 
 ## โฟลเดอร์
 | โฟลเดอร์ | เนื้อหา |
@@ -51,6 +53,7 @@ node automation\screenshots.mjs              # (port 5183)
 python automation\make_reference_drawings.py
 node automation\stage-04b-stair.mjs          # v2: เพิ่มบันไดบนสำเนา v1 (port 5187)
 node automation\stage-04c-stair-v3.mjs       # v3: บันไดแนวแกนถึงกึ่งกลางชานพัก + ขั้นบันได 18 ก้อน (port 5189)
+node automation\stage-04d-stair-v4.mjs       # v4: ต่อบันไดเข้าโครงหลัก (แบ่งชิ้นส่วนด้วยมือ) (port 5190)
 ```
 ต้องติดตั้ง `web/node_modules` (npm ci) และ Playwright Chromium ไว้ก่อน
 

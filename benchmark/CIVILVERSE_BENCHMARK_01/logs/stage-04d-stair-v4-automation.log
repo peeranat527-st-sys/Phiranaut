@@ -1,0 +1,68 @@
+# automation log 2026-12-13T14:55:30.315Z
+CMD select B-011
+   info: PM > select B-011
+   info: PM เลือก 1 รายการ
+CMD select B-014
+   info: PM > select B-014
+   info: PM เลือก 1 รายการ
+CMD select B-025
+   info: PM > select B-025
+   info: PM เลือก 1 รายการ
+CMD select B-027
+   info: PM > select B-027
+   info: PM เลือก 1 รายการ
+CMD select B-032
+   info: PM > select B-032
+   info: PM เลือก 1 รายการ
+CMD select B-046
+   info: PM > select B-046
+   info: PM เลือก 1 รายการ
+CMD select B-047
+   info: PM > select B-047
+   info: PM เลือก 1 รายการ
+CMD select B-050
+   info: PM > select B-050
+   info: PM เลือก 1 รายการ
+CMD select C-023
+   info: PM > select C-023
+   info: PM เลือก 1 รายการ
+CMD select C-024
+   info: PM > select C-024
+   info: PM เลือก 1 รายการ
+CMD beam A 2 A ST
+   info: PM > beam A 2 A ST
+   success: PM สร้างคาน B-591
+CMD beam A ST A 3
+   info: PM > beam A ST A 3
+   success: PM สร้างคาน B-592
+CMD beam B 2 B ST
+   info: PM > beam B 2 B ST
+   success: PM สร้างคาน B-593
+CMD beam B ST B 3
+   info: PM > beam B ST B 3
+   success: PM สร้างคาน B-594
+CMD beam A 2 A ST
+   info: PM > beam A 2 A ST
+   success: PM สร้างคาน B-595
+CMD beam A ST A 3
+   info: PM > beam A ST A 3
+   success: PM สร้างคาน B-596
+CMD beam A 2 S 2
+   info: PM > beam A 2 S 2
+   success: PM สร้างคาน B-597
+CMD beam S 2 B 2
+   info: PM > beam S 2 B 2
+   success: PM สร้างคาน B-598
+CMD beam A 3 S 3
+   info: PM > beam A 3 S 3
+   success: PM สร้างคาน B-599
+CMD beam S 3 B 3
+   info: PM > beam S 3 B 3
+   success: PM สร้างคาน B-600
+CMD beam S 2 S ST
+   info: PM > beam S 2 S ST
+   success: PM สร้างคาน B-601
+CMD beam S ST S 3
+   info: PM > beam S ST S 3
+   success: PM สร้างคาน B-602
+EXPORT CVP-BM-001_v4_stair.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
