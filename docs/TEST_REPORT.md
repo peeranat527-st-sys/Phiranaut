@@ -6,9 +6,9 @@
 |---|---|---|---|
 | regression/verificationTimestamp | 7 | 8 | + expected ระดับโครงการเขียนมือ (m01) |
 | regression/projectNotices | 3 | 13 | origin ทุกแบบ, ข้อความ demo, rename, save/reopen, import, legacy, autosave, default (m02) |
-| e2e/disclaimer.spec | 5 | 6 | + description มีข้อความ demo |
+| e2e/disclaimer.spec | 5 | 7 | + description มีข้อความ demo · + เปิดที่ 375 px ตั้งแต่แรก (PATCH02-OBS-01) |
 | engine/test_verification_contract | 89 | 90 | + fixture == HAND_PROJECTS |
-| **รวม** Vitest / Playwright / pytest | 351 / 26 / 799 | **362 / 27 / 800** | ไม่มีเทสต์ถูกลบหรือ skip |
+| **รวม** Vitest / Playwright / pytest | 351 / 26 / 799 | **362 / 28 / 800** | ไม่มีเทสต์ถูกลบหรือ skip |
 Repro ก่อนแก้: `m01_before_fix.log` (TS 7 passed + fixture ถูกเขียนผิด · pytest 1 failed) · `m02_before_fix.log` (2 failed) · หมายเหตุ: e2e mutation ที่สั่งผ่าน Python runner เปิด browser ไม่ได้ (path ภาษาไทย) → ไม่นับ · รันใหม่จาก Git Bash
 
 ## Master 02 Final Closeout (2026-12-13)

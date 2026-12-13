@@ -38,8 +38,22 @@
 | Remaining Risk / ข้อจำกัด v8 | **ไฟล์ที่บันทึกจาก demo แล้วเปิดใหม่ = opened → ไม่มีป้าย DEMONSTRATION MODEL** (status 2 ข้อยังอยู่ และ description ของ demo ยังมีข้อความเตือน) · ไม่มีคำสั่ง Copy Project แยก (Save As / Import = การคัดลอกตามความสามารถปัจจุบัน) · Legacy 3D Frame import = imported |
 | Status | **FIXED IN v8 (no text-based identity)** · **Persisted identity across Save → Open: DEFERRED PENDING FOUNDER APPROVAL (D-26, PATCH_02_FOUNDER_DECISION_REQUIRED.md)** · PENDING INDEPENDENT RE-REVIEW |
 
-## 3. Regression protection (Part 5)
-ไม่แก้: timestamp contract (`timestamp.ts`/`.py`), spec วิศวกรรม, register กฎหมาย, CSS ของ D-20, ค่ามาตรฐานใด ๆ · ไฟล์ที่แก้อยู่ในขอบเขต 2 findings เท่านั้น (+ เอกสาร) · MUT-01..07 ยังถูกตรวจพบ · ไม่มีเทสต์ถูกลบ/skip/ลด timeout
+## 3. PATCH02-OBS-01 — พบเองระหว่างถ่าย screenshot (ไม่ใช่ finding ของ Codex · แก้เพราะมีหลักฐาน)
+| หัวข้อ | รายละเอียด |
+|---|---|
+| Severity (ประเมินโดย Claude Code) | MINOR · D-20 บนมือถือจริง |
+| Affected Files | `web/src/styles.css` (`#root`) · `web/e2e/disclaimer.spec.ts` |
+| Reproduction Before Fix | production build เปิด **ตั้งแต่แรก** ที่ 375 px (Playwright `newPage({ viewport: 375 })`): ป้าย status และ demo เริ่มที่ x = −83 · `#root.scrollLeft = 95` (scrollWidth 605) · e2e เดิมไม่จับเพราะโหลดที่ขนาดปกติแล้วค่อย `setViewportSize` · e2e ใหม่ก่อนแก้: `status left` Received −83 (`logs/d20-load-375-before-fix.log`) |
+| Root Cause | `#root { overflow: hidden }` ยังเลื่อนด้วยโปรแกรมได้ · พื้นที่ทำงาน 3 คอลัมน์กว้าง ~605 px > 375 px ถูกเลื่อนไปทางขวา ทำให้ทั้งหน้ารวม title bar เลื่อนออกนอกจอ |
+| Implementation | `#root { overflow: clip; }` (clip ไม่อนุญาตให้เลื่อนเลย) · ไม่แตะ CSS ที่ Codex ตรวจแล้ว (`.app` minmax, `.status-flag` wrap) |
+| Regression Test | e2e "opened directly on a 375px window": name/status/demo อยู่ในจอ และไม่มี container หลักถูกเลื่อนแนวนอน · หลังแก้ 7/7 (`logs/d20-load-375-after-fix.log`) |
+| Mutation Test | MUT-10: คืน `overflow: hidden` ให้ `#root` → e2e ใหม่ fail |
+| Remaining Risk | พื้นที่ทำงานส่วนอื่น (Project Explorer, Properties) ยังกว้างกว่าจอ 375 px — layout ทั้งแอปยังออกแบบสำหรับ desktop (ข้อจำกัดเดิม) |
+| Status | FIXED — PENDING INDEPENDENT RE-REVIEW |
 
-## 4. ข้อผิดพลาดของ Claude Code ระหว่างทำ (เปิดเผย)
+## 4. Regression protection (Part 5)
+ไม่แก้: timestamp contract (`timestamp.ts`/`.py`), spec วิศวกรรม, register กฎหมาย, CSS ของ D-20, ค่ามาตรฐานใด ๆ · ไฟล์ที่แก้อยู่ในขอบเขต 2 findings + PATCH02-OBS-01 (มีหลักฐาน) + เอกสาร · MUT-01..07 ยังถูกตรวจพบ · ไม่มีเทสต์ถูกลบ/skip/ลด timeout
+
+## 5. ข้อผิดพลาดของ Claude Code ระหว่างทำ (เปิดเผย)
 - รอบแรกรัน 7 mutation เดิมใน working tree ด้วย Python runner: e2e (MUT-06/07) fail เพราะ **เปิด browser ไม่ได้** (path ภาษาไทยหายเมื่อสั่ง Playwright ผ่าน Python) ไม่ใช่เพราะเทสต์จับได้ · log นั้นไม่ถูกนับและไม่อยู่ใน bundle · รันใหม่ใน worktree แยกจาก Git Bash → DETECTED ด้วย assertion ที่เกี่ยวข้อง (ดู NOTE ใน MUT-06/07/09.log)
+- clean checkout รอบแรก (`c61361f`) รันพร้อมงาน build/e2e อื่น: เทสต์ประสิทธิภาพ R17 (`package01_1.test.ts`, เกณฑ์ < 300 ms) วัดได้ 305 ms → fail จากเครื่องทำงานหนัก ไม่เกี่ยวกับการแก้ · **ไม่ลดเกณฑ์** · รัน clean checkout ของ commit สุดท้ายใหม่โดยไม่มีงานอื่นพร้อมกัน · log รอบแรกเก็บไว้ที่ `logs/clean-checkout-c61361f-under-load/`

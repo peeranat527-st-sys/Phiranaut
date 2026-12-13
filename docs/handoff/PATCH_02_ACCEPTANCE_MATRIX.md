@@ -31,9 +31,15 @@
 | B13 | Demo ที่บันทึกแล้วเปิดใหม่คงป้าย DEMO | ต้องมี field ในไฟล์ | — | **DEFERRED (D-26, schema v9)** |
 | B14 | ห้ามใช้สถานะ demo แทนสถานะการรับรอง | status 2 ข้อแสดงทุก origin | unit "every origin…" | TESTED |
 
+## B2. PATCH02-OBS-01 (พบเอง)
+| # | กรณี | Expected | เทสต์ | สถานะ |
+|---|---|---|---|---|
+| B2-1 | เปิดแอปที่ 375 px ตั้งแต่แรก | ชื่อ/ป้ายอยู่ในจอ ไม่มีการเลื่อนแนวนอน | e2e "opened directly on a 375px window" | TESTED |
+
 ## C. Mutation (Codex §7)
 | ID | ผล |
 |---|---|
 | MUT-01..07 | DETECTED (assertion ที่เกี่ยวข้อง) |
 | MUT-08 | DETECTED · fixture SHA-256 ไม่เปลี่ยน |
 | MUT-09 | DETECTED สำหรับ v8 fix · ส่วน persisted identity = BLOCKED BY FOUNDER DECISION (D-26) |
+| MUT-10 (เพิ่ม) | `#root` กลับเป็น `overflow: hidden` → e2e เปิดที่ 375 px fail |

@@ -3,6 +3,7 @@
 ## [0.1.9-audit.4] — 2026-12-13 — Master 02 Final Patch 02 (ไม่แก้ schema · HOLD MERGE)
 - **M02-FINAL-m01:** expected ระดับโครงการ 9 กรณีเขียนมือทั้ง TS และ Python · fixture เก็บค่าที่เขียนมือ · `UPDATE_SAMPLES=1` ไม่เขียนเมื่อผลจริงไม่ตรง
 - **M02-FINAL-m02:** ป้าย DEMONSTRATION MODEL มาจาก session origin (built-in demo / new / opened / imported) ไม่ใช่ข้อความ · NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED ทุก origin · ADR-036 · D-26 (ตัวตนถาวรใน schema v9) รอ Founder
+- **PATCH02-OBS-01:** `#root { overflow: clip }` — เปิดแอปที่ 375 px ตั้งแต่แรก title bar และป้ายเคยเลื่อนออกนอกจอ (x = −83)
 
 ## [0.1.9-audit.3] — 2026-12-13 — Master 02 Final Closeout (ไม่แก้ schema · HOLD MERGE)
 - **M02-C01:** contract เดียวสำหรับ `verifiedAt` (TS `timestamp.ts` = Python `timestamp.py`) · material และ section ที่วันที่ผิดปฏิทิน ไม่มีเขตเวลา หรือรูปแบบอื่นนอก contract ไม่ถูกนับ verified อีก · record เดิมคงอยู่ ไฟล์เปิดได้ · fixture ใหม่ `samples/verification-contract.json`
