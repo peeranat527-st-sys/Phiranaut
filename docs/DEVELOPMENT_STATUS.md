@@ -1,11 +1,14 @@
 # DEVELOPMENT_STATUS — Module 02 / Package 01 – 01.7
 
 
-## Master 02 Final Patch 02 (2026-12-13 · HOLD MERGE · รอ independent re-review)
+## Master 02 Final Patch 02 (2026-12-13 · Codex APPROVE · HOLD MERGE รอ Founder)
 | งาน | สถานะ |
 |---|---|
-| M02-FINAL-m01 expected results อิสระ | FIXED + TESTED (MUT-08 ตรวจพบ, fixture ไม่ถูกเขียนทับ) |
-| M02-FINAL-m02 ตัวตน demo | FIXED ใน v8 (session origin) · ตัวตนถาวรในไฟล์ DEFERRED PENDING FOUNDER APPROVAL (D-26) |
+| M02-FINAL-m01 expected results อิสระ | **CLOSED** (Codex APPROVE) |
+| M02-FINAL-m02 ตัวตน demo | **CLOSED สำหรับ v8** (Codex APPROVE) · ตัวตนถาวรในไฟล์ = D-26 รอ Founder (Codex แนะนำทาง A) |
+| PATCH02-OBS-01 title bar ที่ 375 px | **CLOSED** (Codex APPROVE) |
+| Founder decisions D-21..D-26 | สรุปภาษาไทยใน `FOUNDER_DECISION_BRIEF_D21_D26.md` · รอ Founder |
+| เตรียม Master Prompt 03 (Founder ทดลองใช้) | `MASTER_03_TRIAL_READINESS.md` · ยังไม่เริ่ม |
 
 ## Master 02 Final Closeout (2026-12-13 · HOLD MERGE · READY FOR FINAL INDEPENDENT RE-REVIEW)
 | งาน | สถานะ |

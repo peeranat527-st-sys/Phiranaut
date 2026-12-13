@@ -21,7 +21,7 @@
 | Mutation Test | MUT-08 (worktree แยก): actual codes ของ 1900 = `[]` + `UPDATE_SAMPLES=1` → TS **2 failed** ("UPDATE_SAMPLES refused …") · fixture SHA-256 **ไม่เปลี่ยน** · pytest 90 passed บน fixture เดิม · เพิ่มเติม (`logs/m01_mutation_after_fix.log`): แก้ fixture ด้วยมือ → TS 1 failed + Python 1 failed · Python validate ผิดเฉพาะ 1900 → Python 1 failed · MUT-01/02/03 ยังตรวจพบ |
 | Result After Fix | Normal run ไม่เปลี่ยน fixture (`git diff samples/` ว่าง) · fixture เดิมไม่ต้อง regenerate เพราะค่าที่เขียนมือตรงกับค่าเดิมทุกกรณี |
 | Remaining Risk | ผู้พัฒนาที่แก้ `PROJECT_CASES` **และ** `HAND_PROJECTS` พร้อมกันให้ผิดยังทำได้ — ป้องกันด้วย code review และกฎ "ห้ามแก้ expected ให้ตรง implementation โดยไม่มีหลักฐาน" |
-| Status | **FIXED — PENDING INDEPENDENT RE-REVIEW** |
+| Status | **CLOSED** — Codex APPROVE (INDEPENDENT_REVIEW_RESULT_PATCH_02.md) |
 
 ## 2. M02-FINAL-m02 — Explicit Demo Project Identity
 | หัวข้อ | รายละเอียด |
@@ -36,7 +36,7 @@
 | Mutation Test | MUT-09: คืนการระบุ demo จาก description (title bar + การเปิดไฟล์) → Vitest 4 failed + e2e 1 failed (relevant) · `logs/m02_mutation.log`: load default = builtin-demo → 1 failed (เดิมรอด → เพิ่มเทสต์ default) · demo ทุก origin ยกเว้น new → 5 failed · autosave ไม่มี origin = demo → 1 failed |
 | Result After Fix | ป้าย demo ไม่ขึ้นกับข้อความใด ๆ · status 2 ข้อแสดงทุกโครงการ (ทดสอบทุก origin + การเปลี่ยนชื่อ/description) |
 | Remaining Risk / ข้อจำกัด v8 | **ไฟล์ที่บันทึกจาก demo แล้วเปิดใหม่ = opened → ไม่มีป้าย DEMONSTRATION MODEL** (status 2 ข้อยังอยู่ และ description ของ demo ยังมีข้อความเตือน) · ไม่มีคำสั่ง Copy Project แยก (Save As / Import = การคัดลอกตามความสามารถปัจจุบัน) · Legacy 3D Frame import = imported |
-| Status | **FIXED IN v8 (no text-based identity)** · **Persisted identity across Save → Open: DEFERRED PENDING FOUNDER APPROVAL (D-26, PATCH_02_FOUNDER_DECISION_REQUIRED.md)** · PENDING INDEPENDENT RE-REVIEW |
+| Status | **FIXED IN v8 (no text-based identity)** · **Persisted identity across Save → Open: DEFERRED PENDING FOUNDER APPROVAL (D-26, PATCH_02_FOUNDER_DECISION_REQUIRED.md)** · **CLOSED สำหรับ v8** — Codex APPROVE (INDEPENDENT_REVIEW_RESULT_PATCH_02.md) |
 
 ## 3. PATCH02-OBS-01 — พบเองระหว่างถ่าย screenshot (ไม่ใช่ finding ของ Codex · แก้เพราะมีหลักฐาน)
 | หัวข้อ | รายละเอียด |
@@ -49,7 +49,7 @@
 | Regression Test | e2e "opened directly on a 375px window": name/status/demo อยู่ในจอ และไม่มี container หลักถูกเลื่อนแนวนอน · หลังแก้ 7/7 (`logs/d20-load-375-after-fix.log`) |
 | Mutation Test | MUT-10: คืน `overflow: hidden` ให้ `#root` → e2e ใหม่ fail |
 | Remaining Risk | พื้นที่ทำงานส่วนอื่น (Project Explorer, Properties) ยังกว้างกว่าจอ 375 px — layout ทั้งแอปยังออกแบบสำหรับ desktop (ข้อจำกัดเดิม) |
-| Status | FIXED — PENDING INDEPENDENT RE-REVIEW |
+| Status | **CLOSED** — Codex APPROVE (INDEPENDENT_REVIEW_RESULT_PATCH_02.md) |
 
 ## 4. Regression protection (Part 5)
 ไม่แก้: timestamp contract (`timestamp.ts`/`.py`), spec วิศวกรรม, register กฎหมาย, CSS ของ D-20, ค่ามาตรฐานใด ๆ · ไฟล์ที่แก้อยู่ในขอบเขต 2 findings + PATCH02-OBS-01 (มีหลักฐาน) + เอกสาร · MUT-01..07 ยังถูกตรวจพบ · ไม่มีเทสต์ถูกลบ/skip/ลด timeout

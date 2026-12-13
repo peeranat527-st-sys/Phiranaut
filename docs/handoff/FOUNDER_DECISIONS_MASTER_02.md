@@ -33,7 +33,7 @@
 | D-19 | **ARCHITECTURE APPROVED · IMPLEMENTATION PENDING FINAL REVIEW** | v9 ครอบคลุม display kinds, material/section verification, concrete specimen, nullable section, sizing status, section lock, supports, releases, project settings, foundation workflow · แบ่งพัฒนาเป็นชุดย่อย · migration contract + cross-language tests ก่อน · ต้องปิด M02-C01, M02-C02, m02-02 ก่อนอนุมัติ implement · **ห้าม bump schema รอบนี้** | NEXT_PACKAGE_IMPLEMENTATION_PLAN §2 · PACKAGE_01_10_APPROVAL_REQUEST | schema ยัง v8 |
 | D-20 | **APPROVED FOR IMPLEMENTATION** (demo ระบุจาก session origin ตาม ADR-036 ไม่ใช่ข้อความ description) | NOT STRUCTURALLY VERIFIED ทุก project ที่ยังไม่มีการรับรองสำหรับ revision ปัจจุบัน · demo เพิ่ม DEMONSTRATION MODEL · คง NOT FOR CONSTRUCTION · ไม่บดบัง title/toolbar/view · รองรับจอเล็ก · ไม่แสดง demo บนโครงการผู้ใช้ | `core/model/disclaimer.ts`, `ui/Chrome.tsx` | **IMPLEMENTED + TESTED** (`projectNotices.test.ts`, `e2e/disclaimer.spec.ts`) · สถานะ Draft/Preliminary/Outdated ยังไม่แสดง (ไม่มีข้อมูลใน v8) |
 
-## คำถามที่ยังเปิด (รวมเป็นรายการเดียว · งานอื่นดำเนินต่อได้)
+## คำถามที่ยังเปิด (รวมเป็นรายการเดียว · งานอื่นดำเนินต่อได้ · สรุปภาษาง่าย: `FOUNDER_DECISION_BRIEF_D21_D26.md`)
 | ID | เรื่อง | ข้อเสนอ |
 |---|---|---|
 | D-21 | ระยะ "สงสัยว่าลืมต่อ" สำหรับ POSSIBLE_MISSING_CONNECTION (LOAD spec §5.4) | ค่าใน project settings · เสนอ max(25 มม., 10 × mergeTolerance) — ต้องอนุมัติก่อน 01.10b |
@@ -41,7 +41,7 @@
 | D-23 | การเปลี่ยนเลข package (01.10c ใหม่, 01.14/01.15 สลับเนื้อหา) | ตาม NEXT_PACKAGE_IMPLEMENTATION_PLAN §1 |
 | D-24 | อนุมัติ implement Package 01.10a (schema v9) หลัง final independent review | PACKAGE_01_10_APPROVAL_REQUEST |
 | D-25 | จุดอ้างอิงการวัด H และ h (ระดับดิน/ฐานราก/ระดับพื้นชั้นล่าง) ในข้อ 17 | ผู้ใช้กำหนดพร้อมแหล่งอ้างอิง · รอนักกฎหมาย/วิศวกร (ส่วนหนึ่งของ D-16) |
-| D-26 | ตัวตน Demonstration Model แบบถาวรในไฟล์ (review M02-FINAL-m02) | v8 (ทำแล้ว): session origin · ไฟล์ demo ที่ Save → Open ไม่มีป้าย demo · v9: เลือก A `meta.provenance` เขียนโดยโปรแกรม + migration ทุกไฟล์เดิม = `UNKNOWN` (แนะนำ) / B คงแบบ v8 / C hash เนื้อหา (ไม่แนะนำ) — ARCHITECTURE ADR-036 · PATCH_02_FOUNDER_DECISION_REQUIRED.md |
+| D-26 | ตัวตน Demonstration Model แบบถาวรในไฟล์ (review M02-FINAL-m02) | v8 (ทำแล้ว): session origin · ไฟล์ demo ที่ Save → Open ไม่มีป้าย demo · v9: เลือก A `meta.provenance` เขียนโดยโปรแกรม + migration ทุกไฟล์เดิม = `UNKNOWN` (แนะนำ) / B คงแบบ v8 / C hash เนื้อหา (ไม่แนะนำ) — ARCHITECTURE ADR-036 · PATCH_02_FOUNDER_DECISION_REQUIRED.md · **Codex (review Patch 02) แนะนำ A แต่ยังไม่อนุมัติให้พัฒนา** |
 
 ## คำถามรอบก่อน (ประวัติ)
 | ID | เรื่อง | ข้อเสนอ |

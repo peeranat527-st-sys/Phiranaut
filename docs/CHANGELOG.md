@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## [0.1.9-audit.4] — 2026-12-13 — Master 02 Final Patch 02 (ไม่แก้ schema · HOLD MERGE)
+- **Independent review (Codex): APPROVE** · Critical/Major/Minor 0 · m01, OBS-01 CLOSED · m02 CLOSED สำหรับ v8 · บันทึกใน INDEPENDENT_REVIEW_RESULT_PATCH_02 · สรุป D-21..D-26 สำหรับ Founder · เอกสารเตรียม Master 03
 - **M02-FINAL-m01:** expected ระดับโครงการ 9 กรณีเขียนมือทั้ง TS และ Python · fixture เก็บค่าที่เขียนมือ · `UPDATE_SAMPLES=1` ไม่เขียนเมื่อผลจริงไม่ตรง
 - **M02-FINAL-m02:** ป้าย DEMONSTRATION MODEL มาจาก session origin (built-in demo / new / opened / imported) ไม่ใช่ข้อความ · NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED ทุก origin · ADR-036 · D-26 (ตัวตนถาวรใน schema v9) รอ Founder
 - **PATCH02-OBS-01:** `#root { overflow: clip }` — เปิดแอปที่ 375 px ตั้งแต่แรก title bar และป้ายเคยเลื่อนออกนอกจอ (x = −83)
