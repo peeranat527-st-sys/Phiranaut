@@ -18,7 +18,7 @@ def raw():
 
 
 def test_version_is_4(raw):
-    assert SCHEMA_VERSION == 6 and raw["schemaVersion"] == 6
+    assert SCHEMA_VERSION == 8 and raw["schemaVersion"] == 8
 
 
 def test_v3_file_migrates_keeping_geometry(raw):
@@ -28,7 +28,7 @@ def test_v3_file_migrates_keeping_geometry(raw):
         for k in ("usageOverride", "levelOffsets", "cardinalPoint"):
             m.pop(k, None)
     p, src = load_project_with_report(v3)
-    assert src == 3 and p.schemaVersion == 6
+    assert src == 3 and p.schemaVersion == 8
     beams = [m for m in p.members if m.type == "beam"]
     assert beams and all(b.cardinalPoint == 10 and b.usageOverride is None for b in beams)
     assert all(b.levelOffsets.start == 0 and b.levelOffsets.end == 0 for b in beams)
@@ -113,7 +113,7 @@ def test_c01_collapse_and_overflow(raw):
 
 def test_m02_cardinal_pending_for_channel(raw):
     doc = copy.deepcopy(raw)
-    doc["sections"].append({"id": "SEC-CH", "name": "C 300", "shape": "channel", "dims": {"h": 300, "b": 100, "tw": 6, "tf": 10}, "materialId": doc["materials"][0]["id"]})
+    doc["sections"].append({"id": "SEC-CH", "name": "C 300", "shape": "channel", "dims": {"h": 300, "b": 100, "tw": 6, "tf": 10}, "materialId": doc["materials"][0]["id"], "source": "", "sample": False, "verification": None})
     p = _one_beam(doc, (90000, 0, 0), (94000, 0, 0), sectionId="SEC-CH", cardinalPoint=11)
     assert "CARDINAL_POINT_PENDING" in {i.code for i in validate(p)}
 

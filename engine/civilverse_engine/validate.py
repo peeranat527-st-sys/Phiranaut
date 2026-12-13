@@ -29,10 +29,12 @@ SHAPE_DIMS: dict[str, tuple[list[str], bool]] = {
     "I": (["h", "b", "tw", "tf"], False),
     "channel": (["h", "b", "tw", "tf"], False),
     "angle": (["h", "b", "t"], False),
+    "lippedChannel": (["h", "b", "c", "t"], False),  # v7
     "RHS": (["h", "b", "t"], False),
     "SHS": (["b", "t"], False),
     "CHS": (["d", "t"], False),
 }
+STEEL_SHAPES = {"H", "I", "channel", "angle", "lippedChannel", "RHS", "SHS", "CHS"}
 
 
 @dataclass
@@ -59,12 +61,17 @@ def section_status(s: Section) -> SectionStatus:
     errors = [f"{k} must be > 0" for k in keys if not (isinstance(s.dims.get(k), (int, float)) and math.isfinite(s.dims[k]) and s.dims[k] > 0)]
     if errors:
         return SectionStatus("invalid", errors=errors)
-    if s.shape not in ("rect", "circle"):
-        return SectionStatus("pending")
     # Package 01.2 (M03): same properties as computeSectionProps(); every one must be finite and > 0
     try:
-        props = _rect_props(s.dims["b"], s.dims["h"]) if s.shape == "rect" else _circle_props(s.dims["d"])
-    except OverflowError:
+        if s.shape == "rect":
+            props = _rect_props(s.dims["b"], s.dims["h"])
+        elif s.shape == "circle":
+            props = _circle_props(s.dims["d"])
+        else:
+            props = _steel_props(s.shape, s.dims)  # Package 01.8a
+            if isinstance(props, str):
+                return SectionStatus("invalid", errors=[props])
+    except (OverflowError, ZeroDivisionError):
         props = None
     bad = [k for k, v in (props or {"A": math.inf}).items() if not (math.isfinite(v) and v > 0)]
     if bad:
@@ -86,6 +93,97 @@ def _rect_props(b: float, h: float) -> dict[str, float]:
 def _circle_props(D: float) -> dict[str, float]:
     I = (math.pi * D**4) / 64
     return {"A": (math.pi * D**2) / 4, "cy": D / 2, "cz": D / 2, "Iy": I, "Iz": I, "Sy": I / (D / 2), "Sz": I / (D / 2), "J": (math.pi * D**4) / 32}
+
+
+def _plates(ps, w: float, d: float) -> dict[str, float]:
+    """Mirror of plates() in sections.ts: area, centroid and centroidal second moments of plates."""
+    A = Sy = Sz = 0.0
+    for y0, z0, bw, bh in ps:
+        a = bw * bh
+        A += a
+        Sy += a * (y0 + bw / 2)
+        Sz += a * (z0 + bh / 2)
+    cy, cz = Sy / A, Sz / A
+    Iy = Iz = J = 0.0
+    for y0, z0, bw, bh in ps:
+        a = bw * bh
+        dy, dz = y0 + bw / 2 - cy, z0 + bh / 2 - cz
+        Iy += (bw * bh**3) / 12 + a * dz * dz
+        Iz += (bh * bw**3) / 12 + a * dy * dy
+        J += (max(bw, bh) * min(bw, bh) ** 3) / 3
+    return {"A": A, "cy": cy, "cz": cz, "Iy": Iy, "Iz": Iz, "Sy": Iy / max(cz, d - cz), "Sz": Iz / max(cy, w - cy), "J": J}
+
+
+def _steel_props(shape: str, d: dict):
+    """Mirror of steelProps() in sections.ts (Package 01.8a). Returns props or an error string."""
+    if shape in ("H", "I", "channel"):
+        h, b, tw, tf = d["h"], d["b"], d["tw"], d["tf"]
+        if not tw < b:
+            return "tw must be < b"
+        if not 2 * tf < h:
+            return "2*tf must be < h"
+        hw, yw = h - 2 * tf, (0.0 if shape == "channel" else (b - tw) / 2)
+        return _plates([(0, 0, b, tf), (0, h - tf, b, tf), (yw, tf, tw, hw)], b, h)
+    if shape == "angle":
+        h, b, t = d["h"], d["b"], d["t"]
+        if not t < min(b, h):
+            return "t must be < b and h"
+        return _plates([(0, 0, t, h), (t, 0, b - t, t)], b, h)
+    if shape == "lippedChannel":
+        h, b, c, t = d["h"], d["b"], d["c"], d["t"]
+        if not 2 * t < h:
+            return "2*t must be < h"
+        if not 2 * t < b:
+            return "2*t must be < b"
+        if not (c > t and 2 * c < h):
+            return "c must be > t and < h/2"
+        return _plates([(0, 0, t, h), (t, 0, b - t, t), (t, h - t, b - t, t), (b - t, t, t, c - t), (b - t, h - c, t, c - t)], b, h)
+    if shape in ("RHS", "SHS"):
+        b = d["b"]
+        h = b if shape == "SHS" else d["h"]
+        t = d["t"]
+        if not 2 * t < min(b, h):
+            return "2*t must be < the smaller side"
+        bi, hi = b - 2 * t, h - 2 * t
+        Iy, Iz = (b * h**3 - bi * hi**3) / 12, (h * b**3 - hi * bi**3) / 12
+        J = (2 * t * (b - t) ** 2 * (h - t) ** 2) / (b + h - 2 * t)
+        return {"A": b * h - bi * hi, "cy": b / 2, "cz": h / 2, "Iy": Iy, "Iz": Iz, "Sy": Iy / (h / 2), "Sz": Iz / (b / 2), "J": J}
+    if shape == "CHS":
+        D, t = d["d"], d["t"]
+        if not 2 * t < D:
+            return "2*t must be < d"
+        di = D - 2 * t
+        I = (math.pi * (D**4 - di**4)) / 64
+        return {"A": (math.pi * (D**2 - di**2)) / 4, "cy": D / 2, "cz": D / 2, "Iy": I, "Iz": I, "Sy": I / (D / 2), "Sz": I / (D / 2), "J": 2 * I}
+    return f"unknown shape {shape}"
+
+
+def section_props(s: Section) -> Optional[dict[str, float]]:
+    """All section properties for a valid section (same as computeSectionProps().props), else None."""
+    r = section_status(s)
+    if r.status != "ok":
+        return None
+    if s.shape == "rect":
+        return _rect_props(s.dims["b"], s.dims["h"])
+    if s.shape == "circle":
+        return _circle_props(s.dims["d"])
+    return _steel_props(s.shape, s.dims)
+
+
+# Independent review M-01: smallest positive normal double (2^-1022), same as MIN_NORMAL in core/model/mass.ts
+MIN_NORMAL = 2.2250738585072014e-308
+
+
+def steel_mass(volume_mm3: float, density: float) -> float:
+    """Steel MASS in kg (not weight). NaN when not representable: overflow / NaN, or a positive
+    volume × positive density that underflows to 0 or a subnormal. Same as steelMass() in TS."""
+    v = volume_mm3 / UNIT_TABLE["volume"]["m³"]
+    m = v * density
+    if not math.isfinite(m):
+        return math.nan
+    if v > 0 and density > 0 and not (m >= MIN_NORMAL):
+        return math.nan
+    return m
 
 
 def section_area(s: Section) -> Optional[float]:
@@ -138,6 +236,27 @@ def verification_problem(m: Material) -> Optional[str]:
     for k in {*cur, *v.values}:
         if k not in cur or k not in v.values or not _same(cur[k], v.values[k]):
             return f"current {k} does not match the verified value"
+    return None
+
+
+def section_verification_problem(s: Section) -> Optional[str]:
+    """Mirror of sectionVerificationProblem() in web/src/core/library/sections.ts (None = verified)."""
+    v = s.verification
+    if v is None:
+        return "no verification record"
+    if s.sample:
+        return "section still marked sample"
+    if not has_standard_reference(v.standard):
+        return "no standard document"
+    if not v.clause.strip():
+        return "no clause"
+    if not v.verifiedBy.strip():
+        return "no verifier"
+    if not _parse_iso(v.verifiedAt):
+        return "invalid verification date"
+    snap = v.snapshot
+    if snap.shape != s.shape or snap.materialId != s.materialId or set(snap.dims) != set(s.dims) or any(not _same(snap.dims[k], s.dims[k]) for k in s.dims):
+        return "current shape, dimensions or material differ from the verified snapshot"
     return None
 
 
@@ -245,6 +364,7 @@ def validate(p: ProjectFile) -> list[Issue]:
 
     # ---- sections ----
     mats = {m.id for m in p.materials}
+    mat_kind = {m.id: m.kind for m in p.materials}  # last one wins, like indexById (Map) in TS
     for s in p.sections:
         ref = [{"kind": "section", "id": s.id}]
         if s.materialId not in mats:
@@ -254,6 +374,17 @@ def validate(p: ProjectFile) -> list[Issue]:
             push("error", "INVALID_SECTION_DIMENSION", f"section {s.id}: {', '.join(r.errors)}", ref)
         elif r.status == "pending":
             push("warning", "SECTION_PROPS_PENDING", f"section {s.id}: properties pending implementation", ref)
+        mk = mat_kind.get(s.materialId)
+        if s.shape in STEEL_SHAPES and mk is not None and mk != "steel":
+            push("warning", "SECTION_MATERIAL_MISMATCH", f"section {s.id}: steel shape {s.shape} with {mk} material", ref)
+        # schema v8 (review M-06)
+        if s.verification is not None:
+            why = section_verification_problem(s)
+            if why:
+                push("warning", "SECTION_VERIFICATION_STALE", f"section {s.id}: verification not valid: {why}", ref)
+    sample_secs = [s for s in p.sections if s.sample]
+    if sample_secs:
+        push("info", "SAMPLE_SECTION", f"{len(sample_secs)} sections are sample data, not verified against a standard", [{"kind": "section", "id": s.id} for s in sample_secs[:200]])
 
     # ---- members ----
     nodes = {}
@@ -268,6 +399,8 @@ def validate(p: ProjectFile) -> list[Issue]:
         for i in (m.startNode, m.endNode):
             degree[i] = degree.get(i, 0) + 1
     pair_seen: dict[str, str] = {}
+    mat_by_id = {mt.id: mt for mt in p.materials}  # last one wins, like indexById in TS
+    steel_total = 0.0  # kg, review M-01
     for m in p.members:
         ref = [{"kind": "member", "id": m.id}]
         a, b = nodes.get(m.startNode), nodes.get(m.endNode)
@@ -282,7 +415,7 @@ def validate(p: ProjectFile) -> list[Issue]:
         sec = secs.get(m.sectionId)
         if sec is not None and sec.materialId != m.materialId:
             push("info", "MATERIAL_DIFFERS_FROM_SECTION", f"{m.id}: material differs from section {sec.name}", ref)
-        if m.type == "beam" and m.cardinalPoint in (10, 11) and sec is not None and sec.shape in ("channel", "angle"):
+        if m.type == "beam" and m.cardinalPoint == 11 and sec is not None and sec.shape in ("channel", "angle", "lippedChannel"):
             # review M02: centroid / shear centre of channel and angle not computed yet
             push("warning", "CARDINAL_POINT_PENDING", f"{m.id}: cardinal point {m.cardinalPoint} pending for {sec.shape} section", ref)
         off_ok = all(math.isfinite(v) and v >= 0 for v in (m.offsets.start, m.offsets.end))
@@ -320,6 +453,18 @@ def validate(p: ProjectFile) -> list[Issue]:
                 push("warning", "INCLINED_COLUMN", f"{m.id}: inclined column", ref)
             if m.type == "beam" and vertical:
                 push("warning", "VERTICAL_BEAM", f"{m.id}: vertical beam", ref)
+        # review M-01: steel mass must be a representable number (steelMass in TS)
+        mat = mat_by_id.get(m.materialId)
+        area = section_area(sec) if sec is not None else None
+        if mat is not None and mat.kind == "steel" and area is not None and off_ok and _physical_ends_finite(m, a, b):
+            Lc = Lp - m.offsets.start - m.offsets.end
+            v = area * Lc
+            if math.isfinite(v) and Lc > 0:
+                ms = steel_mass(v, mat.density)
+                if math.isnan(ms):
+                    push("error", "STEEL_MASS_OUT_OF_RANGE", f"{m.id}: steel mass (volume x density {mat.density} kg/m3) out of numeric range", ref)
+                else:
+                    steel_total += ms
         sig = "|".join(sorted((m.startNode, m.endNode)))
         prev = pair_seen.get(sig)
         if prev is not None:
@@ -329,6 +474,8 @@ def validate(p: ProjectFile) -> list[Issue]:
         if degree.get(m.startNode, 0) == 1 and degree.get(m.endNode, 0) == 1:
             push("warning", "DISCONNECTED_MEMBER", f"{m.id}: not connected to other members", ref)
 
+    if not math.isfinite(steel_total):
+        push("error", "STEEL_MASS_TOTAL_OUT_OF_RANGE", "total steel mass out of numeric range", [])
     unused = [n for n in p.nodes if n.id not in degree]
     if unused:
         push("info", "UNUSED_NODES", f"{len(unused)} nodes without members", [{"kind": "node", "id": n.id} for n in unused[:200]])
@@ -616,7 +763,9 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
     errors = sum(1 for i in issues if i.severity == "error")
     nodes = {n.id: n for n in p.nodes}
     secs = {s.id: s for s in p.sections}
+    mats = {mt.id: mt for mt in p.materials}  # last one wins, like indexById in TS
     vol = 0.0
+    steel_w = 0.0
     skipped = 0
     for m in p.members:
         a, b, s = nodes.get(m.startNode), nodes.get(m.endNode), secs.get(m.sectionId)
@@ -629,16 +778,25 @@ def summary(p: ProjectFile, issues: Optional[list[Issue]] = None) -> dict:
         if not (math.isfinite(v) and L > 0 and m.offsets.start >= 0 and m.offsets.end >= 0 and _physical_ends_finite(m, a, b)):
             skipped += 1
             continue
-        vol += v
+        mat = mats.get(m.materialId)
+        if mat is None or mat.kind == "rebar":
+            skipped += 1
+            continue
+        # Package 01.8a: steel members by weight (kg), concrete members by volume
+        if mat.kind == "steel":
+            steel_w += steel_mass(v, mat.density)  # kg (mass), review M-01
+        else:
+            vol += v
     # Package 01.6: foundation volumes, same rule as projectQuantities() in TS (withheld when blocked)
     f_vol = sum(f.size.B * f.size.L * f.size.H for f in p.footings)
     p_vol = sum((math.pi * q.size**2 / 4 if q.type == "bored" else q.size**2) * q.length for q in p.piles)
     # Package 01.7: slabs — cast concrete (precast: topping only) and precast plank area
     s_vol = sum(slab_concrete_volume(s) for s in p.slabs)
     s_area = sum(slab_net_area(s) for s in p.slabs if s.kind == "precast")
-    blocked = errors > 0 or not math.isfinite(vol) or not math.isfinite(f_vol + p_vol) or not math.isfinite(s_vol + s_area)
+    blocked = errors > 0 or not math.isfinite(vol) or not math.isfinite(steel_w) or not math.isfinite(f_vol + p_vol) or not math.isfinite(s_vol + s_area)
     m3 = UNIT_TABLE["volume"]["m³"]
     return {
+        "steelWeight_kg": None if blocked else steel_w,
         "slabs": len(p.slabs),
         "slabVolume_m3": None if blocked else s_vol / m3,
         "precastArea_m2": None if blocked else s_area / UNIT_TABLE["area"]["m²"],

@@ -57,7 +57,7 @@ def test_schema_rejects_bad_data(raw):
     with pytest.raises(ValidationError):
         ProjectFile.model_validate(bad)
     bad = copy.deepcopy(raw)
-    bad["schemaVersion"] = 7  # Package 01.7: current version is 6; a newer file is refused
+    bad["schemaVersion"] = 9  # review M-06: current version is 8; a newer file is refused
     with pytest.raises(ValidationError):
         ProjectFile.model_validate(bad)
 

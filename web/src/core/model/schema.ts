@@ -19,8 +19,14 @@ export const SCHEMA_ID = 'civilverse.project';
  *      with design AND as-built pile positions. Migration v4→v5 adds two empty lists.
  * v6 → Package 01.7: `slabs` (on ground, cast-in-place, precast) with `openings`, and
  *      view.show.slabs. Migration v5→v6 adds an empty list and show.slabs = true.
+ * v7 → Package 01.8a: section shape `lippedChannel` (cold-formed C: h, b, c, t). Migration v6→v7
+ *      changes nothing (a new allowed value only).
+ * v8 → Package 01.8a independent review M-06 (Founder approved 2026-12-12): Section provenance
+ *      `source`, `sample`, `verification` (snapshot of shape, dims, material). Migration v7→v8
+ *      gives every existing section source '', sample false, verification null: unverified, never
+ *      verified automatically.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 8;
 /** Maximum objects per collection (also enforced by the engine). */
 export const MAX_OBJECTS = 200_000;
 
@@ -133,14 +139,33 @@ export const SteelSchema = z.object({
 export const MaterialSchema = z.discriminatedUnion('kind', [ConcreteSchema, RebarSchema, SteelSchema]);
 
 // ---------- 5. sections ----------
-export const SECTION_SHAPES = ['rect', 'circle', 'H', 'I', 'channel', 'angle', 'RHS', 'SHS', 'CHS'] as const;
+export const SECTION_SHAPES = ['rect', 'circle', 'H', 'I', 'channel', 'angle', 'lippedChannel', 'RHS', 'SHS', 'CHS'] as const; // lippedChannel: v7
+/**
+ * Schema v8 (review M-06): a section verification record. The section counts as verified only when
+ * sample === false AND this record names a standard, clause and verifier AND `snapshot` equals the
+ * current shape, dims and material exactly (sectionVerificationProblem in library/sections.ts).
+ */
+export const SectionVerificationSchema = z.object({
+  standard: z.string().min(3),
+  clause: z.string().min(1),
+  verifiedBy: z.string().min(1),
+  verifiedAt: z.string().min(1), // ISO 8601
+  snapshot: z.object({ shape: z.enum(SECTION_SHAPES), dims: z.record(z.string(), finite), materialId: id }),
+  note: z.string(),
+});
 export const SectionSchema = z.object({
   id,
   name: z.string().min(1),
   shape: z.enum(SECTION_SHAPES),
-  /** mm. rect: b (local y), h (local z). circle: d. steel shapes: see DATA_SCHEMA.md */
+  /** mm. rect: b (local y), h (local z). circle: d. steel shapes (H, I, channel, angle, lippedChannel, RHS, SHS, CHS): see DATA_SCHEMA.md */
   dims: z.record(z.string(), finite),
   materialId: id,
+  /** v8: where the size comes from ('' = entered by the user / unknown) */
+  source: z.string(),
+  /** v8: true = sample data (sample steel table, roof generator samples, demo) — not checked against a standard */
+  sample: z.boolean(),
+  /** v8: traceable check against a standard document (never set automatically) */
+  verification: SectionVerificationSchema.nullable(),
 });
 
 // ---------- 6. structural members ----------
@@ -306,6 +331,7 @@ export type Story = z.infer<typeof StorySchema>;
 export type ModelNode = z.infer<typeof NodeSchema>;
 export type Material = z.infer<typeof MaterialSchema>;
 export type Verification = z.infer<typeof VerificationSchema>;
+export type SectionVerification = z.infer<typeof SectionVerificationSchema>;
 export type ConcreteMaterial = z.infer<typeof ConcreteSchema>;
 export type RebarMaterial = z.infer<typeof RebarSchema>;
 export type SteelMaterial = z.infer<typeof SteelSchema>;

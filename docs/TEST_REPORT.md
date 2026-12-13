@@ -1,5 +1,39 @@
 # TEST_REPORT
 
+## Package 01.8a — แก้ตาม Independent Review (GPT) ของ PR #11 · schema v8 (2026-12-12)
+Windows 11 รันจริงบน branch `feature/package-01-8a-steel-sections` · รายละเอียดแต่ละข้อ: [FIX_RESPONSE_PR_11_12.md](handoff/FIX_RESPONSE_PR_11_12.md)
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 265 / 265 (รวมเทสต์ reproduction 2 ไฟล์ใน `_repro/` ที่ไม่ได้ commit) |
+| `cd web; npm run build` | ✅ |
+| `cd web; npm run e2e` | ✅ 15 / 15 |
+| `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 230 / 230 |
+
+- M-01 ก่อนแก้ (density 5e-324): `{"status":"provisional","steelWeight":0,"errorCount":0}` · หลังแก้: `{"status":"blocked","steelWeight":null,"errorCount":1}`
+- M-06 ก่อนแก้: section หลัง Save/Reopen มีเพียง `id, name, shape, dims, materialId` · หลังแก้: v8 มี `source, sample, verification`
+- m-02: เทสต์ complexity ใหม่ fail เมื่อจำลอง nextIds แบบ O(n²) (mutation check)
+- contract TS↔Python: ไฟล์ v1–v7 ทุกรุ่น migrate เป็น v8 ได้ผลเหมือนกัน + เคสมวลเหล็ก 3 เคส + เคสการตรวจสอบหน้าตัด 5 เคส
+
+## Package 01.8a — แก้ตาม Codex review ของ PR #11 (2026-12-11)
+- ข้อ P2: Merge Duplicate Nodes ไม่เห็นความขัดแย้งของคานตัวซี (`lippedChannel`) ที่หันคนละด้าน → `nodes.ts` ใช้ชุดรูปหน้าตัดไม่สมมาตรชุดเดียวกับ `physical.ts` (`ASYMMETRIC_SHAPES`)
+- เพิ่มเทสต์ 2 ข้อใน `package01_8a.test.ts` (ตรวจแล้วว่าเทสต์ fail เมื่อถอดการแก้ออก)
+- Windows 11 รันจริง: tsc ✅ · vitest 251/251 · build ✅ · Playwright 15/15 · pytest 201/201
+
+## Package 01.8a — หน้าตัดเหล็ก (2026-12-11)
+Linux container, Node 22, Python 3.13
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 249 / 249 (เพิ่ม `package01_8a.test.ts` 13 ข้อ + contract 4 เคสเหล็ก) |
+| `cd web; npm run build` | ✅ ไม่มีคำเตือน |
+| `cd web; npx playwright test` | ✅ 15 / 15 สองรอบติดกัน (เพิ่ม e2e เลือกหน้าตัดจากตาราง + น้ำหนักคาน) |
+| `cd engine; python -m pytest -q` | ✅ 201 / 201 (เพิ่ม `test_regression_018a.py` 2 ข้อ; contract รวมน้ำหนักเหล็ก) |
+
+ค่าตรวจมือ: H-200×100×5.5×8 A = 2,612 มม², Iy = 17,609,322.7 มม⁴, Iz = 1,335,884.4 มม⁴, J = 44,337.7 มม⁴ · RHS-100×50×3.2 A = 919.04 มม² · CHS-Ø89.1×3.2 A = 863.56 มม² · L-75×75×6 A = 864 มม², cy = 20.969 มม. · C-100×50×20×3.2 A = 727.04 มม² · คาน H ยาว 6 ม. = 123.03 กก. — เทียบตารางผู้ผลิต (มี fillet) ต่างไม่เกิน ~5 % ยกเว้น Iz ของรางน้ำรีดร้อน (ปีกเรียว ไม่ได้รวม)
+
 ## Package 01.7 — แก้ตาม Codex review ของ PR #10 (2026-12-11)
 ดู [FIX_RESPONSE_PACKAGE_01_7.md](handoff/FIX_RESPONSE_PACKAGE_01_7.md) · tsc ✅ · vitest 236/236 · build ✅ · Playwright 14/14 (สองรอบ) · pytest 195/195
 

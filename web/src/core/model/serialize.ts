@@ -114,6 +114,9 @@ function stripReserved(v: unknown, path: string, out: string[]) {
  *           New beams are created with cardinal point 8 (top centre).
  *  v4 → v5: adds `footings: []` and `piles: []` (Package 01.6). Nothing else changes.
  *  v5 → v6: adds `slabs: []` and view.show.slabs = true (Package 01.7). Nothing else changes.
+ *  v6 → v7: nothing changes (Package 01.8a adds the section shape `lippedChannel`).
+ *  v7 → v8: sections get `source: ''`, `sample: false`, `verification: null` where missing
+ *           (review M-06): provenance unknown = unverified; nothing is marked verified.
  */
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let doc = structuredClone(raw);
@@ -142,6 +145,13 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   if (doc.schemaVersion === 5) {
     const view = isObj(doc.view) && isObj(doc.view.show) ? { ...doc.view, show: { slabs: true, ...doc.view.show } } : doc.view;
     doc = { slabs: [], ...doc, view, schemaVersion: 6 };
+  }
+  if (doc.schemaVersion === 6) doc = { ...doc, schemaVersion: 7 };
+  if (doc.schemaVersion === 7) {
+    const sections = Array.isArray(doc.sections)
+      ? (doc.sections as unknown[]).map(s => (isObj(s) ? { source: '', sample: false, verification: null, ...s } : s))
+      : doc.sections;
+    doc = { ...doc, schemaVersion: 8, sections };
   }
   return doc;
 }

@@ -18,7 +18,7 @@ describe('project creation', () => {
     const p = createProject({ name: 'Test', engineer: 'Eng' }, new Date('2026-01-01T00:00:00Z'));
     expect(p.meta.name).toBe('Test');
     expect(p.meta.createdAt).toBe('2026-01-01T00:00:00.000Z');
-    expect(p.schemaVersion).toBe(6); // Package 01.7: schema v6 (slabs)
+    expect(p.schemaVersion).toBe(8); // review M-06: schema v8 (section provenance)
     expect(p.settings.coordinateSystem).toBe('global-rh-z-up');
     expect(p.nodes).toEqual([]);
   });
@@ -132,7 +132,7 @@ describe('nodes', () => {
   it('merges duplicates and removes resulting zero-length members', () => {
     let p = createProject();
     p = { ...p, settings: { ...p.settings, mergeTolerance: 1 } };
-    p = { ...p, materials: [sampleConcrete('M', 'c', 24)], sections: [{ id: 'S', name: 's', shape: 'rect', dims: { b: 200, h: 200 }, materialId: 'M' }] };
+    p = { ...p, materials: [sampleConcrete('M', 'c', 24)], sections: [{ id: 'S', name: 's', shape: 'rect', dims: { b: 200, h: 200 }, materialId: 'M', source: '', sample: false, verification: null }] };
     p = addNode(p, { x: 0, y: 0, z: 0 });
     p = addNode(p, { x: 0, y: 0, z: 3000 });
     // force a near-duplicate bypassing snap
@@ -173,9 +173,10 @@ describe('materials and sections', () => {
     expect(c.props.J).toBeCloseTo(2 * c.props.Iy, 6);
   });
 
-  it('invalid dimensions and pending steel shapes', () => {
+  it('invalid dimensions; steel shapes are computed (Package 01.8a)', () => {
     expect(computeSectionProps({ shape: 'rect', dims: { b: 0, h: 500 } }).status).toBe('invalid');
-    expect(computeSectionProps({ shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } }).status).toBe('pending');
+    expect(computeSectionProps({ shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 8 } }).status).toBe('ok');
+    expect(computeSectionProps({ shape: 'H', dims: { h: 200, b: 100, tw: 5.5, tf: 100 } }).status).toBe('invalid');
   });
 
   it('material validation and usage protection', () => {
@@ -266,7 +267,7 @@ describe('validation', () => {
 
   it('flags invalid section dimensions and unknown units', () => {
     const p = demo();
-    const q = { ...p, sections: [...p.sections, { id: 'SEC-BAD', name: 'bad', shape: 'rect' as const, dims: { b: -1, h: 100 }, materialId: 'MAT-C24' }], settings: { ...p.settings, units: { ...p.settings.units, force: 'lbf' as never } } };
+    const q = { ...p, sections: [...p.sections, { id: 'SEC-BAD', name: 'bad', shape: 'rect' as const, dims: { b: -1, h: 100 }, materialId: 'MAT-C24', source: '', sample: false, verification: null }], settings: { ...p.settings, units: { ...p.settings.units, force: 'lbf' as never } } };
     const codes = validateProject(q).map(i => i.code);
     expect(codes).toContain('INVALID_SECTION_DIMENSION');
     expect(codes).toContain('INCONSISTENT_UNITS');

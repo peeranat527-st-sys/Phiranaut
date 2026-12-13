@@ -32,6 +32,9 @@ def test_schema_contract(case):
         assert migrated_from == case["migratedFrom"]
         if "units" in case:  # Package 01.3: v2 -> v3 display units migrated exactly like the TS side
             assert p.settings.units.model_dump() == case["units"]
+        if "sectionProvenance" in case:  # schema v8 (review M-06): sections migrated exactly like the TS side
+            got = [[x.id, x.source, x.sample, None if x.verification is None else x.verification.model_dump()] for x in p.sections]
+            assert got == case["sectionProvenance"]
 
 
 @pytest.mark.parametrize("case", VALIDATION_CASES, ids=[c["name"] for c in VALIDATION_CASES])
@@ -50,7 +53,7 @@ def test_validation_contract(case):
     else:
         assert math.isclose(s["grossVolume_m3"], q["grossVolume_m3"], rel_tol=1e-12)
     # Package 01.6: foundation volumes
-    for k in ("footingVolume_m3", "pileVolume_m3", "slabVolume_m3", "precastArea_m2"):
+    for k in ("footingVolume_m3", "pileVolume_m3", "slabVolume_m3", "precastArea_m2", "steelWeight_kg"):
         if q.get(k) is None:
             assert s[k] is None
         else:

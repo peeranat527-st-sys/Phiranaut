@@ -1,4 +1,4 @@
-# DATA_SCHEMA — Project file `.cvp.json` (schema v6)
+# DATA_SCHEMA — Project file `.cvp.json` (schema v8)
 
 - ข้อกำหนดหลักอยู่ที่ `web/src/core/model/schema.ts` (zod) และมี mirror ที่ `engine/civilverse_engine/schema.py` (Pydantic)
 - ตัวอย่างไฟล์จริง: [`samples/demo-project.cvp.json`](../samples/demo-project.cvp.json)
@@ -12,7 +12,7 @@
 | key | type | หมายเหตุ |
 |---|---|---|
 | `schema` | `"civilverse.project"` | ตัวระบุรูปแบบไฟล์ |
-| `schemaVersion` | `5` | ไฟล์ v1–v4 migrate อัตโนมัติ ไฟล์รุ่นใหม่กว่าจะถูกปฏิเสธ |
+| `schemaVersion` | `8` | ไฟล์ v1–v7 migrate อัตโนมัติ (ตาราง Migration chain ด้านล่าง) ไฟล์รุ่นใหม่กว่า 8 จะถูกปฏิเสธ |
 | `meta` | ProjectMeta | 1. Project Metadata |
 | `settings` | Settings | หน่วยแสดงผล, ระบบพิกัด, merge tolerance |
 | `grids` | Grids | 2. Grid |
@@ -93,16 +93,40 @@ Connected Members ไม่ได้เก็บไว้ในไฟล์ แ�
 - วัสดุที่ `sample: false` ต้องมี record ที่ใช้ได้ และค่าใน record ต้องตรงกับค่าปัจจุบันทุกตัว ถ้าไม่ตรงจะเกิด error `UNVERIFIED_MATERIAL`
 
 ## Section
-`{ id, name, shape, dims, materialId }` ค่า dims เป็น mm
+`{ id, name, shape, dims, materialId, source, sample, verification }` ค่า dims เป็น mm (`source`, `sample`, `verification` เพิ่มใน v8)
+
+**ที่มาและการตรวจสอบของหน้าตัด (schema v8 · independent review M-06 · Founder อนุมัติ 2026-12-12)**
+
+| field | ชนิด | ความหมาย |
+|---|---|---|
+| `source` | string | ที่มาของขนาด (`''` = ผู้ใช้ป้อนเอง/ไม่ทราบ) เช่น ข้อความ SAMPLE ของตารางเหล็กตัวอย่าง |
+| `sample` | boolean | `true` = ข้อมูลตัวอย่าง (ตารางเหล็กตัวอย่าง, ปุ่มหน้าตัดตัวอย่างของตัวสร้างหลังคา, โมเดลตัวอย่าง) ยังไม่ได้ตรวจกับมาตรฐาน |
+| `verification` | object \| null | `{ standard, clause, verifiedBy, verifiedAt, snapshot: { shape, dims, materialId }, note }` สร้างได้ผ่าน `verifySection()` เท่านั้น |
+
+- สถานะที่แสดง (`sectionProvenance`): **Verified** (มีบันทึกที่ใช้ได้และ snapshot ตรงกับข้อมูลปัจจุบันทุกค่า, `sample: false`) · **Sample** · **Unverified** (ผู้ใช้ป้อนเอง/ไฟล์เก่า ไม่มีบันทึก) · **Verification out of date** (มีบันทึกแต่ไม่ตรง/ไม่ครบ → `SECTION_VERIFICATION_STALE` warning)
+- แก้ `shape`, ค่าใดใน `dims` หรือ `materialId` ผ่าน `updateSection()` → `verification` ถูกยกเลิก (null) อัตโนมัติ · แก้ชื่อหรือ source ไม่ยกเลิก · `sample` ไม่เปลี่ยนเมื่อแก้ขนาด
+- หน้าตัดตัวอย่างทั้งหมดรายงานรวมเป็น `SAMPLE_SECTION` (info) · ไม่มีการตั้งเป็น Verified อัตโนมัติในขั้นใด
+- Copy / Undo / Redo / Save-Reopen / Import คงค่าทั้งสาม field · field ที่ไม่รู้จักใน section และใน `verification` ถูกเก็บไว้ (unknown field policy เดิม)
+- migration v7 → v8: section ที่ไม่มี field เหล่านี้ได้ `source: ''`, `sample: false`, `verification: null` (= Unverified) ค่าที่มีอยู่แล้วไม่ถูกแก้
 
 | shape | dims | properties |
 |---|---|---|
 | `rect` | `b` (แกน 2), `h` (แกน 3) | คำนวณ: A, centroid, Iy = bh³/12, Iz = hb³/12, Sy, Sz, J (Roark approx.) |
 | `circle` | `d` | คำนวณ: A, I = πd⁴/64, J = πd⁴/32 |
-| `H`, `I`, `channel` | `h`, `b`, `tw`, `tf` | **Pending** (ไม่สร้างค่าสมมติ) |
-| `angle`, `RHS` | `h`, `b`, `t` | Pending |
-| `SHS` | `b`, `t` | Pending |
-| `CHS` | `d`, `t` | Pending |
+| `H`, `I`, `channel` | `h`, `b`, `tw`, `tf` | คำนวณ (01.8a): แผ่นปีก + เอว ไม่รวม fillet และปีกเรียว · channel เอวอยู่ด้าน −y |
+| `angle` | `h`, `b`, `t` | คำนวณ: ขาตั้ง (h) ด้าน −y, ขานอน (b) ด้าน −z · Iy/Iz รอบแกนเรขาคณิต (ไม่ใช่แกนหลัก) |
+| `lippedChannel` (v7) | `h`, `b`, `c`, `t` | คำนวณ: ตัวซีรีดเย็น เอว + ปีก + ขอบพับ (c) มุมฉาก |
+| `RHS` | `h`, `b`, `t` | คำนวณ: มุมฉาก (ไม่รวมรัศมีมุม) · J แบบ Bredt |
+| `SHS` | `b`, `t` | คำนวณ: เหมือน RHS โดย h = b |
+| `CHS` | `d`, `t` | คำนวณ: ค่าแม่นตรง · J = 2I |
+
+- J ของหน้าตัดเปิด = Σ a·c³/3 (thin-walled) · centroid (cy, cz) วัดจากขอบ −y / −z ของกรอบหน้าตัด
+- สัดส่วนที่เป็นไปไม่ได้ (เช่น tw ≥ b, 2·tf ≥ h, c ≤ t) → `INVALID_SECTION_DIMENSION` · รูปหน้าตัดเหล็กที่วัสดุไม่ใช่เหล็ก → `SECTION_MATERIAL_MISMATCH` (warning)
+- Cardinal point 1–9 วัดจากกรอบหน้าตัดและใช้ centroid จริง · 11 (shear center) ของ channel / angle / lippedChannel ยัง Pending (`CARDINAL_POINT_PENDING`, วางที่ centroid)
+- ปริมาณ: ชิ้นส่วนวัสดุเหล็ก = **มวล (kg)** = พื้นที่ × ความยาวสุทธิ × mass density (ไม่ใช่น้ำหนักซึ่งเป็นแรง N = มวล × g ใช้ใน Package 02) แยกจากปริมาตรคอนกรีต · ชื่อ field `steelWeight` / `steelWeight_kg` คงไว้เพื่อความเข้ากันได้ แต่ค่าคือมวล kg
+- มวลที่แทนค่าไม่ได้ (overflow, NaN หรือ ผลคูณบวกที่ underflow เป็น 0/subnormal) → `STEEL_MASS_OUT_OF_RANGE` (error ต่อชิ้น) · ผลรวมทั้งโมเดลเกินช่วง → `STEEL_MASS_TOTAL_OUT_OF_RANGE` (error) · ปริมาณถูก block ไม่แสดง 0 (review M-01) · ไม่ได้กำหนด density ต่ำสุดทางวิศวกรรมเอง schema บังคับเพียง density > 0
+- ตารางขนาดเหล็กใน `steelTable.ts` เป็นค่าตัวอย่าง หน้าตัดที่เพิ่มจากตารางโดยไม่แก้ขนาดได้ `sample: true` และ `source` = ข้อความ SAMPLE ของตาราง
+- migration v6 → v7: ไม่เปลี่ยนข้อมูล (เพิ่มค่า `lippedChannel` ที่อนุญาตเท่านั้น)
 
 คุณสมบัติหน้าตัดไม่ได้เก็บในไฟล์ เพราะคำนวณจาก dims ทุกครั้งเพื่อกันข้อมูลไม่ตรงกัน
 
@@ -228,10 +252,10 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - เพิ่ม `metadata: {}` และ `verification: null` เฉพาะที่ยังไม่มี
   - ไม่แก้ค่าอื่นและไม่ลบ unknown fields
   - แจ้งผู้ใช้ว่าไฟล์ถูกแปลง และไฟล์จะถูกบันทึกเป็น v2 ในครั้งถัดไป
-- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (6) จะถูกปฏิเสธ
+- ไฟล์ที่ `schemaVersion` ไม่ใช่จำนวนเต็ม, น้อยกว่า 1 หรือมากกว่ารุ่นปัจจุบัน (8) จะถูกปฏิเสธ
 - **ตัวอย่าง:**
   - ไฟล์ v1: `samples/legacy-v1-demo-project.cvp.json`
-  - ไฟล์ v6 (ปัจจุบัน): `samples/demo-project.cvp.json`
+  - ไฟล์ v8 (ปัจจุบัน): `samples/demo-project.cvp.json`
 - **กติกาที่ validation เปลี่ยนใน v2:**
   - `UNVERIFIED_MATERIAL` (error) ใช้แทน `UNVERIFIED_MATERIAL_SOURCE`
   - เพิ่ม `NON_FINITE_GEOMETRY` (error) เมื่อความยาวหรือแกน local คำนวณแล้วเกินช่วงตัวเลข
@@ -257,7 +281,20 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
   - `digits` ใช้ค่าเริ่มต้นของแต่ละหน่วย
   - key ที่ไม่รู้จักใน `units` เก็บไว้ และหน่วย v2 ที่ไม่ถูกต้องถูกคัดลอกไปตรง ๆ ไฟล์จึงยังถูกปฏิเสธเหมือนเดิม
   - เป็นขั้น migration แรกที่เปลี่ยนรูปแบบค่าเดิม (ขั้น v1 → v2 เพิ่ม field อย่างเดียว)
-- (สถานะเมื่อออก v3 — Package 01.3) ไฟล์ที่ `schemaVersion` มากกว่า 3 ถูกปฏิเสธ · **ปัจจุบัน** รุ่นสูงสุดคือ 4 ดูหัวข้อ Top level
+- (สถานะเมื่อออก v3 — Package 01.3) ไฟล์ที่ `schemaVersion` มากกว่า 3 ถูกปฏิเสธ · **ปัจจุบัน** รุ่นสูงสุดคือ 8 ดูหัวข้อ Top level และ Migration chain
+
+## Migration chain (ปัจจุบัน v8)
+| ขั้น | Package | การเปลี่ยนแปลง |
+|---|---|---|
+| v1 → v2 | 01.2 | member ได้ `metadata: {}`, material ได้ `verification: null` |
+| v2 → v3 | 01.3 | `settings.units` เป็น `{ unit, digits }` ต่อ quantity kind (ขั้นเดียวที่แปลงค่าเดิม) |
+| v3 → v4 | 01.5 | คานได้ `usageOverride: null`, `levelOffsets: {0, 0}`, `cardinalPoint: 10` |
+| v4 → v5 | 01.6 | เพิ่ม `footings: []`, `piles: []` |
+| v5 → v6 | 01.7 | เพิ่ม `slabs: []`, `view.show.slabs = true` |
+| v6 → v7 | 01.8a | ไม่เปลี่ยนข้อมูล (อนุญาต `lippedChannel`) |
+| v7 → v8 | 01.8a review M-06 | section ได้ `source: ''`, `sample: false`, `verification: null` |
+
+ทุกขั้นทำทั้ง `serialize.ts › migrate()` และ `schema.py › migrate()` · contract `samples/schema-contract.json` มีไฟล์ v1–v7 ทุกรุ่นที่ต้อง migrate ได้ผลเหมือนกันทั้งสองภาษา · field ที่ไม่รู้จักถูกเก็บไว้และรายงานเป็น `unknownFields`
 
 ## Versioning
 เมื่อแก้ schema ให้:

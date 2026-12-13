@@ -410,14 +410,39 @@ describe('M07 unknown fields survive every editing command (open → edit → sa
 
 // ---------------------------------------------------------------- m01
 describe('m01 id generation is linear', () => {
-  it('generating 1,000 ids against 100,000 taken ids is fast', () => {
-    const taken = Array.from({ length: 100000 }, (_, i) => `N-${String(i + 1).padStart(6, '0')}`);
-    const t = performance.now();
-    const ids = nextIds('N', taken, 1000);
-    const ms = performance.now() - t;
+  // independent review m-02: correctness, complexity and speed are checked separately; the
+  // complexity check counts operations (deterministic), so machine load cannot make it fail
+  const takenIds = (n: number) => Array.from({ length: n }, (_, i) => `N-${String(i + 1).padStart(6, '0')}`);
+  class CountingSet extends Set<string> {
+    hasCalls = 0; iterated = 0;
+    has(v: string) { this.hasCalls++; return super.has(v); }
+    // @ts-expect-error a generator is a valid iterator here; the lib types expect a SetIterator
+    *[Symbol.iterator]() { for (const v of super.values()) { this.iterated++; yield v; } }
+  }
+  it('functional: 1,000 new ids after 100,000 taken ids are the next free numbers, unique', () => {
+    const ids = nextIds('N', takenIds(100000), 1000);
     expect(ids[0]).toBe('N-100001');
+    expect(ids.at(-1)).toBe('N-101000');
     expect(new Set(ids).size).toBe(1000);
-    expect(ms).toBeLessThan(150);
+    expect(nextIds('N', takenIds(10), 0)).toEqual([]);
+  });
+  it('complexity: one pass over the taken ids and one lookup per new id (linear, terminates)', () => {
+    for (const n of [1000, 100000]) {
+      const set = new CountingSet(takenIds(n));
+      nextIds('N', set, 1000);
+      expect(set.iterated).toBe(n); // a single pass, not one pass per new id
+      expect(set.hasCalls).toBe(1000); // no rescans; bounded, so the loop always ends
+    }
+    // other prefixes and non-numeric tails are skipped, not counted as collisions
+    const mixed = new CountingSet([...takenIds(500), 'B-999', 'N-abc']);
+    expect(nextIds('N', mixed, 10)[0]).toBe('N-501');
+    expect(mixed.hasCalls).toBe(10);
+  });
+  it('benchmark: median of 5 runs of 1,000 ids against 100,000 taken ids is under 150 ms', () => {
+    const taken = takenIds(100000);
+    nextIds('N', taken, 1000); // warm-up (JIT)
+    const runs = Array.from({ length: 5 }, () => { const t = performance.now(); nextIds('N', taken, 1000); return performance.now() - t; }).sort((x, y) => x - y);
+    expect(runs[2]).toBeLessThan(150); // same budget as before; the median ignores a single load spike
   });
 
   it('generating a 4,080-member model takes well under the 01.1 time', () => {
@@ -428,13 +453,12 @@ describe('m01 id generation is linear', () => {
       y: sp(12, 6000).map((c, i) => ({ id: `GY-${i + 1}`, label: String(i + 1), coord: c })) },
       stories: sp(11, 3500).map((e, i) => ({ id: `ST-${i + 1}`, name: `S${i}`, elevation: e, visible: true, description: '' })) };
     const d = { sectionId: 'SEC-C400', materialId: 'MAT-C24' };
-    const t = performance.now();
-    let q = members.generateColumns(p, d);
-    for (const s of q.stories.slice(1)) q = members.generateBeams(q, s.id, { sectionId: 'SEC-B250', materialId: 'MAT-C24' });
-    const ms = performance.now() - t;
-    console.log(`m01 generate 4,080 members: ${ms.toFixed(0)} ms`);
-    expect(q.members.length).toBe(1440 + 2640);
-    expect(ms).toBeLessThan(500);
+    const gen = () => { let q = members.generateColumns(p, d); for (const s of q.stories.slice(1)) q = members.generateBeams(q, s.id, { sectionId: 'SEC-B250', materialId: 'MAT-C24' }); return q; };
+    expect(gen().members.length).toBe(1440 + 2640); // also the warm-up (JIT)
+    // independent review m-02: median of 3 runs, same 500 ms budget; a single load spike (full parallel run) cannot fail it
+    const runs = Array.from({ length: 3 }, () => { const t = performance.now(); gen(); return performance.now() - t; }).sort((x, y) => x - y);
+    console.log(`m01 generate 4,080 members: median ${runs[1].toFixed(0)} ms (${runs.map(x => x.toFixed(0)).join(', ')})`);
+    expect(runs[1]).toBeLessThan(500);
   });
 });
 
@@ -452,14 +476,14 @@ describe('m02 members are drawn in batches, not one draw call each', () => {
 // ---------------------------------------------------------------- schema v2 (Founder approved)
 describe('schema v2 migration', () => {
   it('v1 files are migrated: member metadata {} and material verification null', () => {
-    expect(schema.SCHEMA_VERSION).toBe(6); // Package 01.7 bumped to v6; v1 files go v1 → … → v6
+    expect(schema.SCHEMA_VERSION).toBe(8); // review M-06 bumped to v8; v1 files go v1 → … → v8
     const v1 = JSON.parse(serializeProject(demo()));
     v1.schemaVersion = 1;
     v1.settings.units = { length: 'm', force: 'kN', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'kN·m', area: 'mm²', volume: 'm³', density: 'kg/m³' };
     for (const m of v1.members) delete m.metadata;
     for (const m of v1.materials) delete m.verification;
     const r = parseProjectWithReport(JSON.stringify(v1)) as Any;
-    expect(r.project.schemaVersion).toBe(6);
+    expect(r.project.schemaVersion).toBe(8);
     expect(r.project.members.every((m: Any) => typeof m.metadata === 'object')).toBe(true);
     expect(r.project.materials.every((m: Any) => m.verification === null)).toBe(true);
     expect(r.migratedFrom).toBe(1);
