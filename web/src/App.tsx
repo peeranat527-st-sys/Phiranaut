@@ -16,8 +16,9 @@ export default function App() {
   // keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, select')) return;
+      // review F2-O02: the target can be window/document (not an Element) — never assume closest() exists
+      const t = e.target;
+      if (t instanceof Element && t.closest('input, textarea, select')) return;
       const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
       const map: Record<string, string> = ctrl
         ? { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', s: e.shiftKey ? 'saveAs' : 'save', o: 'open', n: 'new' }
