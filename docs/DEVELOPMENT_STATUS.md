@@ -2,6 +2,19 @@
 
 อัปเดต: 2026-12-11
 
+## Package 01.9 — โครงหลังคาเหล็ก และมุมมอง 2D (ไม่แก้ schema · รอ Codex ตรวจ)
+- ต่อจาก branch 01.8a: `web/src/core/model/trusses.ts`, `rafters.ts`, `roofs.ts` (เรขาคณิตระนาบหลังคา), `render/views2d.ts`, `ui/View2DPanel.tsx`
+- รวมงานที่พัฒนาในเครื่องก่อนหน้า (local 01.6, 01.9–01.11) เข้ากับ main · สำรองต้นฉบับไว้ใน branch ในเครื่อง `backup/local-01-5-to-01-11`
+- ผลทดสอบ: tsc ✅, Vitest 292/292, Playwright 19/19, Pytest 204/204, build ✅
+- **ยังไม่ได้ทำ / ไม่ได้นำมา:**
+  - ผืนหลังคาแบบแผ่นพื้นลาดเอียง และพื้นบันไดลาด: ต้องแก้ schema เพราะ Slab ของ 01.7 เป็นรูปหลายเหลี่ยมราบ
+  - แผ่นมุงหลังคาและน้ำหนักบรรทุก (Package 02)
+  - การตรวจเสถียรภาพของ release ทั้งโมเดล (ทำพร้อม solver)
+  - ดั้งสร้างได้เฉพาะตรงคาน/จุดต่อที่ระดับชายคา
+## Package 01.9 — Independent Review (GPT) (2026-12-12 · HOLD MERGE รอ Independent Re-review)
+- แก้ M-02, M-03, M-04, M-05, M-06 (ส่วนหลังคา), m-03 · ได้ schema v8 จาก PR #11 · ADR-031
+- ข้อเสนอสถาปัตยกรรม (ยังไม่พัฒนา): analytical model 3 ชั้น, continuous load path, Package 01.10 ก่อน Package 02
+
 ## Package 01.8a — Independent Review (GPT) · schema v8 (2026-12-12 · HOLD MERGE รอ Independent Re-review)
 - แก้ M-01 (มวลเหล็กที่แทนค่าไม่ได้), M-06 (ที่มา/การตรวจสอบหน้าตัด · schema v8 Founder อนุมัติ), m-01 (เอกสาร schema), m-02 (เทสต์เวลา)
 - ADR-030 · ไม่ได้ merge เข้า main

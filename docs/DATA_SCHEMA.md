@@ -296,6 +296,13 @@ ID ใหม่จะได้เลขถัดจากเลขสูงส�
 
 ทุกขั้นทำทั้ง `serialize.ts › migrate()` และ `schema.py › migrate()` · contract `samples/schema-contract.json` มีไฟล์ v1–v7 ทุกรุ่นที่ต้อง migrate ได้ผลเหมือนกันทั้งสองภาษา · field ที่ไม่รู้จักถูกเก็บไว้และรายงานเป็น `unknownFields`
 
+## End releases และ metadata ของโครงหลังคา (Package 01.9 · ไม่แก้ schema)
+- `future.endReleases[]`: `{ id, name, start[6], end[6] }` ลำดับ DOF `ux, uy, uz, rx, ry, rz` และ `true` = ปล่อย · `R-PIN` = `[F,F,F,F,T,T]` ทั้งสองปลาย
+- `Member.releaseId` ต้องอ้างถึง release ที่มีอยู่ ไม่เช่นนั้นเป็น `INVALID_RELEASE_REF` (error)
+- โครงถัก: `metadata.roofFraming: true`, `trussRole` (`top|bottom|vertical|diagonal|purlin|brace`), `truss` (`T1`…), `bay`
+- โครงจันทัน: `metadata.roofFraming: true`, `framingRole` (`ridge|hip|valley|rafter|jack|tie|post|strut|purlin|brace`), `roof` (`gable|hip|shed`)
+- คานที่ถูกแบ่งอัตโนมัติ: `metadata.splitFrom` = id คานเดิม
+
 ## Versioning
 เมื่อแก้ schema ให้:
 1. bump `SCHEMA_VERSION` ทั้งใน TypeScript และ Python

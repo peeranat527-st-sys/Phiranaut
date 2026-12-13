@@ -6,6 +6,7 @@ import { CommandPanel, MenuBar, Ribbon, StatusBar, TitleBar } from './ui/Chrome'
 import Dialogs from './ui/Dialogs';
 import Explorer from './ui/Explorer';
 import Properties from './ui/Properties';
+import View2DPanel from './ui/View2DPanel';
 
 const Viewport = lazy(() => import('./render/Viewport'));
 
@@ -57,10 +58,7 @@ export default function App() {
       <div className="main">
         <Explorer />
         <div className="center">
-          <div className="viewport">
-            <Suspense fallback={<div className="loading">กำลังโหลด 3D Viewport…</div>}><Viewport /></Suspense>
-            <ViewportOverlay />
-          </div>
+          <Views />
           <CommandPanel />
         </div>
         <Properties />
@@ -82,4 +80,18 @@ function ViewportOverlay() {
     beam: pending ? `คลิกจุดปลายคาน (ต่อจาก ${pending}) · Esc เพื่อจบ` : `คลิกจุดเริ่มคานบนระดับ ${active?.name ?? '—'}`,
   };
   return <div className="vp-hint">{hint[tool]}</div>;
+}
+
+/** 3D view, plus the 2D plan / elevation beside it when open (Package 01.9c). */
+function Views() {
+  const split = useApp(s => s.view2d !== null);
+  return (
+    <div className={'views' + (split ? ' split' : '')}>
+      {split && <View2DPanel />}
+      <div className="viewport">
+        <Suspense fallback={<div className="loading">กำลังโหลด 3D Viewport…</div>}><Viewport /></Suspense>
+        <ViewportOverlay />
+      </div>
+    </div>
+  );
 }

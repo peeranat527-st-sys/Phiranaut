@@ -10,6 +10,7 @@
  */
 import { copyMembers, memberLength, memberQuantityStatus, memberVolume, type CopyReport, type QuantityStatus } from './members';
 import { indexById } from './project';
+import { finiteRange } from '../coords/extent';
 import { steelMass } from './mass';
 import { ownerStory, sortedStories, storyAt } from './story';
 import type { Beam, Member, ModelNode, Project, Story } from './schema';
@@ -168,7 +169,7 @@ export function copyReference(p: Project, ids: readonly string[], fromStoryId?: 
   const nodes = indexById(p.nodes);
   const used = [...new Set(src.flatMap(m => [m.startNode, m.endNode]))].map(id => nodes.get(id)).filter((n): n is ModelNode => !!n);
   if (!used.length) throw new Error('ไม่พบจุดต่อของชิ้นส่วนที่เลือก');
-  const zmin = Math.min(...used.map(n => n.z));
+  const zmin = finiteRange(used.map(n => n.z))?.[0] ?? NaN; // review M-03: no spread of large arrays
   // review M03: the user may name the reference story; otherwise the owner story of the selection
   // (highest story at/below its lowest node, or the lowest story when it is below every story)
   const from = fromStoryId !== undefined ? p.stories.find(s => s.id === fromStoryId) ?? null : ownerStory(p, zmin);

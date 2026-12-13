@@ -105,6 +105,8 @@ export const ACTIONS: Record<string, Action> = {
   slab: { id: 'slab', label: 'Slab', icon: '▭', run: () => S().openDialog('slab') },
   wall: { id: 'wall', label: 'Wall', icon: '▯', comingSoon: true },
   // Package 01.6
+  roofTruss: { id: 'roofTruss', label: 'Roof Truss', icon: '△', run: () => S().openDialog('roofTruss') },
+  rafterRoof: { id: 'rafterRoof', label: 'Steel Roof', icon: '⋀', run: () => S().openDialog('rafterRoof') },
   foundation: { id: 'foundation', label: 'Foundation', icon: '▃', run: () => S().openDialog('foundation') },
   asBuilt: { id: 'asBuilt', label: 'Pile As-built', icon: '⌖', run: () => S().openDialog('asBuilt') },
   material: { id: 'material', label: 'Material', icon: '◈', run: () => S().openDialog('material') },
@@ -114,6 +116,16 @@ export const ACTIONS: Record<string, Action> = {
   viewTop: { id: 'viewTop', label: 'Top View', icon: '⊤', run: () => S().requestCamera('top') },
   viewFront: { id: 'viewFront', label: 'Front View', icon: '⊏', run: () => S().requestCamera('front') },
   viewSide: { id: 'viewSide', label: 'Side View', icon: '⊐', run: () => S().requestCamera('side') },
+  plan2d: { id: 'plan2d', label: 'Plan View (2D)', icon: '▦', run: () => S().setView2d(S().view2d?.kind === 'plan' ? null : { kind: 'plan' }), isActive: () => S().view2d?.kind === 'plan' },
+  elev2d: {
+    id: 'elev2d', label: 'Elevation View (2D)', icon: '▥', isActive: () => S().view2d?.kind === 'elevation',
+    run: () => {
+      if (S().view2d?.kind === 'elevation') return S().setView2d(null);
+      const g = S().project.grids.x[0] ?? S().project.grids.y[0];
+      if (!g) return S().message('info', 'ยังไม่มีเส้นกริด');
+      S().setView2d({ kind: 'elevation', axis: S().project.grids.x[0] ? 'x' : 'y', gridId: g.id });
+    },
+  },
   viewIso: { id: 'viewIso', label: 'Isometric View', icon: '◇', run: () => { S().setView({ projection: 'orthographic' }); S().requestCamera('iso'); } },
   fit: { id: 'fit', label: 'Fit to View', icon: '⤢', shortcut: 'F', run: () => S().requestCamera('fit') },
   validate: { id: 'validate', label: 'Validation Results', icon: '✔', run: () => S().openDialog('validation') },
@@ -133,8 +145,8 @@ export const ACTIONS: Record<string, Action> = {
 export const MENUS: { label: string; items: (string | '-')[] }[] = [
   { label: 'File', items: ['new', 'open', 'save', 'saveAs', '-', 'import', 'export', '-', 'demo', '-', 'projectInfo', 'units'] },
   { label: 'Edit', items: ['undo', 'redo', '-', 'select', 'selectSimilar', '-', 'move', 'copy', 'copyStories', 'delete', '-', 'merge'] },
-  { label: 'View', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', '-', 'fit', '-', 'schedule'] },
-  { label: 'Model', items: ['grid', 'story', 'node', 'nodeDialog', '-', 'column', 'beam', 'memberDialog', '-', 'slab', 'wall', 'foundation', 'asBuilt'] },
+  { label: 'View', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', '-', 'fit', '-', 'plan2d', 'elev2d', '-', 'schedule'] },
+  { label: 'Model', items: ['grid', 'story', 'node', 'nodeDialog', '-', 'column', 'beam', 'memberDialog', '-', 'slab', 'roofTruss', 'rafterRoof', 'wall', 'foundation', 'asBuilt'] },
   { label: 'Assign', items: ['material', 'section', '-', 'loads'] },
   { label: 'Analyze', items: ['validate', '-', 'analyze'] },
   { label: 'Design', items: ['design'] },
@@ -147,10 +159,10 @@ export const MENUS: { label: string; items: (string | '-')[] }[] = [
 export const RIBBON: { group: string; items: string[] }[] = [
   { group: 'PROJECT', items: ['new', 'open', 'save', 'saveAs'] },
   { group: 'GEOMETRY', items: ['grid', 'story', 'node'] },
-  { group: 'STRUCTURAL', items: ['column', 'beam', 'slab', 'wall', 'foundation', 'asBuilt'] },
+  { group: 'STRUCTURAL', items: ['column', 'beam', 'slab', 'roofTruss', 'rafterRoof', 'wall', 'foundation', 'asBuilt'] },
   { group: 'LIBRARY', items: ['material', 'section'] },
   { group: 'MODIFY', items: ['select', 'selectSimilar', 'move', 'copy', 'copyStories', 'delete', 'undo', 'redo'] },
-  { group: 'VIEW', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', 'fit', 'schedule'] },
+  { group: 'VIEW', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', 'fit', 'plan2d', 'elev2d', 'schedule'] },
 ];
 
 export function runAction(id: string) {

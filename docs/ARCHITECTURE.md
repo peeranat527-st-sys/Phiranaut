@@ -268,6 +268,20 @@
   - ตารางขนาด (`steelTable.ts`) เก็บเฉพาะชื่อและขนาด เป็น **ค่าตัวอย่าง** จนกว่า Founder ตรวจกับ มอก. 1227 / 1228 / 107
 - **แทนที่:** สถานะ Pending ของหน้าตัดเหล็ก (Package 01) และ CARDINAL_POINT_PENDING ของ cardinal 10
 
+### ADR-028 โครงหลังคาเหล็กจากคานเดิม + end release (Package 01.9 · ไม่แก้ schema)
+- **บริบท:** ผู้ใช้ต้องการโครงหลังคาเหล็กรูปพรรณ ทั้งแบบโครงถักและแบบเหล็กกล่อง + แปตัวซี ศึกษาแนวคิดจาก Revit/Robot ([ROOF_FRAMING_STUDY.md](ROOF_FRAMING_STUDY.md))
+- **การตัดสินใจ:**
+  - ทุกชิ้นเป็น beam (ดั้งเป็น column) มี `metadata.trussRole` (โครงถัก) หรือ `metadata.framingRole` (โครงจันทัน) ไม่เพิ่มชนิดวัตถุ จึงไม่แก้ schema
+  - `trussLayout()` / `rafterRoofLayout()` / `roofGeometry()` เป็นฟังก์ชันบริสุทธิ์ ตัวสร้างจะตัดทุกเส้นที่จุดตัดกับเส้นโครงอื่น จุดต่อเดิม และคานเดิม จึงต่อกันเป็นโมเดลวิเคราะห์เดียว
+  - เพิ่ม `splitBeamsAt()` แบ่งคานเดิมที่จุดรองรับ (กระจาย `levelOffsets` และ end offset ไม่แบ่งคานที่มี release)
+  - end release ใช้ `future.endReleases` เดิม ลำดับ DOF `ux, uy, uz, rx, ry, rz`, `true` = ปล่อย · `R-PIN` = ปล่อย ry, rz สองปลาย
+  - ชิ้นส่วนโครงหลังคาใช้ `cardinalPoint: 10` แทนค่าเริ่มต้น 8 ของคาน เพราะจุดต่อคือแนวศูนย์กลางของโครง
+  - ผืนหลังคาไม่สร้างเป็น Slab เพราะ Slab ของ 01.7 เป็นรูปหลายเหลี่ยมราบ (งานแผ่นพื้นลาดเอียงที่ทำในเครื่องไม่ได้นำมา)
+- **ผลต่อฟังก์ชันเดิม:** `validateProject` (TS/Python) เพิ่ม `INVALID_RELEASE_REF` และยกเว้น `VERTICAL_BEAM` เมื่อมี `metadata.trussRole` ไม่มีฟังก์ชันใดถูกแทนที่
+
+### ADR-029 มุมมอง 2D จาก spec เดียวกับ 3D (Package 01.9c · ไม่แก้ schema)
+- `render/views2d.ts` ฉายกล่องของชิ้นส่วนจาก `memberRenderSpec` (ตัวเดียวกับภาพ 3D รวม cardinal point และ level offset) แล้วใช้ convex hull เป็นรูปตัด จึงตรงกับ 3D เสมอ
+- แปลนแสดงพื้นของชั้น (ช่องเปิดเป็นรู) และฐานรากบนชั้นล่างสุด · สถานะการเปิดมุมมอง 2D เป็น UI state ไม่บันทึกลงไฟล์
 ### ADR-030 ที่มาและการตรวจสอบของหน้าตัด (schema v8) และมวลเหล็กที่แทนค่าได้ (independent review M-01, M-06 · Founder อนุมัติ v8 2026-12-12)
 > เลข ADR-028 / ADR-029 ใช้ใน PR #12 (Package 01.9) จึงใช้ ADR-030 ที่นี่เพื่อไม่ให้ชนกัน
 - **บริบท M-06:** ตารางเหล็กแสดงคำว่า SAMPLE ใน UI แต่หน้าตัดที่สร้างไม่ได้เก็บสถานะนั้น บันทึกแล้วเปิดใหม่จึงแยกข้อมูลตัวอย่างออกจากข้อมูลจริงไม่ได้ (ขัด AGENTS.md ข้อ 6)
@@ -279,6 +293,13 @@
 - **บริบท M-01:** ความหนาแน่นบวกที่เล็กมาก (5e-324) ทำให้มวลเหล็ก underflow เป็น 0 โดยไม่มี error
 - **การตัดสินใจ M-01:** `steelMass()` (TS) / `steel_mass()` (Python) คืน NaN เมื่อผลไม่ใช่จำนวนจำกัด หรือผลคูณบวกต่ำกว่า double ปกติที่เล็กที่สุด (2⁻¹⁰²²) · validation รายงาน `STEEL_MASS_OUT_OF_RANGE` / `STEEL_MASS_TOTAL_OUT_OF_RANGE` (error) ปริมาณจึงถูก block · ไม่ได้ตั้ง density ต่ำสุดทางวิศวกรรมเอง · UI เรียกค่าเป็น "มวล (kg)" เพราะน้ำหนัก (N) = มวล × g เป็นงาน Package 02 · ชื่อ field `steelWeight` คงไว้
 - **ผลต่อฟังก์ชันเดิม:** `addSection` รับ provenance (default ผู้ใช้ป้อนเอง) และปฏิเสธ verification ที่ส่งมาตรง ๆ · `updateSection` ยกเลิก verification เมื่อข้อมูลสาระสำคัญเปลี่ยน · ไม่มีฟังก์ชันถูกลบ
+
+### ADR-031 การแบ่งคานอัตโนมัติปฏิเสธเมื่อมีข้อมูลที่จัดสรรไม่ได้ และหน้าตัดตัวอย่างหลังคาใช้ซ้ำเฉพาะเมื่อตรงทุกค่า (independent review M-02, M-04, M-05 · Package 01.9)
+- **บริบท:** `splitBeamsAt()` (ADR-028) แบ่งคานโดยไม่ดู `future.memberLoads`, การอ้างอิงอื่น และ field ที่ไม่รู้จัก · `ensureSample*Sections` หา section ด้วยชื่อ
+- **การตัดสินใจ:**
+  - `splitBlockers()` ตรวจก่อนแก้ข้อมูล: member load, ค่าที่เท่ากับ id คานในข้อมูลวิศวกรรม/field ที่ไม่รู้จัก, extension field ของคานและใน offsets/levelOffsets → ปฏิเสธทั้งคำสั่ง (all-or-nothing) พร้อมรายการ path · ไม่ remap load (ยังไม่มีสเปกที่อนุมัติ — Package 02 ต้องรักษาแรงลัพธ์และโมเมนต์ ดู ANALYTICAL_MODEL_ARCHITECTURE_PROPOSAL)
+  - `ensureSampleSections()` ใช้ซ้ำเมื่อ shape, dims ทุกค่า, material, sample, source ตรงกันและไม่มี verification · ไม่ตรง → เพิ่มใหม่ชื่อไม่ซ้ำ · หน้าตัดใหม่ `sample: true` (schema v8)
+- **ผลต่อฟังก์ชันเดิม:** ตัวสร้างหลังคาที่เคยสำเร็จบนโมเดลที่มี member load บนคานชายคา จะถูกปฏิเสธพร้อมเหตุผล · ไม่มีฟังก์ชันถูกลบ (`ensureSampleRoofSections` / `ensureSampleRafterSections` คง signature เดิม)
 
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 

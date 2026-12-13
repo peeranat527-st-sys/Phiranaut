@@ -1,11 +1,53 @@
 # TEST_REPORT
 
+## Package 01.9 — แก้ตาม Codex review ของ PR #12 (2026-12-11)
+| ข้อ | การแก้ |
+|---|---|
+| P2 แบ่งคานเดิมในช่วง end offset | `splitBeamsAt()` ปฏิเสธทั้งคำสั่ง (all or nothing) เมื่อท่อนใดเหลือ clear length ≤ 0 · offset ที่สั้นกว่าจุดแบ่งยังคงอยู่บนท่อนนอก |
+| P2 แปลน Roof ไม่แสดงจันทัน/อกไก่/แป | ชิ้นส่วนที่ไม่มี `storyId` ใช้ `ownerStory()` (ชั้นที่สูงสุดที่อยู่ไม่สูงกว่าปลายล่าง) เหมือนตัวกรอง Active Story ของภาพ 3D |
+| P2 บังคับหน้าตัดตะเฆ่/ดั้งที่ไม่ได้ใช้ | `generateRafterRoof()` ตรวจหน้าตัดเฉพาะบทบาทที่มีอยู่ในหลังคาที่จะสร้าง |
+
+- เพิ่มเทสต์ 3 ข้อใน `package01_9b.test.ts` (ตรวจแล้วว่าทั้ง 3 ข้อ fail เมื่อถอดการแก้ออก)
+- Windows 11 รันจริง: tsc ✅ · vitest 297/297 (รอบแรกเทสต์จับเวลา `package01_2` id generation ช้ากว่าเกณฑ์ 1 ครั้ง รันซ้ำผ่าน) · build ✅ · Playwright 19/19 · pytest 204/204
+
+## Package 01.9 — โครงหลังคาเหล็ก และมุมมอง 2D (2026-12-11)
+Windows 11, Node (local), Python venv · รันจริงบน branch `feature/package-01-9-roofs-views`
+## Package 01.9 — แก้ตาม Independent Review (GPT) ของ PR #12 (2026-12-13)
+Windows 11 รันจริงบน branch `feature/package-01-9-roofs-views` (รวม PR #11 ถึง `7ee79bb`) · log: `deliverables/pr11-12-closeout/logs/PR12_*.log`
+
+| คำสั่ง | ผล |
+|---|---|
+| `cd web; npm ci` | ✅ found 0 vulnerabilities |
+| `cd web; npm test` | ✅ exit 0 · 326 / 326 ในเครื่อง = 322 เทสต์ที่ commit + 4 เทสต์ reproduction/investigation ใน `_repro/` (ไม่ได้ commit) |
+| `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npm run build` | ✅ |
+| `cd web; npm run e2e` | ✅ 19 / 19 |
+| `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 233 / 233 |
+| Browser console (dev server, built-in browser) | ✅ ไม่มี error / warning · Section Library มี Provenance · สร้างหลังคาได้ · หลังคาถูกปฏิเสธเมื่อมี member load |
+
+- `package01_9_review.test.ts` 13 tests: ก่อนแก้ fail 11 (M-02 ×3, M-04 ×1, M-05/M-06 ×6, M-03 30,000 ชิ้น `RangeError`) · หลังแก้ผ่าน 13
+- benchmark 4,080 ชิ้น fail 1 ครั้งระหว่างรันเต็มชุด → เปลี่ยนเป็น median 3 รอบ (`7ee79bb` บน PR #11) แล้วรันเต็มชุดผ่าน 2 ครั้งติดกัน
+
 ## Package 01.8a — แก้ตาม Independent Review (GPT) ของ PR #11 · schema v8 (2026-12-12)
 Windows 11 รันจริงบน branch `feature/package-01-8a-steel-sections` · รายละเอียดแต่ละข้อ: [FIX_RESPONSE_PR_11_12.md](handoff/FIX_RESPONSE_PR_11_12.md)
 
 | คำสั่ง | ผล |
 |---|---|
 | `cd web; npx tsc -b` | ✅ exit 0 |
+| `cd web; npx vitest run` | ✅ 292 / 292 (เพิ่ม `package01_9a` 15, `package01_9b` 19, `package01_9c` 9 ข้อ + contract 3 เคส) |
+| `cd web; npm run build` | ✅ |
+| `cd web; npm run e2e` | ✅ 19 / 19 (เพิ่ม 4: มุมมอง 2D, โครงถัก, หลังคาจั่วเหล็กกล่อง, ปั้นหยารูปตัว L) |
+| `cd engine; .\.venv\Scripts\python -m pytest -q` | ✅ 204 / 204 (contract TS↔Python รวมเคสโครงหลังคา และ release) |
+
+**ตัวอย่างตรวจมือ**
+- โครงถักทุกชนิด (ไม่มี heel/ชายคา) m = 2j − 3 · Pratt 8 ม. 30° 4 ช่อง: 13 ชิ้น 8 จุดต่อ สูง 4000·tan30° = 2309.4 มม.
+- จำนวนช่องอัตโนมัติ: 8000/(1200·cos30°) = 7.70 → 8 (Warren 16) · โมเดลตัวอย่าง 5 ชุด @ 3.000 ม. 10 ช่อง คานแนว x = 0 แบ่งเป็น 10 ท่อนยาวรวม 10 ม.
+- หลังคาจั่ว 12 × 10 ม. 30°: สูง 2886.75 มม. · จันทัน 11 ตำแหน่ง @ 1.2 ม. = 110 ท่อน · แป: ระยะสูงสุดที่ยอมให้ 1,200 มม. ตามแนวลาด = 1,200·cos30° = 1,039.23 มม. แนวราบ · ระยะที่ใช้จริง 5,000/5 = 1,000 มม. แนวราบ = 1,000/cos30° = 1,154.70 มม. ตามแนวลาด (≤ 1,200) 80 ท่อน (แก้ถ้อยคำตาม review m-03) · คานชายคาเดิม 24 ท่อน · ดั้ง 4
+- ปั้นหยา 30°: อกไก่ 2000 มม. · ตะเฆ่ 45° ในผัง ชัน atan(tan30°/√2) = 22.21° · ปลายแปทุกเส้นบนตะเฆ่
+- ตัว L: ตะเฆ่รางผ่านมุมใน (4000, 5000) ที่ระดับชายคา ชันเท่าตะเฆ่สัน
+- แกน local z ของแปตั้งฉากกับผืนหลังคา (dot = 1)
+- แปลน 2D: เสา 400 × 400 = 160,000 มม² · คาน A1–B1 4000 × 250 · พื้น 4 × 5 ม. ช่องเปิด 1 × 2 ม. · ฐานราก 1.5 × 1.8 ม. 12 ฐานเฉพาะชั้นล่างสุด
+- ทุกกรณี: ไม่มี error, ไม่มี DISCONNECTED_GROUPS, ไม่มี SECTION_PROPS_PENDING
 | `cd web; npx vitest run` | ✅ 265 / 265 (รวมเทสต์ reproduction 2 ไฟล์ใน `_repro/` ที่ไม่ได้ commit) |
 | `cd web; npm run build` | ✅ |
 | `cd web; npm run e2e` | ✅ 15 / 15 |
