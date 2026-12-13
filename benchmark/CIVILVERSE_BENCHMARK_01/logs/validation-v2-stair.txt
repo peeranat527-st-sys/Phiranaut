@@ -1,0 +1,19 @@
+Validation Results
+✕
+all (13)
+error (0)
+warning (8)
+info (5)
+WARNING DISCONNECTED_MEMBER B-046: ไม่เชื่อมกับชิ้นส่วนอื่น
+WARNING DISCONNECTED_MEMBER B-047: ไม่เชื่อมกับชิ้นส่วนอื่น
+WARNING DISCONNECTED_MEMBER B-050: ไม่เชื่อมกับชิ้นส่วนอื่น
+WARNING DISCONNECTED_GROUPS โมเดลแยกเป็น 6 กลุ่มที่ไม่เชื่อมกัน (ชิ้นส่วนนอกกลุ่มหลัก 8 ชิ้น)
+WARNING SLAB_ON_GROUND_ABOVE_BASE พื้น SL-007: พื้นวางบนดินอยู่บนชั้น GROUND-FLOOR ซึ่งไม่ใช่ชั้นล่างสุด
+WARNING SLAB_ON_GROUND_ABOVE_BASE พื้น SL-008: พื้นวางบนดินอยู่บนชั้น GROUND-FLOOR ซึ่งไม่ใช่ชั้นล่างสุด
+WARNING SLAB_ON_GROUND_ABOVE_BASE พื้น SL-009: พื้นวางบนดินอยู่บนชั้น GROUND-FLOOR ซึ่งไม่ใช่ชั้นล่างสุด
+WARNING SLAB_EDGE_UNSUPPORTED พื้น SL-018: ขอบ 2 ด้านไม่มีคานรองรับ (พื้นยื่น/ต้องตรวจ)
+INFO SAMPLE_MATERIAL วัสดุ MAT-001 เป็นข้อมูลตัวอย่าง (Sample Data) ไม่ได้ตรวจสอบกับมาตรฐาน
+INFO SAMPLE_MATERIAL วัสดุ MAT-002 เป็นข้อมูลตัวอย่าง (Sample Data) ไม่ได้ตรวจสอบกับมาตรฐาน
+INFO SAMPLE_MATERIAL วัสดุ MAT-003 เป็นข้อมูลตัวอย่าง (Sample Data) ไม่ได้ตรวจสอบกับมาตรฐาน
+INFO SAMPLE_MATERIAL วัสดุ MAT-004 เป็นข้อมูลตัวอย่าง (Sample Data) ไม่ได้ตรวจสอบกับมาตรฐาน
+INFO SAMPLE_SECTION หน้าตัด 5 รายการเป็นข้อมูลตัวอย่าง (Sample) ยังไม่ได้ตรวจสอบกับมาตรฐาน

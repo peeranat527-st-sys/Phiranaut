@@ -18,6 +18,8 @@
 8. **Bug vs Feature gap:** การแยกใน `BUG_REGISTER.md` / `FEATURE_GAP_REGISTER.md` เหมาะสมไหม
 9. **Privacy:** ไม่มีชื่อผู้ใช้ Windows หรืออีเมลในชุดส่งมอบ (path ถูกแทนด้วย `C:\Users\<user>`)
 
+10. **STAIR_ADDENDUM_V2 (เพิ่มหลังชุด v1 ตามคำขอ Founder):** การแทนบันไดด้วยคานเอียง ST1 + พื้นชานพักใน `model/CVP-BM-001_v2_stair.cvp.json` เหมาะสมเป็นตัวแทน Benchmark หรือไม่ และระบุข้อจำกัดครบหรือไม่
+
 ## ข้อจำกัดที่ทราบ
 - เวลาเป็นของ automation ทั้งหมด ไม่มีเวลาผู้ใช้จริง
 - snap tools และการวาดด้วยเมาส์ไม่ได้ทดสอบ เพราะใช้ command line และ dialog

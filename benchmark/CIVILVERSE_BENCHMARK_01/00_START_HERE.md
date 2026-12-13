@@ -13,6 +13,7 @@
 | Schema | v8 (ไม่เปลี่ยน) |
 | โมเดลหลัก | `model/CVP-BM-001.cvp.json` |
 | Stage | `model/stage-01.cvp.json` … `stage-06.cvp.json` |
+| **โมเดล v2 (เพิ่มบันได ตามคำขอ Founder)** | `model/CVP-BM-001_v2_stair.cvp.json` — ดู `STAIR_ADDENDUM_V2.md` (v1 ไม่เปลี่ยน รายงานอื่นอ้าง v1) |
 | สำเนาทดสอบแก้ไข | `model/bm/BM-01.cvp.json` … `BM-21.cvp.json` (ต้นฉบับไม่ถูกเขียนทับ) |
 
 ## อ่านตามลำดับนี้
@@ -24,7 +25,8 @@
 6. `MATERIAL_AND_SECTION_AUDIT.md`, `QUANTITY_VERIFICATION.md`, `HAND_CALCULATION_CHECK.md`
 7. `MODEL_MODIFICATION_TESTS.md` (BM-01…BM-21)
 8. `USER_WORKFLOW_AUDIT.md`, `FEATURE_GAP_REGISTER.md`, `BUG_REGISTER.md`, `RECOMMENDED_UPGRADE_ROADMAP.md`
-9. `CODEX_INDEPENDENT_REVIEW_REQUEST.md`
+9. `STAIR_ADDENDUM_V2.md` — บันไดใน v2 (คานเอียง ST1 + พื้นชานพัก)
+10. `CODEX_INDEPENDENT_REVIEW_REQUEST.md`
 
 ## โฟลเดอร์
 | โฟลเดอร์ | เนื้อหา |
@@ -45,12 +47,14 @@ node automation\bm21-foundation.mjs          # BM-21 (port 5185)
 python automation\compare_app_vs_independent.py
 node automation\screenshots.mjs              # (port 5183)
 python automation\make_reference_drawings.py
+node automation\stage-04b-stair.mjs          # v2: เพิ่มบันไดบนสำเนา v1 (port 5187)
 ```
 ต้องติดตั้ง `web/node_modules` (npm ci) และ Playwright Chromium ไว้ก่อน
 
 ## ผลสรุปสั้น
 - สร้างได้: grid หลัก+รอง 14 เส้น, 4 ชั้น, เสา RC 42, คาน RC 110, พื้น 17 (1 ช่องเปิด), หลังคาปั้นหยาเหล็ก + หลังคาเพิงโรงจอดรถ (528 สมาชิก) รวม 367 node / 680 member
-- สร้างไม่ได้ (Feature gap): บันได/พื้นเอียง, ผนัง, จุดรองรับ (restraint), แก้ end release, แบ่ง/เชื่อมคาน (split/join), แก้พารามิเตอร์หลังคาที่สร้างแล้ว, น้ำหนักบรรทุก, การวิเคราะห์/ออกแบบ
+- บันได: v1 มีเฉพาะคานชานพัก; **v2 เพิ่มบันไดแบบคานเอียงเทียบเท่า (ST1 1000×150) + พื้นชานพัก** แต่ยังต่อกับโครงหลักไม่ได้ (ไม่มี split)
+- สร้างไม่ได้ (Feature gap): วัตถุบันได/พื้นเอียง, ผนัง, จุดรองรับ (restraint), แก้ end release, แบ่ง/เชื่อมคาน (split/join), แก้พารามิเตอร์หลังคาที่สร้างแล้ว, น้ำหนักบรรทุก, การวิเคราะห์/ออกแบบ
 - ปริมาณจากโปรแกรมตรงกับการคำนวณอิสระครบ 680 สมาชิก + 17 พื้น (ภายใน rounding ของการแสดงผล) และ hand calc 10 รายการ PASS
 - พบ Bug 10 รายการ (CRITICAL-latent 1, MAJOR 4, MINOR 3, UX 2) — ดู `BUG_REGISTER.md`
 - ไม่มีผลวิเคราะห์/ผลออกแบบใดในชุดนี้ ขนาดหน้าตัดเป็นสมมติฐานเพื่อทดสอบ workflow เท่านั้น

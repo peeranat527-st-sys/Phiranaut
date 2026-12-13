@@ -1,0 +1,8 @@
+SECTION ST1: 
+FLIGHT 1 (9 risers, GF ±0.00 -> landing +1.60) (0.5,5,0) -> (0.5,7,1.6): success: PM สร้าง B-591
+LANDING STRIP (+1.60) (0.5,7,1.6) -> (1.7,7,1.6): success: PM สร้าง B-592
+FLIGHT 2 (9 risers, landing +1.60 -> 2F +3.20) (1.7,7,1.6) -> (1.7,5,3.2): success: PM สร้าง B-593
+LANDING SLAB GF+1600 t=150 X0-2.2 Y7-8: success: PM สร้างพื้น 1 แผ่น
+VALIDATION {"error":0,"warning":8,"info":5}
+STATUS Tool: SelectActive Story: ROOF-SUPPORT (6.400 m)X — Y — Z —Nodes 371 · Columns 47 · Beams 636● 0 ● 8 ● 5Units: SI (kN, m, MPa) ▾มีการแก้ไขยังไม่บันทึก
+automation seconds 44.5, UI actions ~21

@@ -31,6 +31,8 @@
 | ชานพัก → คานรับ B-050 | คานอยู่ที่ +1.60 ปลายตกกลางเสา | MISSING_CONNECTION |
 | → สมาชิกรองรับ → จุดรองรับ | — | UNSUPPORTED_MODELLING_METHOD |
 
+v2: เพิ่มขั้นบันไดแบบคานเอียง ST1 + พื้นชานพัก — ภายในต่อกัน แต่ยัง MISSING_CONNECTION กับโครงหลัก (ดู `STAIR_ADDENDUM_V2.md`)
+
 ## 4. WALL
 ผนังก่อ → คาน: ไม่มีวัตถุผนังและไม่มี line load → **UNSUPPORTED_MODELLING_METHOD** (ดู `architectural-reference/S-03_WALL_SCHEDULE.csv`)
 

@@ -5,7 +5,7 @@
 
 | ID | ระดับ | Feature ที่ขาด | ผลกระทบใน Benchmark | หลักฐาน |
 |---|---|---|---|---|
-| FG-01 | MAJOR | บันได / พื้นเอียง (stair object, inclined slab) | Stage 04 สร้างได้แค่คานชานพัก | MODEL_ASSUMPTIONS C, A-301 |
+| FG-01 | MAJOR | บันได / พื้นเอียง (stair object, inclined slab) | v1: สร้างได้แค่คานชานพัก; v2: ใช้คานเอียง ST1 แทนท้องบันได (ไม่มีลูกตั้ง/ลูกนอน, ต่อโครงไม่ได้) — STAIR_ADDENDUM_V2 | MODEL_ASSUMPTIONS C, A-301 |
 | FG-02 | MAJOR | ผนัง (wall object, line load ของผนัง) | ไม่มี wall load path; BM-19 ทำไม่ได้ | Model › Wall = Coming Soon |
 | FG-03 | MAJOR | กำหนด support/restraint และแก้ end release | ไม่มีจุดรองรับ; BM-15/16 ทำไม่ได้ | Properties "(Package 02)" |
 | FG-04 | MAJOR | Divide/Split/Join member และเชื่อมคานฝากอัตโนมัติ | คานรอง/ชานพัก 5 ตัวลอย; BM-17 ทำไม่ได้ (เชื่อมกับ BUG-05) | MODEL_CONNECTIVITY_AUDIT §4 |
