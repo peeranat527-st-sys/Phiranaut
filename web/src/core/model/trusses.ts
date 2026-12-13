@@ -21,6 +21,7 @@ import { indexById } from './project';
 import { addSection } from '../library/sections';
 import type { Beam, Member, Project, SectionShape } from './schema';
 import { STEEL_TABLE, STEEL_TABLE_SOURCE } from '../library/steelTable';
+import { formatQuantity } from '../units/units'; // audit F-02: no literal unit factors outside units.ts
 
 export const TRUSS_TYPES = ['howe', 'pratt', 'warren', 'fink', 'kingpost'] as const;
 export type TrussType = (typeof TRUSS_TYPES)[number];
@@ -100,7 +101,7 @@ export function trussLayout(o: TrussLayoutOptions): TrussLayout {
       raw.push({ role: 'vertical', a: bm, b: top[2] }, { role: 'diagonal', a: bm, b: top[1] }, { role: 'diagonal', a: bm, b: top[3] });
     }
     const topSpacing = L / 4 / cos;
-    if (topSpacing > o.maxPurlinSpacing + 1e-9) warnings.push(`ระยะแปตามโครงถักนี้ ${(topSpacing / 1000).toFixed(2)} m เกินระยะสูงสุดที่กำหนด — ใช้ Howe/Pratt หรือลดช่วง`);
+    if (topSpacing > o.maxPurlinSpacing + 1e-9) warnings.push(`ระยะแปตามโครงถักนี้ ${formatQuantity('length', topSpacing, 'm', 2)} เกินระยะสูงสุดที่กำหนด — ใช้ Howe/Pratt หรือลดช่วง`);
   } else {
     // panels: top-node spacing along the slope ≤ maxPurlinSpacing
     const step = type === 'warren' ? (profile === 'duo' ? 4 : 2) : profile === 'duo' ? 2 : 1;

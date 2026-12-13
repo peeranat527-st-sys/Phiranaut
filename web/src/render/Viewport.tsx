@@ -12,6 +12,9 @@
  * (InstancedMembers, see memberBatches.ts) — a fixed number of draw calls for any model size.
  */
 import { finiteRange } from '../core/coords/extent';
+import { fromCanonical } from '../core/units/units'; // audit F-02: level tags in m by drawing convention, factor from units.ts
+/** level tag in m (drawing convention); a value the unit system cannot represent shows — instead of throwing in render */
+const levelTag = (mm: number) => { try { return fromCanonical('length', mm, 'm').toFixed(2); } catch { return '—'; } };
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -296,7 +299,7 @@ function StoriesView({ p, activeId }: { p: Project; activeId: string | null }) {
               <bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(pts), 3]} /></bufferGeometry>
               <lineBasicMaterial color={active ? C.sel : C.story} transparent opacity={active ? 0.9 : 0.35} />
             </line>
-            <ScreenLabel position={engToRender([geo.x1, geo.y0, s.elevation])} anchor="left" style={active ? 'tag-on' : 'tag'} text={`${s.name} ${s.elevation >= 0 ? '+' : ''}${(s.elevation / 1000).toFixed(2)}`} />
+            <ScreenLabel position={engToRender([geo.x1, geo.y0, s.elevation])} anchor="left" style={active ? 'tag-on' : 'tag'} text={`${s.name} ${s.elevation >= 0 ? '+' : ''}${levelTag(s.elevation)}`} />
           </group>
         );
       })}
