@@ -1,6 +1,8 @@
 # TEST_REPORT
 
 ## Master 02 Final Closeout (2026-12-13)
+
+> **CI follow-up:** GitHub CI ของ `953e08b` fail ที่ e2e 375 px บน Linux (ป้าย status 394.3 px > 375.5) แม้ผ่านบน Windows · เพิ่มเทสต์ฟอนต์กว้าง (fail บน Windows ก่อนแก้: 468 px) และแก้ CSS ให้ป้ายขึ้นบรรทัดใหม่ · หลังแก้บนเครื่อง: Vitest 351 · Playwright **26** · tsc/build ผ่าน · ผล CI ของ commit ใหม่ดูใน GitHub Actions · ตารางด้านล่างเป็นผลของ `953e08b`
 รันจริง Windows 11 · log: `deliverables/master-02-final/logs/` · `clean-e3475c0/` = `git worktree` ของ `e3475c017c3a83282e4a1b9f290a06a19c70404e` (commit โค้ดสุดท้าย · หลังจากนั้นแก้เฉพาะ `docs/`) · `clean-final/` = clean checkout ของ commit ที่ส่งจริง (SHA ใน `DELIVERY.txt`) · e2e ใน clean checkout ใช้ `PW_PORT=5199 PW_NO_REUSE=1` (server เริ่มใหม่จาก worktree — มีบรรทัด `[WebServer]` ใน log)
 
 | คำสั่ง | Clean checkout `e3475c0` | Baseline `e08b21d` |

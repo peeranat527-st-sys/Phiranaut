@@ -30,6 +30,7 @@
 4. `dependency.ts`: ตัด `restraintId` / `releaseId` ออกจาก key → `resultValidity.test.ts` ต้อง fail
 5. `story.ts`: กลับไปใช้ `toFixed(2)` → `storyLevelLabel.test.ts` ต้อง fail
 6. `styles.css`: ลบ `grid-template-columns: minmax(0, 1fr)` ของ `.app` → `disclaimer.spec.ts` ที่ 375 px ต้อง fail
+7. `styles.css`: ใส่ `white-space: nowrap` กลับให้ `.status-flag` → เทสต์ 375 px ฟอนต์กว้างต้อง fail
 
 ## 4. ข้อจำกัดที่ทราบ
 - M02-C02, m02-01, m02-02 เป็น spec + acceptance matrix · โค้ดตรวจ connectivity/legal/migration ยังไม่มี (ห้าม implement รอบนี้)

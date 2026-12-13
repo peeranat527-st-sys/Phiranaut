@@ -48,8 +48,9 @@ Commit รอบนี้ (แยกกลุ่ม): `ce2cb20` M02-C01 · `36e5
 ## 4. D-20 (APPROVED FOR IMPLEMENTATION) — **IMPLEMENTED + TESTED**
 - `core/model/disclaimer.ts` `projectNotices()` · title bar: demo → `DEMONSTRATION MODEL` + `NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED` · โครงการผู้ใช้ → เฉพาะ status
 - **พบระหว่าง smoke test (production build ที่ 375 px):** column ของ `.app` grid ขยายตามแถวที่กว้างที่สุด (609 px) ทำให้ชื่อโครงการและป้ายล้นจอ — e2e แรกไม่จับเพราะตรวจแค่การทับ · เพิ่ม assertion "อยู่ในหน้าต่าง" → fail ก่อนแก้ (`D20_small_screen_before_fix.log`: name right 596.7 > 375.5) → แก้ `grid-template-columns: minmax(0, 1fr)` → ผ่าน (`D20_small_screen_after_fix.log`)
+- **พบจาก GitHub CI (run 49073449432, Linux):** ป้าย status ยังล้นจอ 375 px (ขอบขวา 394.3 px) เพราะฟอนต์บน Linux กว้างกว่า Windows และป้ายตั้ง `nowrap` · repro บนเครื่องด้วยเทสต์ใหม่ที่ขยายฟอนต์ (`CI_status_wrap_before_fix.log`: 468 px) → แก้ให้ป้ายขึ้นบรรทัดใหม่ได้ (`max-width: 100%`, `overflow-wrap: anywhere`) → ผ่าน (`CI_status_wrap_after_fix.log`)
 - accessibility: ป้าย status เดิมมีชื่อที่ assistive technology อ่านเป็นข้อความ tooltip → เพิ่ม `aria-label` และเทสต์ `toHaveAccessibleName`
-- เทสต์: `projectNotices.test.ts` (3) · `e2e/disclaimer.spec.ts` (4: demo/ผู้ใช้, 1440/1024/375 px) · `e2e/modeling.spec.ts` ตรวจป้ายใน title bar เพิ่ม
+- เทสต์: `projectNotices.test.ts` (3) · `e2e/disclaimer.spec.ts` (5: demo/ผู้ใช้, 1440/1024/375 px, 375 px ฟอนต์กว้าง) · `e2e/modeling.spec.ts` ตรวจป้ายใน title bar เพิ่ม
 
 ## 5. Testing infrastructure (Final §11)
 `playwright.config.ts`: `PW_PORT` + `PW_NO_REUSE=1` + `--strictPort` · clean checkout รันด้วย port แยก (5199) และไม่ reuse server · ตรวจว่า server มาจาก worktree ของ commit ที่ทดสอบ (log `00_commit.txt` + `06_import_path.txt`)

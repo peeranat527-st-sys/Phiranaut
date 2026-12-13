@@ -55,3 +55,19 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 700 }, 
     expect(await status.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   });
 }
+
+// CI (Linux) renders the notice wider than Windows: at 375 px the status ran to 394 px (run 49073449432).
+// A wider font reproduces that on any machine: the notice must wrap inside the window, not run off it.
+test('status notice wraps inside a 375px window even with a wider font', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addStyleTag({ content: '.titlebar .status-flag { font-size: 14px; letter-spacing: .08em; }' });
+  const status = page.getByTestId('notice-status');
+  await expect(status).toBeVisible();
+  const s = await box(status);
+  expect(s.x, 'status left').toBeGreaterThanOrEqual(0);
+  expect(s.x + s.width, 'status right').toBeLessThanOrEqual(375.5);
+  expect(await status.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'status not clipped').toBe(true);
+  const title = await box(page.locator('.titlebar')), menu = await box(page.locator('.menubar'));
+  expect(s.y + s.height).toBeLessThanOrEqual(title.y + title.height + 0.5);
+  expect(title.y + title.height).toBeLessThanOrEqual(menu.y + 0.5);
+});

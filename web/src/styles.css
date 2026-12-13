@@ -25,8 +25,8 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .titlebar .pname small { opacity: .6; font-weight: 400; }
 .demo-flag { background: #ffd24a; color: #1b1b1b; font-weight: 700; padding: 2px 8px; border-radius: 3px; font-size: 12px; white-space: nowrap; }
 /* Founder D-20: shown for every project; wraps to its own line on narrow windows instead of covering the name */
-.titlebar .notices { display: flex; flex-wrap: wrap; gap: 6px; }
-.status-flag { border: 1px solid #ff9b85; color: #ffd0c4; font-weight: 700; padding: 1px 8px; border-radius: 3px; font-size: 11px; letter-spacing: .02em; white-space: nowrap; }
+.titlebar .notices { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
+.status-flag { border: 1px solid #ff9b85; color: #ffd0c4; font-weight: 700; padding: 1px 8px; border-radius: 3px; font-size: 11px; letter-spacing: .02em; max-width: 100%; overflow-wrap: anywhere; } /* wraps on narrow screens (CI Linux font ran 394 px on a 375 px window) */
 @media (max-width: 760px) { .titlebar .module { display: none; } }
 
 /* menu */
