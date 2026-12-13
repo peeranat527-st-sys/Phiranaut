@@ -49,15 +49,42 @@ def test_same_answer_as_typescript(case):
     assert (verification_timestamp_problem(case["text"]) is None) == case["valid"]
 
 
+# review M02-FINAL-m01: whole-project expected results, written by hand here as well (independent of the
+# fixture and of the TypeScript test). Rules: contract-valid timestamp -> verified, no issue; timestamp
+# outside the contract -> material Error UNVERIFIED_MATERIAL + section Warning SECTION_VERIFICATION_STALE;
+# valid timestamp with a changed material value -> only the material is unverified.
+_OK = {"materialVerified": True, "sectionVerified": True, "sectionProvenance": "verified", "materialSample": False, "sectionSample": False, "codes": []}
+_BAD = {"materialVerified": False, "sectionVerified": False, "sectionProvenance": "stale", "materialSample": False, "sectionSample": False,
+        "codes": ["error:UNVERIFIED_MATERIAL", "warning:SECTION_VERIFICATION_STALE"]}
+HAND_PROJECTS = {
+    'verifiedAt="2026-12-13T10:30:00.000Z"': _OK,
+    'verifiedAt="2024-02-29T00:00:00Z"': _OK,
+    'verifiedAt="2025-02-30T00:00:00Z"': _BAD,
+    'verifiedAt="2025-02-29T00:00:00Z"': _BAD,
+    'verifiedAt="1900-02-29T00:00:00Z"': _BAD,
+    'verifiedAt="2026-12-13"': _BAD,
+    'verifiedAt="2026-12-13T10:30:00"': _BAD,
+    'verifiedAt="2026-12-13T10:30:00+0700"': _BAD,
+    "snapshot mismatch with a valid timestamp": {"materialVerified": False, "sectionVerified": True, "sectionProvenance": "verified",
+                                                 "materialSample": False, "sectionSample": False, "codes": ["error:UNVERIFIED_MATERIAL"]},
+}
+
+
+def test_fixture_project_cases_match_the_hand_written_expectations():
+    assert {c["name"]: c["outcome"] for c in DATA["projects"]} == HAND_PROJECTS
+
+
 @pytest.mark.parametrize("case", DATA["projects"], ids=[c["name"] for c in DATA["projects"]])
 def test_project_outcome_same_as_typescript(case):
     p = ProjectFile.model_validate(case["project"])
     m, s = p.materials[0], p.sections[0]
-    o = case["outcome"]
+    o = HAND_PROJECTS[case["name"]]  # the independent expectation, not the fixture's copy
     assert (verification_problem(m) is None) == o["materialVerified"]
     assert (section_verification_problem(s) is None) == o["sectionVerified"]
     assert m.sample == o["materialSample"] and s.sample == o["sectionSample"]
     codes = sorted({f"{i.severity}:{i.code}" for i in validate(p) if any((r["kind"], r["id"]) in {("material", m.id), ("section", s.id)} for r in i.refs)})
     assert codes == o["codes"]
+    # provenance as the TypeScript side defines it for a non-sample section that carries a record
+    assert (s.verification is not None and not s.sample) and o["sectionProvenance"] == ("verified" if o["sectionVerified"] else "stale")
     # the record itself is never altered by loading
     assert m.verification.verifiedAt == case["project"]["materials"][0]["verification"]["verifiedAt"]

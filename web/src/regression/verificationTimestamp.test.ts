@@ -12,6 +12,11 @@
  *
  * samples/verification-contract.json is written ONLY with UPDATE_SAMPLES='1' and is checked by
  * engine/tests/test_verification_contract.py.
+ *
+ * Review M02-FINAL-m01: the whole-project expected results (PROJECT_CASES) are written by hand as well.
+ * outcome() / validateProject() only produce the ACTUAL result, which must equal the hand-written one;
+ * the fixture stores the hand-written expectation, and UPDATE_SAMPLES='1' writes nothing unless every
+ * case already matches — so a wrong code can no longer rewrite the reference data and pass.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -89,9 +94,36 @@ export const TIMESTAMP_CASES: [string, boolean][] = [
   ['20261213T103000Z', false], // basic format not in the profile
 ];
 
-/** Timestamps used in whole-project cases (material + section records) */
-// '' is not here: the schema (verifiedAt min length 1) rejects the file on load in both languages, so it never reaches these checks
-const PROJECT_STAMPS = ['2026-12-13T10:30:00.000Z', '2024-02-29T00:00:00Z', '2025-02-30T00:00:00Z', '2025-02-29T00:00:00Z', '1900-02-29T00:00:00Z', '2026-12-13', '2026-12-13T10:30:00', '2026-12-13T10:30:00+0700'];
+interface Outcome {
+  materialVerified: boolean;
+  sectionVerified: boolean;
+  sectionProvenance: 'verified' | 'sample' | 'unverified' | 'stale';
+  materialSample: boolean;
+  sectionSample: boolean;
+  /** severity:code of every issue that refers to the material or the section, sorted */
+  codes: string[];
+}
+
+/**
+ * Whole-project cases with their expected results, written by hand from the rules:
+ *  - contract-valid timestamp, values unchanged → material and section verified, no issue
+ *  - timestamp outside the contract → material Error UNVERIFIED_MATERIAL (sample: false) and
+ *    section Warning SECTION_VERIFICATION_STALE, provenance 'stale', record kept
+ *  - valid timestamp but a material value changed after verification → material not verified
+ *    (snapshot mismatch), the section (unchanged) is still verified
+ * '' is not here: the schema (verifiedAt min length 1) rejects the file on load in both languages.
+ */
+const PROJECT_CASES: { name: string; stamp: string; snapshotMismatch?: boolean; expected: Outcome }[] = [
+  { name: 'verifiedAt="2026-12-13T10:30:00.000Z"', stamp: '2026-12-13T10:30:00.000Z', expected: { materialVerified: true, sectionVerified: true, sectionProvenance: 'verified', materialSample: false, sectionSample: false, codes: [] } },
+  { name: 'verifiedAt="2024-02-29T00:00:00Z"', stamp: '2024-02-29T00:00:00Z', expected: { materialVerified: true, sectionVerified: true, sectionProvenance: 'verified', materialSample: false, sectionSample: false, codes: [] } },
+  { name: 'verifiedAt="2025-02-30T00:00:00Z"', stamp: '2025-02-30T00:00:00Z', expected: { materialVerified: false, sectionVerified: false, sectionProvenance: 'stale', materialSample: false, sectionSample: false, codes: ['error:UNVERIFIED_MATERIAL', 'warning:SECTION_VERIFICATION_STALE'] } },
+  { name: 'verifiedAt="2025-02-29T00:00:00Z"', stamp: '2025-02-29T00:00:00Z', expected: { materialVerified: false, sectionVerified: false, sectionProvenance: 'stale', materialSample: false, sectionSample: false, codes: ['error:UNVERIFIED_MATERIAL', 'warning:SECTION_VERIFICATION_STALE'] } },
+  { name: 'verifiedAt="1900-02-29T00:00:00Z"', stamp: '1900-02-29T00:00:00Z', expected: { materialVerified: false, sectionVerified: false, sectionProvenance: 'stale', materialSample: false, sectionSample: false, codes: ['error:UNVERIFIED_MATERIAL', 'warning:SECTION_VERIFICATION_STALE'] } },
+  { name: 'verifiedAt="2026-12-13"', stamp: '2026-12-13', expected: { materialVerified: false, sectionVerified: false, sectionProvenance: 'stale', materialSample: false, sectionSample: false, codes: ['error:UNVERIFIED_MATERIAL', 'warning:SECTION_VERIFICATION_STALE'] } },
+  { name: 'verifiedAt="2026-12-13T10:30:00"', stamp: '2026-12-13T10:30:00', expected: { materialVerified: false, sectionVerified: false, sectionProvenance: 'stale', materialSample: false, sectionSample: false, codes: ['error:UNVERIFIED_MATERIAL', 'warning:SECTION_VERIFICATION_STALE'] } },
+  { name: 'verifiedAt="2026-12-13T10:30:00+0700"', stamp: '2026-12-13T10:30:00+0700', expected: { materialVerified: false, sectionVerified: false, sectionProvenance: 'stale', materialSample: false, sectionSample: false, codes: ['error:UNVERIFIED_MATERIAL', 'warning:SECTION_VERIFICATION_STALE'] } },
+  { name: 'snapshot mismatch with a valid timestamp', stamp: '2026-12-13T10:30:00.000Z', snapshotMismatch: true, expected: { materialVerified: false, sectionVerified: true, sectionProvenance: 'verified', materialSample: false, sectionSample: false, codes: ['error:UNVERIFIED_MATERIAL'] } },
+];
 
 function verifiedProject(stamp: string, opts: { snapshotMismatch?: boolean } = {}): Project {
   const p = buildDemoProject(new Date('2026-12-10T00:00:00.000Z'));
@@ -107,7 +139,7 @@ function verifiedProject(stamp: string, opts: { snapshotMismatch?: boolean } = {
   return JSON.parse(JSON.stringify(p));
 }
 
-function outcome(p: Project) {
+function outcome(p: Project): Outcome {
   const m = p.materials[0], s = p.sections[0];
   const codes = validateProject(p).filter(i => i.refs?.some(r => (r.kind === 'material' && r.id === m.id) || (r.kind === 'section' && r.id === s.id))).map(i => `${i.severity}:${i.code}`);
   return {
@@ -164,6 +196,11 @@ describe('M02-C01 strict verification timestamp contract', () => {
     }
   });
 
+  it('every whole-project case gives the hand-written expected result (review M02-FINAL-m01)', () => {
+    expect(PROJECT_CASES).toHaveLength(9);
+    for (const c of PROJECT_CASES) expect(outcome(verifiedProject(c.stamp, { snapshotMismatch: c.snapshotMismatch })), c.name).toEqual(c.expected);
+  });
+
   it('timestamps the program writes always satisfy the contract', () => {
     for (const ms of [0, 951782400000, 1797165000000, 253402300799999]) expect(verificationTimestampProblem(new Date(ms).toISOString()), String(ms)).toBeNull();
   });
@@ -173,13 +210,17 @@ describe('M02-C01 strict verification timestamp contract', () => {
       generatedBy: 'web/src/regression/verificationTimestamp.test.ts',
       contract: 'YYYY-MM-DDTHH:MM:SS[.f{1,9}](Z|±HH:MM) — see docs/DATA_SCHEMA.md',
       timestamps: TIMESTAMP_CASES.map(([text, valid]) => ({ text, valid })),
-      projects: [
-        ...PROJECT_STAMPS.map(t => ({ name: `verifiedAt=${JSON.stringify(t)}`, project: verifiedProject(t), outcome: outcome(verifiedProject(t)) })),
-        { name: 'snapshot mismatch with a valid timestamp', project: verifiedProject('2026-12-13T10:30:00.000Z', { snapshotMismatch: true }), outcome: outcome(verifiedProject('2026-12-13T10:30:00.000Z', { snapshotMismatch: true })) },
-      ],
+      // the stored outcome is the HAND-WRITTEN expectation, never the computed one
+      projects: PROJECT_CASES.map(c => ({ name: c.name, project: verifiedProject(c.stamp, { snapshotMismatch: c.snapshotMismatch }), outcome: c.expected })),
     };
     const text = JSON.stringify(data, null, 1) + '\n';
-    if (process.env.UPDATE_SAMPLES === '1') writeFileSync(file, text, 'utf8');
+    if (process.env.UPDATE_SAMPLES === '1') {
+      // refuse to write reference data that the current code does not reproduce
+      for (const c of PROJECT_CASES) expect(outcome(verifiedProject(c.stamp, { snapshotMismatch: c.snapshotMismatch })), `UPDATE_SAMPLES refused: ${c.name}`).toEqual(c.expected);
+      const wrong = TIMESTAMP_CASES.filter(([t, ok]) => (verificationTimestampProblem(t) === null) !== ok).map(([t]) => t);
+      expect(wrong, 'UPDATE_SAMPLES refused: timestamp cases').toEqual([]);
+      writeFileSync(file, text, 'utf8');
+    }
     expect(existsSync(file), `missing ${file} — regenerate on purpose with UPDATE_SAMPLES='1'`).toBe(true);
     expect(readFileSync(file, 'utf8')).toBe(text);
   });
