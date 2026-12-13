@@ -8,6 +8,7 @@
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; }
+#root { overflow: clip; } /* D-20 (patch 02): hidden still allows programmatic scrolling — on a 375 px window the wide workspace scrolled #root sideways and the title bar notices started off-screen */
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .45; }

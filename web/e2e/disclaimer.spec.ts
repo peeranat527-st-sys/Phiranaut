@@ -79,3 +79,20 @@ test('status notice wraps inside a 375px window even with a wider font', async (
   expect(s.y + s.height).toBeLessThanOrEqual(title.y + title.height + 0.5);
   expect(title.y + title.height).toBeLessThanOrEqual(menu.y + 0.5);
 });
+
+// Patch 02 screenshot check: a phone opens the app at 375 px from the start (the tests above resize
+// after loading). #root had overflow: hidden, which still allows programmatic scrolling: the 605 px wide
+// workspace was scrolled ~95 px and the title bar and notices started off-screen (x = -83).
+test.describe('opened directly on a 375px window', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('notices and project name start inside the window; nothing scrolled the page sideways', async ({ page }) => {
+    await page.waitForTimeout(1500); // let the viewport and panels settle as a user would see them
+    for (const [label, l] of [['name', page.locator('.titlebar .pname')], ['status', page.getByTestId('notice-status')], ['demo', page.getByTestId('notice-demo')]] as const) {
+      const b = await box(l);
+      expect(b.x, `${label} left`).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, `${label} right`).toBeLessThanOrEqual(375.5);
+    }
+    const scrolled = await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => e.scrollLeft > 0 && !e.closest('.ribbon, .tree, .panel, .props, .table, .tbl, .log')).map(e => `${e.tagName}#${e.id}.${e.className}`));
+    expect(scrolled, 'containers scrolled sideways').toEqual([]);
+  });
+});
