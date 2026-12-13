@@ -1,0 +1,3558 @@
+{
+ "generatedBy": "web/src/regression/unitContract.test.ts",
+ "standardGravity": 9.80665,
+ "canonical": {
+  "length": "mm",
+  "force": "N",
+  "stress": "MPa",
+  "mass": "kg",
+  "angle": "rad",
+  "moment": "N·mm",
+  "area": "mm²",
+  "volume": "mm³",
+  "density": "kg/m³",
+  "inertia": "mm⁴",
+  "forcePerLength": "N/mm",
+  "unitWeight": "N/mm³",
+  "subgradeModulus": "N/mm³",
+  "massPerLength": "kg/mm",
+  "massPerArea": "kg/mm²",
+  "translationalStiffness": "N/mm",
+  "rotationalStiffness": "N·mm/rad",
+  "massMomentOfInertia": "kg·mm²",
+  "temperatureChange": "°C",
+  "thermalExpansion": "1/°C"
+ },
+ "table": {
+  "length": {
+   "mm": 1,
+   "cm": 10,
+   "m": 1000
+  },
+  "force": {
+   "N": 1,
+   "kN": 1000,
+   "kgf": 9.80665,
+   "tf": 9806.65
+  },
+  "stress": {
+   "Pa": 0.000001,
+   "kPa": 0.001,
+   "MPa": 1,
+   "ksc": 0.0980665,
+   "tf/m²": 0.00980665,
+   "kN/m²": 0.001,
+   "kgf/m²": 0.000009806649999999999
+  },
+  "mass": {
+   "kg": 1,
+   "tonne": 1000
+  },
+  "angle": {
+   "rad": 1,
+   "deg": 0.017453292519943295
+  },
+  "moment": {
+   "N·mm": 1,
+   "N·m": 1000,
+   "kN·m": 1000000,
+   "kgf·m": 9806.65,
+   "tf·m": 9806650
+  },
+  "area": {
+   "mm²": 1,
+   "cm²": 100,
+   "m²": 1000000
+  },
+  "volume": {
+   "mm³": 1,
+   "cm³": 1000,
+   "m³": 1000000000
+  },
+  "density": {
+   "kg/m³": 1,
+   "tonne/m³": 1000
+  },
+  "inertia": {
+   "mm⁴": 1,
+   "cm⁴": 10000,
+   "m⁴": 1000000000000
+  },
+  "forcePerLength": {
+   "N/mm": 1,
+   "N/m": 0.001,
+   "kN/m": 1,
+   "kgf/m": 0.00980665,
+   "tf/m": 9.80665
+  },
+  "unitWeight": {
+   "N/mm³": 1,
+   "kN/m³": 0.000001,
+   "kgf/m³": 9.80665e-9,
+   "tf/m³": 0.000009806649999999999
+  },
+  "subgradeModulus": {
+   "N/mm³": 1,
+   "kN/m³": 0.000001,
+   "kgf/cm³": 0.00980665,
+   "tf/m³": 0.000009806649999999999
+  },
+  "massPerLength": {
+   "kg/mm": 1,
+   "kg/m": 0.001,
+   "tonne/m": 1
+  },
+  "massPerArea": {
+   "kg/mm²": 1,
+   "kg/m²": 0.000001,
+   "tonne/m²": 0.001
+  },
+  "translationalStiffness": {
+   "N/mm": 1,
+   "kN/m": 1,
+   "kN/mm": 1000,
+   "kgf/cm": 0.9806649999999999,
+   "tf/m": 9.80665
+  },
+  "rotationalStiffness": {
+   "N·mm/rad": 1,
+   "kN·m/rad": 1000000,
+   "kgf·m/rad": 9806.65,
+   "tf·m/rad": 9806650
+  },
+  "massMomentOfInertia": {
+   "kg·mm²": 1,
+   "kg·m²": 1000000,
+   "tonne·m²": 1000000000
+  },
+  "temperatureChange": {
+   "°C": 1,
+   "K": 1
+  },
+  "thermalExpansion": {
+   "1/°C": 1,
+   "1/K": 1
+  }
+ },
+ "conversions": [
+  {
+   "dim": "length",
+   "unit": "mm",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "length",
+   "unit": "mm",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "length",
+   "unit": "mm",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "length",
+   "unit": "mm",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "length",
+   "unit": "mm",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "length",
+   "unit": "mm",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "length",
+   "unit": "cm",
+   "value": 1,
+   "toCanonical": 10,
+   "fromCanonical": 0.1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "length",
+   "unit": "cm",
+   "value": 123.456,
+   "toCanonical": 1234.56,
+   "fromCanonical": 12.345600000000001,
+   "roundTrip": 123.45599999999999
+  },
+  {
+   "dim": "length",
+   "unit": "cm",
+   "value": -0.001,
+   "toCanonical": -0.01,
+   "fromCanonical": -0.0001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "length",
+   "unit": "cm",
+   "value": 2400,
+   "toCanonical": 24000,
+   "fromCanonical": 240,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "length",
+   "unit": "cm",
+   "value": 1e-300,
+   "toCanonical": 1e-299,
+   "fromCanonical": 1e-301,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "length",
+   "unit": "cm",
+   "value": 1e+300,
+   "toCanonical": 1e+301,
+   "fromCanonical": 1e+299,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "length",
+   "unit": "m",
+   "value": 1,
+   "toCanonical": 1000,
+   "fromCanonical": 0.001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "length",
+   "unit": "m",
+   "value": 123.456,
+   "toCanonical": 123456,
+   "fromCanonical": 0.123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "length",
+   "unit": "m",
+   "value": -0.001,
+   "toCanonical": -1,
+   "fromCanonical": -0.000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "length",
+   "unit": "m",
+   "value": 2400,
+   "toCanonical": 2400000,
+   "fromCanonical": 2.4,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "length",
+   "unit": "m",
+   "value": 1e-300,
+   "toCanonical": 1e-297,
+   "fromCanonical": 1.0000000000000001e-303,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "length",
+   "unit": "m",
+   "value": 1e+300,
+   "toCanonical": 1e+303,
+   "fromCanonical": 1e+297,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "force",
+   "unit": "N",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "force",
+   "unit": "N",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "force",
+   "unit": "N",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "force",
+   "unit": "N",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "force",
+   "unit": "N",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "force",
+   "unit": "N",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "force",
+   "unit": "kN",
+   "value": 1,
+   "toCanonical": 1000,
+   "fromCanonical": 0.001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "force",
+   "unit": "kN",
+   "value": 123.456,
+   "toCanonical": 123456,
+   "fromCanonical": 0.123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "force",
+   "unit": "kN",
+   "value": -0.001,
+   "toCanonical": -1,
+   "fromCanonical": -0.000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "force",
+   "unit": "kN",
+   "value": 2400,
+   "toCanonical": 2400000,
+   "fromCanonical": 2.4,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "force",
+   "unit": "kN",
+   "value": 1e-300,
+   "toCanonical": 1e-297,
+   "fromCanonical": 1.0000000000000001e-303,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "force",
+   "unit": "kN",
+   "value": 1e+300,
+   "toCanonical": 1e+303,
+   "fromCanonical": 1e+297,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "force",
+   "unit": "kgf",
+   "value": 1,
+   "toCanonical": 9.80665,
+   "fromCanonical": 0.10197162129779283,
+   "roundTrip": 1
+  },
+  {
+   "dim": "force",
+   "unit": "kgf",
+   "value": 123.456,
+   "toCanonical": 1210.6897824,
+   "fromCanonical": 12.589008478940311,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "force",
+   "unit": "kgf",
+   "value": -0.001,
+   "toCanonical": -0.00980665,
+   "fromCanonical": -0.00010197162129779284,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "force",
+   "unit": "kgf",
+   "value": 2400,
+   "toCanonical": 23535.96,
+   "fromCanonical": 244.7318911147028,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "force",
+   "unit": "kgf",
+   "value": 1e-300,
+   "toCanonical": 9.806649999999999e-300,
+   "fromCanonical": 1.0197162129779284e-301,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "force",
+   "unit": "kgf",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+300,
+   "fromCanonical": 1.0197162129779284e+299,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "force",
+   "unit": "tf",
+   "value": 1,
+   "toCanonical": 9806.65,
+   "fromCanonical": 0.00010197162129779283,
+   "roundTrip": 1
+  },
+  {
+   "dim": "force",
+   "unit": "tf",
+   "value": 123.456,
+   "toCanonical": 1210689.7824,
+   "fromCanonical": 0.012589008478940312,
+   "roundTrip": 123.45599999999999
+  },
+  {
+   "dim": "force",
+   "unit": "tf",
+   "value": -0.001,
+   "toCanonical": -9.80665,
+   "fromCanonical": -1.0197162129779283e-7,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "force",
+   "unit": "tf",
+   "value": 2400,
+   "toCanonical": 23535960,
+   "fromCanonical": 0.24473189111470278,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "force",
+   "unit": "tf",
+   "value": 1e-300,
+   "toCanonical": 9.80665e-297,
+   "fromCanonical": 1.0197162129779282e-304,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "force",
+   "unit": "tf",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+303,
+   "fromCanonical": 1.0197162129779284e+296,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "stress",
+   "unit": "Pa",
+   "value": 1,
+   "toCanonical": 0.000001,
+   "fromCanonical": 1000000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "stress",
+   "unit": "Pa",
+   "value": 123.456,
+   "toCanonical": 0.000123456,
+   "fromCanonical": 123456000.00000001,
+   "roundTrip": 123.45600000000002
+  },
+  {
+   "dim": "stress",
+   "unit": "Pa",
+   "value": -0.001,
+   "toCanonical": -1e-9,
+   "fromCanonical": -1000.0000000000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "stress",
+   "unit": "Pa",
+   "value": 2400,
+   "toCanonical": 0.0024,
+   "fromCanonical": 2400000000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "stress",
+   "unit": "Pa",
+   "value": 1e-300,
+   "toCanonical": 1e-306,
+   "fromCanonical": 1e-294,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "stress",
+   "unit": "Pa",
+   "value": 1e+300,
+   "toCanonical": 1e+294,
+   "fromCanonical": 1.0000000000000002e+306,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "stress",
+   "unit": "kPa",
+   "value": 1,
+   "toCanonical": 0.001,
+   "fromCanonical": 1000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "stress",
+   "unit": "kPa",
+   "value": 123.456,
+   "toCanonical": 0.12345600000000001,
+   "fromCanonical": 123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "stress",
+   "unit": "kPa",
+   "value": -0.001,
+   "toCanonical": -0.000001,
+   "fromCanonical": -1,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "stress",
+   "unit": "kPa",
+   "value": 2400,
+   "toCanonical": 2.4,
+   "fromCanonical": 2400000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "stress",
+   "unit": "kPa",
+   "value": 1e-300,
+   "toCanonical": 1.0000000000000001e-303,
+   "fromCanonical": 1e-297,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "stress",
+   "unit": "kPa",
+   "value": 1e+300,
+   "toCanonical": 1e+297,
+   "fromCanonical": 1e+303,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "stress",
+   "unit": "MPa",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "stress",
+   "unit": "MPa",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "stress",
+   "unit": "MPa",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "stress",
+   "unit": "MPa",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "stress",
+   "unit": "MPa",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "stress",
+   "unit": "MPa",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "stress",
+   "unit": "ksc",
+   "value": 1,
+   "toCanonical": 0.0980665,
+   "fromCanonical": 10.197162129779283,
+   "roundTrip": 1
+  },
+  {
+   "dim": "stress",
+   "unit": "ksc",
+   "value": 123.456,
+   "toCanonical": 12.106897824,
+   "fromCanonical": 1258.9008478940311,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "stress",
+   "unit": "ksc",
+   "value": -0.001,
+   "toCanonical": -0.0000980665,
+   "fromCanonical": -0.010197162129779282,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "stress",
+   "unit": "ksc",
+   "value": 2400,
+   "toCanonical": 235.3596,
+   "fromCanonical": 24473.189111470278,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "stress",
+   "unit": "ksc",
+   "value": 1e-300,
+   "toCanonical": 9.80665e-302,
+   "fromCanonical": 1.0197162129779283e-299,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "stress",
+   "unit": "ksc",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+298,
+   "fromCanonical": 1.0197162129779283e+301,
+   "roundTrip": 9.999999999999999e+299
+  },
+  {
+   "dim": "stress",
+   "unit": "tf/m²",
+   "value": 1,
+   "toCanonical": 0.00980665,
+   "fromCanonical": 101.97162129779282,
+   "roundTrip": 1
+  },
+  {
+   "dim": "stress",
+   "unit": "tf/m²",
+   "value": 123.456,
+   "toCanonical": 1.2106897824,
+   "fromCanonical": 12589.008478940312,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "stress",
+   "unit": "tf/m²",
+   "value": -0.001,
+   "toCanonical": -0.00000980665,
+   "fromCanonical": -0.10197162129779283,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "stress",
+   "unit": "tf/m²",
+   "value": 2400,
+   "toCanonical": 23.53596,
+   "fromCanonical": 244731.89111470277,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "stress",
+   "unit": "tf/m²",
+   "value": 1e-300,
+   "toCanonical": 9.806650000000001e-303,
+   "fromCanonical": 1.0197162129779282e-298,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "stress",
+   "unit": "tf/m²",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+297,
+   "fromCanonical": 1.0197162129779283e+302,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "stress",
+   "unit": "kN/m²",
+   "value": 1,
+   "toCanonical": 0.001,
+   "fromCanonical": 1000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "stress",
+   "unit": "kN/m²",
+   "value": 123.456,
+   "toCanonical": 0.12345600000000001,
+   "fromCanonical": 123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "stress",
+   "unit": "kN/m²",
+   "value": -0.001,
+   "toCanonical": -0.000001,
+   "fromCanonical": -1,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "stress",
+   "unit": "kN/m²",
+   "value": 2400,
+   "toCanonical": 2.4,
+   "fromCanonical": 2400000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "stress",
+   "unit": "kN/m²",
+   "value": 1e-300,
+   "toCanonical": 1.0000000000000001e-303,
+   "fromCanonical": 1e-297,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "stress",
+   "unit": "kN/m²",
+   "value": 1e+300,
+   "toCanonical": 1e+297,
+   "fromCanonical": 1e+303,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "stress",
+   "unit": "kgf/m²",
+   "value": 1,
+   "toCanonical": 0.000009806649999999999,
+   "fromCanonical": 101971.62129779284,
+   "roundTrip": 1
+  },
+  {
+   "dim": "stress",
+   "unit": "kgf/m²",
+   "value": 123.456,
+   "toCanonical": 0.0012106897823999999,
+   "fromCanonical": 12589008.478940314,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "stress",
+   "unit": "kgf/m²",
+   "value": -0.001,
+   "toCanonical": -9.806649999999999e-9,
+   "fromCanonical": -101.97162129779284,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "stress",
+   "unit": "kgf/m²",
+   "value": 2400,
+   "toCanonical": 0.023535959999999998,
+   "fromCanonical": 244731891.11470282,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "stress",
+   "unit": "kgf/m²",
+   "value": 1e-300,
+   "toCanonical": 9.806649999999999e-306,
+   "fromCanonical": 1.0197162129779284e-295,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "stress",
+   "unit": "kgf/m²",
+   "value": 1e+300,
+   "toCanonical": 9.806649999999999e+294,
+   "fromCanonical": 1.0197162129779284e+305,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "mass",
+   "unit": "kg",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "mass",
+   "unit": "kg",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "mass",
+   "unit": "kg",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "mass",
+   "unit": "kg",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "mass",
+   "unit": "kg",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "mass",
+   "unit": "kg",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "mass",
+   "unit": "tonne",
+   "value": 1,
+   "toCanonical": 1000,
+   "fromCanonical": 0.001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "mass",
+   "unit": "tonne",
+   "value": 123.456,
+   "toCanonical": 123456,
+   "fromCanonical": 0.123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "mass",
+   "unit": "tonne",
+   "value": -0.001,
+   "toCanonical": -1,
+   "fromCanonical": -0.000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "mass",
+   "unit": "tonne",
+   "value": 2400,
+   "toCanonical": 2400000,
+   "fromCanonical": 2.4,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "mass",
+   "unit": "tonne",
+   "value": 1e-300,
+   "toCanonical": 1e-297,
+   "fromCanonical": 1.0000000000000001e-303,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "mass",
+   "unit": "tonne",
+   "value": 1e+300,
+   "toCanonical": 1e+303,
+   "fromCanonical": 1e+297,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "angle",
+   "unit": "rad",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "angle",
+   "unit": "rad",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "angle",
+   "unit": "rad",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "angle",
+   "unit": "rad",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "angle",
+   "unit": "rad",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "angle",
+   "unit": "rad",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "angle",
+   "unit": "deg",
+   "value": 1,
+   "toCanonical": 0.017453292519943295,
+   "fromCanonical": 57.29577951308232,
+   "roundTrip": 1
+  },
+  {
+   "dim": "angle",
+   "unit": "deg",
+   "value": 123.456,
+   "toCanonical": 2.1547136813421197,
+   "fromCanonical": 7073.507755567091,
+   "roundTrip": 123.45600000000002
+  },
+  {
+   "dim": "angle",
+   "unit": "deg",
+   "value": -0.001,
+   "toCanonical": -0.000017453292519943296,
+   "fromCanonical": -0.057295779513082325,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "angle",
+   "unit": "deg",
+   "value": 2400,
+   "toCanonical": 41.88790204786391,
+   "fromCanonical": 137509.87083139757,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "angle",
+   "unit": "deg",
+   "value": 1e-300,
+   "toCanonical": 1.7453292519943295e-302,
+   "fromCanonical": 5.729577951308232e-299,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "angle",
+   "unit": "deg",
+   "value": 1e+300,
+   "toCanonical": 1.7453292519943297e+298,
+   "fromCanonical": 5.729577951308232e+301,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "moment",
+   "unit": "N·mm",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "moment",
+   "unit": "N·mm",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "moment",
+   "unit": "N·mm",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "moment",
+   "unit": "N·mm",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "moment",
+   "unit": "N·mm",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "moment",
+   "unit": "N·mm",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "moment",
+   "unit": "N·m",
+   "value": 1,
+   "toCanonical": 1000,
+   "fromCanonical": 0.001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "moment",
+   "unit": "N·m",
+   "value": 123.456,
+   "toCanonical": 123456,
+   "fromCanonical": 0.123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "moment",
+   "unit": "N·m",
+   "value": -0.001,
+   "toCanonical": -1,
+   "fromCanonical": -0.000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "moment",
+   "unit": "N·m",
+   "value": 2400,
+   "toCanonical": 2400000,
+   "fromCanonical": 2.4,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "moment",
+   "unit": "N·m",
+   "value": 1e-300,
+   "toCanonical": 1e-297,
+   "fromCanonical": 1.0000000000000001e-303,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "moment",
+   "unit": "N·m",
+   "value": 1e+300,
+   "toCanonical": 1e+303,
+   "fromCanonical": 1e+297,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "moment",
+   "unit": "kN·m",
+   "value": 1,
+   "toCanonical": 1000000,
+   "fromCanonical": 0.000001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "moment",
+   "unit": "kN·m",
+   "value": 123.456,
+   "toCanonical": 123456000,
+   "fromCanonical": 0.000123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "moment",
+   "unit": "kN·m",
+   "value": -0.001,
+   "toCanonical": -1000,
+   "fromCanonical": -1e-9,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "moment",
+   "unit": "kN·m",
+   "value": 2400,
+   "toCanonical": 2400000000,
+   "fromCanonical": 0.0024,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "moment",
+   "unit": "kN·m",
+   "value": 1e-300,
+   "toCanonical": 1e-294,
+   "fromCanonical": 1e-306,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "moment",
+   "unit": "kN·m",
+   "value": 1e+300,
+   "toCanonical": 1e+306,
+   "fromCanonical": 1e+294,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "moment",
+   "unit": "kgf·m",
+   "value": 1,
+   "toCanonical": 9806.65,
+   "fromCanonical": 0.00010197162129779283,
+   "roundTrip": 1
+  },
+  {
+   "dim": "moment",
+   "unit": "kgf·m",
+   "value": 123.456,
+   "toCanonical": 1210689.7824,
+   "fromCanonical": 0.012589008478940312,
+   "roundTrip": 123.45599999999999
+  },
+  {
+   "dim": "moment",
+   "unit": "kgf·m",
+   "value": -0.001,
+   "toCanonical": -9.80665,
+   "fromCanonical": -1.0197162129779283e-7,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "moment",
+   "unit": "kgf·m",
+   "value": 2400,
+   "toCanonical": 23535960,
+   "fromCanonical": 0.24473189111470278,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "moment",
+   "unit": "kgf·m",
+   "value": 1e-300,
+   "toCanonical": 9.80665e-297,
+   "fromCanonical": 1.0197162129779282e-304,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "moment",
+   "unit": "kgf·m",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+303,
+   "fromCanonical": 1.0197162129779284e+296,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "moment",
+   "unit": "tf·m",
+   "value": 1,
+   "toCanonical": 9806650,
+   "fromCanonical": 1.0197162129779283e-7,
+   "roundTrip": 1
+  },
+  {
+   "dim": "moment",
+   "unit": "tf·m",
+   "value": 123.456,
+   "toCanonical": 1210689782.4,
+   "fromCanonical": 0.00001258900847894031,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "moment",
+   "unit": "tf·m",
+   "value": -0.001,
+   "toCanonical": -9806.65,
+   "fromCanonical": -1.0197162129779282e-10,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "moment",
+   "unit": "tf·m",
+   "value": 2400,
+   "toCanonical": 23535960000,
+   "fromCanonical": 0.0002447318911147028,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "moment",
+   "unit": "tf·m",
+   "value": 1e-300,
+   "toCanonical": 9.80665e-294,
+   "fromCanonical": 1.0197162129779284e-307,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "moment",
+   "unit": "tf·m",
+   "value": 1e+300,
+   "toCanonical": 9.806650000000001e+306,
+   "fromCanonical": 1.0197162129779283e+293,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "area",
+   "unit": "mm²",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "area",
+   "unit": "mm²",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "area",
+   "unit": "mm²",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "area",
+   "unit": "mm²",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "area",
+   "unit": "mm²",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "area",
+   "unit": "mm²",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "area",
+   "unit": "cm²",
+   "value": 1,
+   "toCanonical": 100,
+   "fromCanonical": 0.01,
+   "roundTrip": 1
+  },
+  {
+   "dim": "area",
+   "unit": "cm²",
+   "value": 123.456,
+   "toCanonical": 12345.6,
+   "fromCanonical": 1.23456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "area",
+   "unit": "cm²",
+   "value": -0.001,
+   "toCanonical": -0.1,
+   "fromCanonical": -0.00001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "area",
+   "unit": "cm²",
+   "value": 2400,
+   "toCanonical": 240000,
+   "fromCanonical": 24,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "area",
+   "unit": "cm²",
+   "value": 1e-300,
+   "toCanonical": 1.0000000000000001e-298,
+   "fromCanonical": 1e-302,
+   "roundTrip": 1.0000000000000002e-300
+  },
+  {
+   "dim": "area",
+   "unit": "cm²",
+   "value": 1e+300,
+   "toCanonical": 1e+302,
+   "fromCanonical": 1.0000000000000001e+298,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "area",
+   "unit": "m²",
+   "value": 1,
+   "toCanonical": 1000000,
+   "fromCanonical": 0.000001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "area",
+   "unit": "m²",
+   "value": 123.456,
+   "toCanonical": 123456000,
+   "fromCanonical": 0.000123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "area",
+   "unit": "m²",
+   "value": -0.001,
+   "toCanonical": -1000,
+   "fromCanonical": -1e-9,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "area",
+   "unit": "m²",
+   "value": 2400,
+   "toCanonical": 2400000000,
+   "fromCanonical": 0.0024,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "area",
+   "unit": "m²",
+   "value": 1e-300,
+   "toCanonical": 1e-294,
+   "fromCanonical": 1e-306,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "area",
+   "unit": "m²",
+   "value": 1e+300,
+   "toCanonical": 1e+306,
+   "fromCanonical": 1e+294,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "volume",
+   "unit": "mm³",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "volume",
+   "unit": "mm³",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "volume",
+   "unit": "mm³",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "volume",
+   "unit": "mm³",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "volume",
+   "unit": "mm³",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "volume",
+   "unit": "mm³",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "volume",
+   "unit": "cm³",
+   "value": 1,
+   "toCanonical": 1000,
+   "fromCanonical": 0.001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "volume",
+   "unit": "cm³",
+   "value": 123.456,
+   "toCanonical": 123456,
+   "fromCanonical": 0.123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "volume",
+   "unit": "cm³",
+   "value": -0.001,
+   "toCanonical": -1,
+   "fromCanonical": -0.000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "volume",
+   "unit": "cm³",
+   "value": 2400,
+   "toCanonical": 2400000,
+   "fromCanonical": 2.4,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "volume",
+   "unit": "cm³",
+   "value": 1e-300,
+   "toCanonical": 1e-297,
+   "fromCanonical": 1.0000000000000001e-303,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "volume",
+   "unit": "cm³",
+   "value": 1e+300,
+   "toCanonical": 1e+303,
+   "fromCanonical": 1e+297,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "volume",
+   "unit": "m³",
+   "value": 1,
+   "toCanonical": 1000000000,
+   "fromCanonical": 1e-9,
+   "roundTrip": 1
+  },
+  {
+   "dim": "volume",
+   "unit": "m³",
+   "value": 123.456,
+   "toCanonical": 123456000000,
+   "fromCanonical": 1.23456e-7,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "volume",
+   "unit": "m³",
+   "value": -0.001,
+   "toCanonical": -1000000,
+   "fromCanonical": -1e-12,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "volume",
+   "unit": "m³",
+   "value": 2400,
+   "toCanonical": 2400000000000,
+   "fromCanonical": 0.0000024,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "volume",
+   "unit": "m³",
+   "value": 1e-300,
+   "toCanonical": 1e-291,
+   "fromCanonical": "error",
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "volume",
+   "unit": "m³",
+   "value": 1e+300,
+   "toCanonical": "error",
+   "fromCanonical": 1.0000000000000001e+291,
+   "roundTrip": "error"
+  },
+  {
+   "dim": "density",
+   "unit": "kg/m³",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "density",
+   "unit": "kg/m³",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "density",
+   "unit": "kg/m³",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "density",
+   "unit": "kg/m³",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "density",
+   "unit": "kg/m³",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "density",
+   "unit": "kg/m³",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "density",
+   "unit": "tonne/m³",
+   "value": 1,
+   "toCanonical": 1000,
+   "fromCanonical": 0.001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "density",
+   "unit": "tonne/m³",
+   "value": 123.456,
+   "toCanonical": 123456,
+   "fromCanonical": 0.123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "density",
+   "unit": "tonne/m³",
+   "value": -0.001,
+   "toCanonical": -1,
+   "fromCanonical": -0.000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "density",
+   "unit": "tonne/m³",
+   "value": 2400,
+   "toCanonical": 2400000,
+   "fromCanonical": 2.4,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "density",
+   "unit": "tonne/m³",
+   "value": 1e-300,
+   "toCanonical": 1e-297,
+   "fromCanonical": 1.0000000000000001e-303,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "density",
+   "unit": "tonne/m³",
+   "value": 1e+300,
+   "toCanonical": 1e+303,
+   "fromCanonical": 1e+297,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "inertia",
+   "unit": "mm⁴",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "inertia",
+   "unit": "mm⁴",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "inertia",
+   "unit": "mm⁴",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "inertia",
+   "unit": "mm⁴",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "inertia",
+   "unit": "mm⁴",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "inertia",
+   "unit": "mm⁴",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "inertia",
+   "unit": "cm⁴",
+   "value": 1,
+   "toCanonical": 10000,
+   "fromCanonical": 0.0001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "inertia",
+   "unit": "cm⁴",
+   "value": 123.456,
+   "toCanonical": 1234560,
+   "fromCanonical": 0.0123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "inertia",
+   "unit": "cm⁴",
+   "value": -0.001,
+   "toCanonical": -10,
+   "fromCanonical": -1e-7,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "inertia",
+   "unit": "cm⁴",
+   "value": 2400,
+   "toCanonical": 24000000,
+   "fromCanonical": 0.24,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "inertia",
+   "unit": "cm⁴",
+   "value": 1e-300,
+   "toCanonical": 1e-296,
+   "fromCanonical": 1e-304,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "inertia",
+   "unit": "cm⁴",
+   "value": 1e+300,
+   "toCanonical": 1.0000000000000001e+304,
+   "fromCanonical": 1e+296,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "inertia",
+   "unit": "m⁴",
+   "value": 1,
+   "toCanonical": 1000000000000,
+   "fromCanonical": 1e-12,
+   "roundTrip": 1
+  },
+  {
+   "dim": "inertia",
+   "unit": "m⁴",
+   "value": 123.456,
+   "toCanonical": 123456000000000,
+   "fromCanonical": 1.23456e-10,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "inertia",
+   "unit": "m⁴",
+   "value": -0.001,
+   "toCanonical": -1000000000,
+   "fromCanonical": -1e-15,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "inertia",
+   "unit": "m⁴",
+   "value": 2400,
+   "toCanonical": 2400000000000000,
+   "fromCanonical": 2.4e-9,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "inertia",
+   "unit": "m⁴",
+   "value": 1e-300,
+   "toCanonical": 1e-288,
+   "fromCanonical": "error",
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "inertia",
+   "unit": "m⁴",
+   "value": 1e+300,
+   "toCanonical": "error",
+   "fromCanonical": 1e+288,
+   "roundTrip": "error"
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/mm",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/mm",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/mm",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/mm",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/mm",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/mm",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/m",
+   "value": 1,
+   "toCanonical": 0.001,
+   "fromCanonical": 1000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/m",
+   "value": 123.456,
+   "toCanonical": 0.12345600000000001,
+   "fromCanonical": 123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/m",
+   "value": -0.001,
+   "toCanonical": -0.000001,
+   "fromCanonical": -1,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/m",
+   "value": 2400,
+   "toCanonical": 2.4,
+   "fromCanonical": 2400000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/m",
+   "value": 1e-300,
+   "toCanonical": 1.0000000000000001e-303,
+   "fromCanonical": 1e-297,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "N/m",
+   "value": 1e+300,
+   "toCanonical": 1e+297,
+   "fromCanonical": 1e+303,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kN/m",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kN/m",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kN/m",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kN/m",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kN/m",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kN/m",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kgf/m",
+   "value": 1,
+   "toCanonical": 0.00980665,
+   "fromCanonical": 101.97162129779282,
+   "roundTrip": 1
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kgf/m",
+   "value": 123.456,
+   "toCanonical": 1.2106897824,
+   "fromCanonical": 12589.008478940312,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kgf/m",
+   "value": -0.001,
+   "toCanonical": -0.00000980665,
+   "fromCanonical": -0.10197162129779283,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kgf/m",
+   "value": 2400,
+   "toCanonical": 23.53596,
+   "fromCanonical": 244731.89111470277,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kgf/m",
+   "value": 1e-300,
+   "toCanonical": 9.806650000000001e-303,
+   "fromCanonical": 1.0197162129779282e-298,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "kgf/m",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+297,
+   "fromCanonical": 1.0197162129779283e+302,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "tf/m",
+   "value": 1,
+   "toCanonical": 9.80665,
+   "fromCanonical": 0.10197162129779283,
+   "roundTrip": 1
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "tf/m",
+   "value": 123.456,
+   "toCanonical": 1210.6897824,
+   "fromCanonical": 12.589008478940311,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "tf/m",
+   "value": -0.001,
+   "toCanonical": -0.00980665,
+   "fromCanonical": -0.00010197162129779284,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "tf/m",
+   "value": 2400,
+   "toCanonical": 23535.96,
+   "fromCanonical": 244.7318911147028,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "tf/m",
+   "value": 1e-300,
+   "toCanonical": 9.806649999999999e-300,
+   "fromCanonical": 1.0197162129779284e-301,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "forcePerLength",
+   "unit": "tf/m",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+300,
+   "fromCanonical": 1.0197162129779284e+299,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "N/mm³",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "N/mm³",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "N/mm³",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "N/mm³",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "N/mm³",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "N/mm³",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kN/m³",
+   "value": 1,
+   "toCanonical": 0.000001,
+   "fromCanonical": 1000000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kN/m³",
+   "value": 123.456,
+   "toCanonical": 0.000123456,
+   "fromCanonical": 123456000.00000001,
+   "roundTrip": 123.45600000000002
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kN/m³",
+   "value": -0.001,
+   "toCanonical": -1e-9,
+   "fromCanonical": -1000.0000000000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kN/m³",
+   "value": 2400,
+   "toCanonical": 0.0024,
+   "fromCanonical": 2400000000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kN/m³",
+   "value": 1e-300,
+   "toCanonical": 1e-306,
+   "fromCanonical": 1e-294,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kN/m³",
+   "value": 1e+300,
+   "toCanonical": 1e+294,
+   "fromCanonical": 1.0000000000000002e+306,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kgf/m³",
+   "value": 1,
+   "toCanonical": 9.80665e-9,
+   "fromCanonical": 101971621.29779282,
+   "roundTrip": 1
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kgf/m³",
+   "value": 123.456,
+   "toCanonical": 0.0000012106897824000002,
+   "fromCanonical": 12589008478.94031,
+   "roundTrip": 123.45600000000002
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kgf/m³",
+   "value": -0.001,
+   "toCanonical": -9.806650000000001e-12,
+   "fromCanonical": -101971.62129779282,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kgf/m³",
+   "value": 2400,
+   "toCanonical": 0.00002353596,
+   "fromCanonical": 244731891114.70276,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kgf/m³",
+   "value": 1e-300,
+   "toCanonical": "error",
+   "fromCanonical": 1.0197162129779282e-292,
+   "roundTrip": "error"
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "kgf/m³",
+   "value": 1e+300,
+   "toCanonical": 9.806650000000002e+291,
+   "fromCanonical": 1.0197162129779282e+308,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "tf/m³",
+   "value": 1,
+   "toCanonical": 0.000009806649999999999,
+   "fromCanonical": 101971.62129779284,
+   "roundTrip": 1
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "tf/m³",
+   "value": 123.456,
+   "toCanonical": 0.0012106897823999999,
+   "fromCanonical": 12589008.478940314,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "tf/m³",
+   "value": -0.001,
+   "toCanonical": -9.806649999999999e-9,
+   "fromCanonical": -101.97162129779284,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "tf/m³",
+   "value": 2400,
+   "toCanonical": 0.023535959999999998,
+   "fromCanonical": 244731891.11470282,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "tf/m³",
+   "value": 1e-300,
+   "toCanonical": 9.806649999999999e-306,
+   "fromCanonical": 1.0197162129779284e-295,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "unitWeight",
+   "unit": "tf/m³",
+   "value": 1e+300,
+   "toCanonical": 9.806649999999999e+294,
+   "fromCanonical": 1.0197162129779284e+305,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "N/mm³",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "N/mm³",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "N/mm³",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "N/mm³",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "N/mm³",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "N/mm³",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kN/m³",
+   "value": 1,
+   "toCanonical": 0.000001,
+   "fromCanonical": 1000000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kN/m³",
+   "value": 123.456,
+   "toCanonical": 0.000123456,
+   "fromCanonical": 123456000.00000001,
+   "roundTrip": 123.45600000000002
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kN/m³",
+   "value": -0.001,
+   "toCanonical": -1e-9,
+   "fromCanonical": -1000.0000000000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kN/m³",
+   "value": 2400,
+   "toCanonical": 0.0024,
+   "fromCanonical": 2400000000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kN/m³",
+   "value": 1e-300,
+   "toCanonical": 1e-306,
+   "fromCanonical": 1e-294,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kN/m³",
+   "value": 1e+300,
+   "toCanonical": 1e+294,
+   "fromCanonical": 1.0000000000000002e+306,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kgf/cm³",
+   "value": 1,
+   "toCanonical": 0.00980665,
+   "fromCanonical": 101.97162129779282,
+   "roundTrip": 1
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kgf/cm³",
+   "value": 123.456,
+   "toCanonical": 1.2106897824,
+   "fromCanonical": 12589.008478940312,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kgf/cm³",
+   "value": -0.001,
+   "toCanonical": -0.00000980665,
+   "fromCanonical": -0.10197162129779283,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kgf/cm³",
+   "value": 2400,
+   "toCanonical": 23.53596,
+   "fromCanonical": 244731.89111470277,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kgf/cm³",
+   "value": 1e-300,
+   "toCanonical": 9.806650000000001e-303,
+   "fromCanonical": 1.0197162129779282e-298,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "kgf/cm³",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+297,
+   "fromCanonical": 1.0197162129779283e+302,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "tf/m³",
+   "value": 1,
+   "toCanonical": 0.000009806649999999999,
+   "fromCanonical": 101971.62129779284,
+   "roundTrip": 1
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "tf/m³",
+   "value": 123.456,
+   "toCanonical": 0.0012106897823999999,
+   "fromCanonical": 12589008.478940314,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "tf/m³",
+   "value": -0.001,
+   "toCanonical": -9.806649999999999e-9,
+   "fromCanonical": -101.97162129779284,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "tf/m³",
+   "value": 2400,
+   "toCanonical": 0.023535959999999998,
+   "fromCanonical": 244731891.11470282,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "tf/m³",
+   "value": 1e-300,
+   "toCanonical": 9.806649999999999e-306,
+   "fromCanonical": 1.0197162129779284e-295,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "subgradeModulus",
+   "unit": "tf/m³",
+   "value": 1e+300,
+   "toCanonical": 9.806649999999999e+294,
+   "fromCanonical": 1.0197162129779284e+305,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/mm",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/mm",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/mm",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/mm",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/mm",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/mm",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/m",
+   "value": 1,
+   "toCanonical": 0.001,
+   "fromCanonical": 1000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/m",
+   "value": 123.456,
+   "toCanonical": 0.12345600000000001,
+   "fromCanonical": 123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/m",
+   "value": -0.001,
+   "toCanonical": -0.000001,
+   "fromCanonical": -1,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/m",
+   "value": 2400,
+   "toCanonical": 2.4,
+   "fromCanonical": 2400000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/m",
+   "value": 1e-300,
+   "toCanonical": 1.0000000000000001e-303,
+   "fromCanonical": 1e-297,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "kg/m",
+   "value": 1e+300,
+   "toCanonical": 1e+297,
+   "fromCanonical": 1e+303,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "tonne/m",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "tonne/m",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "tonne/m",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "tonne/m",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "tonne/m",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massPerLength",
+   "unit": "tonne/m",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/mm²",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/mm²",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/mm²",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/mm²",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/mm²",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/mm²",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/m²",
+   "value": 1,
+   "toCanonical": 0.000001,
+   "fromCanonical": 1000000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/m²",
+   "value": 123.456,
+   "toCanonical": 0.000123456,
+   "fromCanonical": 123456000.00000001,
+   "roundTrip": 123.45600000000002
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/m²",
+   "value": -0.001,
+   "toCanonical": -1e-9,
+   "fromCanonical": -1000.0000000000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/m²",
+   "value": 2400,
+   "toCanonical": 0.0024,
+   "fromCanonical": 2400000000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/m²",
+   "value": 1e-300,
+   "toCanonical": 1e-306,
+   "fromCanonical": 1e-294,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "kg/m²",
+   "value": 1e+300,
+   "toCanonical": 1e+294,
+   "fromCanonical": 1.0000000000000002e+306,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "tonne/m²",
+   "value": 1,
+   "toCanonical": 0.001,
+   "fromCanonical": 1000,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "tonne/m²",
+   "value": 123.456,
+   "toCanonical": 0.12345600000000001,
+   "fromCanonical": 123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "tonne/m²",
+   "value": -0.001,
+   "toCanonical": -0.000001,
+   "fromCanonical": -1,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "tonne/m²",
+   "value": 2400,
+   "toCanonical": 2.4,
+   "fromCanonical": 2400000,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "tonne/m²",
+   "value": 1e-300,
+   "toCanonical": 1.0000000000000001e-303,
+   "fromCanonical": 1e-297,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massPerArea",
+   "unit": "tonne/m²",
+   "value": 1e+300,
+   "toCanonical": 1e+297,
+   "fromCanonical": 1e+303,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "N/mm",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "N/mm",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "N/mm",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "N/mm",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "N/mm",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "N/mm",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/m",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/m",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/m",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/m",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/m",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/m",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/mm",
+   "value": 1,
+   "toCanonical": 1000,
+   "fromCanonical": 0.001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/mm",
+   "value": 123.456,
+   "toCanonical": 123456,
+   "fromCanonical": 0.123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/mm",
+   "value": -0.001,
+   "toCanonical": -1,
+   "fromCanonical": -0.000001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/mm",
+   "value": 2400,
+   "toCanonical": 2400000,
+   "fromCanonical": 2.4,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/mm",
+   "value": 1e-300,
+   "toCanonical": 1e-297,
+   "fromCanonical": 1.0000000000000001e-303,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kN/mm",
+   "value": 1e+300,
+   "toCanonical": 1e+303,
+   "fromCanonical": 1e+297,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kgf/cm",
+   "value": 1,
+   "toCanonical": 0.9806649999999999,
+   "fromCanonical": 1.0197162129779282,
+   "roundTrip": 1
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kgf/cm",
+   "value": 123.456,
+   "toCanonical": 121.06897823999999,
+   "fromCanonical": 125.89008478940312,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kgf/cm",
+   "value": -0.001,
+   "toCanonical": -0.000980665,
+   "fromCanonical": -0.0010197162129779284,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kgf/cm",
+   "value": 2400,
+   "toCanonical": 2353.5959999999995,
+   "fromCanonical": 2447.318911147028,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kgf/cm",
+   "value": 1e-300,
+   "toCanonical": 9.80665e-301,
+   "fromCanonical": 1.0197162129779284e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "kgf/cm",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+299,
+   "fromCanonical": 1.0197162129779284e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "tf/m",
+   "value": 1,
+   "toCanonical": 9.80665,
+   "fromCanonical": 0.10197162129779283,
+   "roundTrip": 1
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "tf/m",
+   "value": 123.456,
+   "toCanonical": 1210.6897824,
+   "fromCanonical": 12.589008478940311,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "tf/m",
+   "value": -0.001,
+   "toCanonical": -0.00980665,
+   "fromCanonical": -0.00010197162129779284,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "tf/m",
+   "value": 2400,
+   "toCanonical": 23535.96,
+   "fromCanonical": 244.7318911147028,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "tf/m",
+   "value": 1e-300,
+   "toCanonical": 9.806649999999999e-300,
+   "fromCanonical": 1.0197162129779284e-301,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "translationalStiffness",
+   "unit": "tf/m",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+300,
+   "fromCanonical": 1.0197162129779284e+299,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "N·mm/rad",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "N·mm/rad",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "N·mm/rad",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "N·mm/rad",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "N·mm/rad",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "N·mm/rad",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kN·m/rad",
+   "value": 1,
+   "toCanonical": 1000000,
+   "fromCanonical": 0.000001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kN·m/rad",
+   "value": 123.456,
+   "toCanonical": 123456000,
+   "fromCanonical": 0.000123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kN·m/rad",
+   "value": -0.001,
+   "toCanonical": -1000,
+   "fromCanonical": -1e-9,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kN·m/rad",
+   "value": 2400,
+   "toCanonical": 2400000000,
+   "fromCanonical": 0.0024,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kN·m/rad",
+   "value": 1e-300,
+   "toCanonical": 1e-294,
+   "fromCanonical": 1e-306,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kN·m/rad",
+   "value": 1e+300,
+   "toCanonical": 1e+306,
+   "fromCanonical": 1e+294,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kgf·m/rad",
+   "value": 1,
+   "toCanonical": 9806.65,
+   "fromCanonical": 0.00010197162129779283,
+   "roundTrip": 1
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kgf·m/rad",
+   "value": 123.456,
+   "toCanonical": 1210689.7824,
+   "fromCanonical": 0.012589008478940312,
+   "roundTrip": 123.45599999999999
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kgf·m/rad",
+   "value": -0.001,
+   "toCanonical": -9.80665,
+   "fromCanonical": -1.0197162129779283e-7,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kgf·m/rad",
+   "value": 2400,
+   "toCanonical": 23535960,
+   "fromCanonical": 0.24473189111470278,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kgf·m/rad",
+   "value": 1e-300,
+   "toCanonical": 9.80665e-297,
+   "fromCanonical": 1.0197162129779282e-304,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "kgf·m/rad",
+   "value": 1e+300,
+   "toCanonical": 9.80665e+303,
+   "fromCanonical": 1.0197162129779284e+296,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "tf·m/rad",
+   "value": 1,
+   "toCanonical": 9806650,
+   "fromCanonical": 1.0197162129779283e-7,
+   "roundTrip": 1
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "tf·m/rad",
+   "value": 123.456,
+   "toCanonical": 1210689782.4,
+   "fromCanonical": 0.00001258900847894031,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "tf·m/rad",
+   "value": -0.001,
+   "toCanonical": -9806.65,
+   "fromCanonical": -1.0197162129779282e-10,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "tf·m/rad",
+   "value": 2400,
+   "toCanonical": 23535960000,
+   "fromCanonical": 0.0002447318911147028,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "tf·m/rad",
+   "value": 1e-300,
+   "toCanonical": 9.80665e-294,
+   "fromCanonical": 1.0197162129779284e-307,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "rotationalStiffness",
+   "unit": "tf·m/rad",
+   "value": 1e+300,
+   "toCanonical": 9.806650000000001e+306,
+   "fromCanonical": 1.0197162129779283e+293,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·mm²",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·mm²",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·mm²",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·mm²",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·mm²",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·mm²",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·m²",
+   "value": 1,
+   "toCanonical": 1000000,
+   "fromCanonical": 0.000001,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·m²",
+   "value": 123.456,
+   "toCanonical": 123456000,
+   "fromCanonical": 0.000123456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·m²",
+   "value": -0.001,
+   "toCanonical": -1000,
+   "fromCanonical": -1e-9,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·m²",
+   "value": 2400,
+   "toCanonical": 2400000000,
+   "fromCanonical": 0.0024,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·m²",
+   "value": 1e-300,
+   "toCanonical": 1e-294,
+   "fromCanonical": 1e-306,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "kg·m²",
+   "value": 1e+300,
+   "toCanonical": 1e+306,
+   "fromCanonical": 1e+294,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "tonne·m²",
+   "value": 1,
+   "toCanonical": 1000000000,
+   "fromCanonical": 1e-9,
+   "roundTrip": 1
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "tonne·m²",
+   "value": 123.456,
+   "toCanonical": 123456000000,
+   "fromCanonical": 1.23456e-7,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "tonne·m²",
+   "value": -0.001,
+   "toCanonical": -1000000,
+   "fromCanonical": -1e-12,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "tonne·m²",
+   "value": 2400,
+   "toCanonical": 2400000000000,
+   "fromCanonical": 0.0000024,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "tonne·m²",
+   "value": 1e-300,
+   "toCanonical": 1e-291,
+   "fromCanonical": "error",
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "massMomentOfInertia",
+   "unit": "tonne·m²",
+   "value": 1e+300,
+   "toCanonical": "error",
+   "fromCanonical": 1.0000000000000001e+291,
+   "roundTrip": "error"
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "°C",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "°C",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "°C",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "°C",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "°C",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "°C",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "K",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "K",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "K",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "K",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "K",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "temperatureChange",
+   "unit": "K",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/°C",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/°C",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/°C",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/°C",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/°C",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/°C",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/K",
+   "value": 1,
+   "toCanonical": 1,
+   "fromCanonical": 1,
+   "roundTrip": 1
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/K",
+   "value": 123.456,
+   "toCanonical": 123.456,
+   "fromCanonical": 123.456,
+   "roundTrip": 123.456
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/K",
+   "value": -0.001,
+   "toCanonical": -0.001,
+   "fromCanonical": -0.001,
+   "roundTrip": -0.001
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/K",
+   "value": 2400,
+   "toCanonical": 2400,
+   "fromCanonical": 2400,
+   "roundTrip": 2400
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/K",
+   "value": 1e-300,
+   "toCanonical": 1e-300,
+   "fromCanonical": 1e-300,
+   "roundTrip": 1e-300
+  },
+  {
+   "dim": "thermalExpansion",
+   "unit": "1/K",
+   "value": 1e+300,
+   "toCanonical": 1e+300,
+   "fromCanonical": 1e+300,
+   "roundTrip": 1e+300
+  }
+ ],
+ "physics": [
+  {
+   "name": "weight of 1000 kg at standard gravity (N)",
+   "f": "weightFromMass",
+   "args": [
+    1000,
+    9.80665
+   ],
+   "result": 9806.65
+  },
+  {
+   "name": "weight of 1000 kg at g = 9.81 (analysis gravity differs from the unit constant)",
+   "f": "weightFromMass",
+   "args": [
+    1000,
+    9.81
+   ],
+   "result": 9810
+  },
+  {
+   "name": "unit weight of concrete 2400 kg/m³ at standard gravity (N/mm³)",
+   "f": "unitWeightFromDensity",
+   "args": [
+    2400,
+    9.80665
+   ],
+   "result": 0.00002353596
+  },
+  {
+   "name": "unit weight of steel 7850 kg/m³ at standard gravity (N/mm³)",
+   "f": "unitWeightFromDensity",
+   "args": [
+    7850,
+    9.80665
+   ],
+   "result": 0.00007698220249999999
+  },
+  {
+   "name": "gravity 0 rejected",
+   "f": "weightFromMass",
+   "args": [
+    1000,
+    0
+   ],
+   "result": "error"
+  },
+  {
+   "name": "negative gravity rejected",
+   "f": "unitWeightFromDensity",
+   "args": [
+    2400,
+    -9.8
+   ],
+   "result": "error"
+  }
+ ],
+ "rejected": [
+  {
+   "name": "kg is not a force unit",
+   "dim": "force",
+   "unit": "kg",
+   "value": 1,
+   "result": "error"
+  },
+  {
+   "name": "kgf is not a mass unit",
+   "dim": "mass",
+   "unit": "kgf",
+   "value": 1,
+   "result": "error"
+  },
+  {
+   "name": "tonne is not a force unit",
+   "dim": "force",
+   "unit": "tonne",
+   "value": 1,
+   "result": "error"
+  },
+  {
+   "name": "tf is not a mass unit",
+   "dim": "mass",
+   "unit": "tf",
+   "value": 1,
+   "result": "error"
+  },
+  {
+   "name": "kg/m³ (mass density) is not a unit weight",
+   "dim": "unitWeight",
+   "unit": "kg/m³",
+   "value": 1,
+   "result": "error"
+  },
+  {
+   "name": "kN/m³ (unit weight) is not a mass density",
+   "dim": "density",
+   "unit": "kN/m³",
+   "value": 1,
+   "result": "error"
+  },
+  {
+   "name": "prototype name is not a unit",
+   "dim": "length",
+   "unit": "toString",
+   "value": 1,
+   "result": "error"
+  }
+ ]
+}

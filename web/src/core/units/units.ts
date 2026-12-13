@@ -35,6 +35,20 @@ export const UNIT_TABLE = {
   inertia: { 'mm⁴': 1, 'cm⁴': 1e4, 'm⁴': 1e12 },
   // schema v3: line load, canonical N/mm (= kN/m)
   forcePerLength: { 'N/mm': 1, 'N/m': 1e-3, 'kN/m': 1, 'kgf/m': G / 1000, 'tf/m': G },
+  // ---- engineering foundation audit (2026-12): dimensions for Package 01.10+ (no schema change:
+  // none of them is a display quantity kind yet, so settings.units is unchanged)
+  // unit weight = weight per volume (FORCE / volume), never mass density: N/mm³
+  unitWeight: { 'N/mm³': 1, 'kN/m³': 1e-6, 'kgf/m³': G * 1e-9, 'tf/m³': G * 1e-6 },
+  // modulus of subgrade reaction (force / area / length): same dimension as unitWeight but a different meaning
+  subgradeModulus: { 'N/mm³': 1, 'kN/m³': 1e-6, 'kgf/cm³': G / 1000, 'tf/m³': G * 1e-6 },
+  massPerLength: { 'kg/mm': 1, 'kg/m': 1e-3, 'tonne/m': 1 },
+  massPerArea: { 'kg/mm²': 1, 'kg/m²': 1e-6, 'tonne/m²': 1e-3 },
+  translationalStiffness: { 'N/mm': 1, 'kN/m': 1, 'kN/mm': 1000, 'kgf/cm': G / 10, 'tf/m': G },
+  rotationalStiffness: { 'N·mm/rad': 1, 'kN·m/rad': 1e6, 'kgf·m/rad': G * 1000, 'tf·m/rad': G * 1e6 },
+  massMomentOfInertia: { 'kg·mm²': 1, 'kg·m²': 1e6, 'tonne·m²': 1e9 },
+  // temperature CHANGE only (ΔT, no offset); absolute temperatures (°C ↔ K) are not supported (Pending)
+  temperatureChange: { '°C': 1, K: 1 },
+  thermalExpansion: { '1/°C': 1, '1/K': 1 },
 } as const;
 
 export type Dimension = keyof typeof UNIT_TABLE;
@@ -52,6 +66,15 @@ export const CANONICAL: { [D in Dimension]: UnitOf<D> } = {
   density: 'kg/m³',
   inertia: 'mm⁴',
   forcePerLength: 'N/mm',
+  unitWeight: 'N/mm³',
+  subgradeModulus: 'N/mm³',
+  massPerLength: 'kg/mm',
+  massPerArea: 'kg/mm²',
+  translationalStiffness: 'N/mm',
+  rotationalStiffness: 'N·mm/rad',
+  massMomentOfInertia: 'kg·mm²',
+  temperatureChange: '°C',
+  thermalExpansion: '1/°C',
 };
 
 export function unitsOf<D extends Dimension>(dim: D): UnitOf<D>[] {
@@ -90,6 +113,25 @@ export function assertUnitTable(): void {
   }
 }
 assertUnitTable();
+
+// ---------------------------------------------------------------- mass ≠ force (audit, Part 3)
+/**
+ * Weight (N) of a mass (kg): W = m · g. `gravity` (m/s²) is REQUIRED on purpose: the analysis
+ * gravity is a project / analysis setting and is kept apart from STANDARD_GRAVITY, which only
+ * defines the units kgf and tf. kg·m/s² = N, so no other factor is involved.
+ */
+export function weightFromMass(massKg: number, gravity: number): number {
+  checkValue(massKg); checkGravity(gravity);
+  return checkResult(massKg, massKg * gravity, 'force', 'N');
+}
+/** Unit weight (N/mm³) of a mass density (kg/m³): γ = ρ · g, with kg/m³ · m/s² = N/m³ → N/mm³. */
+export function unitWeightFromDensity(densityKgPerM3: number, gravity: number): number {
+  checkValue(densityKgPerM3); checkGravity(gravity);
+  return checkResult(densityKgPerM3, (densityKgPerM3 * gravity) / UNIT_TABLE.volume['m³'], 'unitWeight', 'N/mm³');
+}
+function checkGravity(g: number) {
+  if (typeof g !== 'number' || !Number.isFinite(g) || g <= 0) throw new UnitError(`gravity must be a finite positive number in m/s² (got ${g})`);
+}
 
 function checkValue(value: number) {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new UnitError(`Value must be a finite number (got ${value})`);
@@ -170,6 +212,15 @@ const UNIT_DIGITS: { [D in Dimension]: Record<UnitOf<D>, number> } = {
   density: { 'kg/m³': 0, 'tonne/m³': 3 },
   inertia: { 'mm⁴': 0, 'cm⁴': 1, 'm⁴': 6 },
   forcePerLength: { 'N/mm': 3, 'N/m': 1, 'kN/m': 3, 'kgf/m': 1, 'tf/m': 3 },
+  unitWeight: { 'N/mm³': 9, 'kN/m³': 2, 'kgf/m³': 0, 'tf/m³': 3 },
+  subgradeModulus: { 'N/mm³': 4, 'kN/m³': 0, 'kgf/cm³': 2, 'tf/m³': 1 },
+  massPerLength: { 'kg/mm': 4, 'kg/m': 2, 'tonne/m': 4 },
+  massPerArea: { 'kg/mm²': 6, 'kg/m²': 1, 'tonne/m²': 4 },
+  translationalStiffness: { 'N/mm': 0, 'kN/m': 0, 'kN/mm': 3, 'kgf/cm': 0, 'tf/m': 1 },
+  rotationalStiffness: { 'N·mm/rad': 0, 'kN·m/rad': 1, 'kgf·m/rad': 0, 'tf·m/rad': 2 },
+  massMomentOfInertia: { 'kg·mm²': 0, 'kg·m²': 2, 'tonne·m²': 4 },
+  temperatureChange: { '°C': 1, K: 1 },
+  thermalExpansion: { '1/°C': 7, '1/K': 7 },
 };
 /** Kinds that need more decimals than the unit default (e.g. displacements of a few mm). */
 const KIND_EXTRA_DIGITS: Partial<Record<QuantityKind, number>> = { displacement: 2 };
