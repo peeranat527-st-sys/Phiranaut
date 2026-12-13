@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.1.9-audit.2] — 2026-12-13 — Master Prompt 02: แก้ตาม Independent Review (ไม่แก้ schema · HOLD MERGE)
+- **F2-O01:** จำนวนเทสต์ไม่ตรง GitHub เพราะไฟล์ repro ที่ git-excluded อยู่ใน `web/src` → ย้ายออก
+- **F2-O02:** e2e shortcut สร้าง undo/redo history จริงและตรวจทั้งโปรเจกต์ · keydown ที่ target ไม่ใช่ Element ไม่ throw
+- **F2-O03:** `weightFromMass` ปฏิเสธมวลติดลบ (0 → +0) · `unitWeightFromDensity` ปฏิเสธ ρ ≤ 0 (TS + Python)
+- **F2-O04:** contract fixture ไม่สร้างใหม่เอง (`UPDATE_SAMPLES=1` เท่านั้น) · ค่าคำนวณมืออิสระสองภาษา · ค่าปกติต้องไม่ error · fixture +246 บรรทัด ค่าเดิมไม่เปลี่ยน
+- **F2-M03:** `engineeringInputKey()` + acceptance (Fixed→Pinned = OUTDATED, mm→m = valid)
+- **D-14:** ป้ายระดับชั้น "+3.20 m / ±0.00 m / -1.50 m" · ป้าย demo เพิ่ม NOT STRUCTURALLY VERIFIED
+- **F2-M01/M02 และ Part 4–13:** spec/plan/proposal ใน `docs/handoff/` (ดู FIX_RESPONSE_MASTER_02, FOUNDER_DECISIONS_MASTER_02) · ADR-033
+
 ## [0.1.9-audit] — 2026-12-13 — Engineering Foundation Audit (ไม่แก้ schema · ไม่ merge main)
 - **F-01 (Major):** shortcut Delete / Ctrl+Z / Ctrl+Y / F / Ctrl+S ไม่ทำงานกับโมเดลขณะเปิด dialog (เดิมลบองค์อาคารที่เลือกอยู่หลัง dialog ได้) · e2e `foundation-audit.spec.ts`
 - **F-02 (Minor):** ข้อความเตือนระยะแปและป้ายระดับชั้นแปลงหน่วยผ่าน `units.ts` แทน `/1000` (AGENTS.md ข้อ 7) · การแสดงผลไม่เปลี่ยน

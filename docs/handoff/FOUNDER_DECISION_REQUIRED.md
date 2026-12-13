@@ -1,5 +1,7 @@
 # FOUNDER DECISION REQUIRED — Engineering Foundation Audit (2026-12-13)
 
+> **Founder ตอบ D-01..D-14 แล้วใน Master Prompt 02** — ทะเบียนปัจจุบัน: [FOUNDER_DECISIONS_MASTER_02.md](FOUNDER_DECISIONS_MASTER_02.md) (เอกสารนี้เก็บเป็นประวัติคำถาม)
+
 > Claude Code ไม่ได้ตัดสินเรื่องเหล่านี้เอง · งานที่ไม่ต้องตัดสินทำต่อไปแล้ว
 
 ## Decisions

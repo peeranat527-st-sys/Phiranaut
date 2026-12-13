@@ -1,6 +1,18 @@
 # DEVELOPMENT_STATUS — Module 02 / Package 01 – 01.7
 
 
+## Master Prompt 02 — แก้ตาม Independent Review ของ audit (2026-12-13 · HOLD MERGE · READY FOR INDEPENDENT RE-REVIEW)
+| งาน | สถานะ |
+|---|---|
+| F2-O01..O04 | IMPLEMENTED + TESTED (repro → root cause → fix → mutation/after logs) |
+| F2-M03 result validity key | IMPLEMENTED + TESTED (ส่วนที่ schema มี) · ส่วนอื่น PROPOSED |
+| F2-M01 กฎหมายข้อ 12–17, F2-M02 connectivity statuses | PROPOSED (spec + acceptance) — ไม่มี load engine ตามคำสั่ง |
+| D-14 ป้ายระดับชั้นเมตร, ป้าย NOT STRUCTURALLY VERIFIED | IMPLEMENTED + TESTED |
+| D-01..D-13 | บันทึกใน FOUNDER_DECISIONS_MASTER_02 · schema v9 = REQUIRES FOUNDER APPROVAL |
+| Part 4–13 (sizing, foundation, self weight, reference, readiness, acceptance) | PROPOSED (Group B) |
+| Part 9–11 (BIM, Home Designer, hiring, mapping) | PROPOSED (Group C — proposal เท่านั้น) |
+| D-12 backup branch | ตรวจแล้ว · สำรองเป็น ref + bundle · port plan · ไม่แก้ branch |
+
 ## Engineering Foundation Audit (2026-12-13 · branch `feature/engineering-foundation-audit` จาก PR #12 · HOLD MERGE)
 - ตรวจ repo เทียบ GitHub: main `094e4a6`, PR #11 `7ee79bb`, PR #12 `de789f9`, schema v8 — ตรงทั้งหมด
 - แก้ F-01 (shortcut หลัง dialog), F-02 (factor หน่วยนอก units) · ขยายหน่วย + unit contract ข้ามภาษา (ADR-032) · ไม่แก้ schema

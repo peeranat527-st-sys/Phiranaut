@@ -2,6 +2,10 @@
 
 > ต้องการ ADR + schema change (D-08) · ไม่มี solver ในรอบนี้ · สเปกนี้กำหนดข้อมูลและการตรวจ ไม่ใช่การวิเคราะห์
 
+## 0. R-PIN — พฤติกรรมปัจจุบัน (Founder D-11: คงไว้ระหว่างตรวจสอบ)
+`PIN_RELEASE` (`web/src/core/model/trusses.ts:168`) ปล่อย **My และ Mz ทั้งสองปลาย** · **T (Rx) ยังต่อเนื่อง ส่ง torsion ได้** · N, Vy, Vz ต่อเนื่อง → **ไม่เท่ากับ axial-only truss element** · ห้ามเปลี่ยน R-PIN ทั้งโมเดลแบบเหมารวม · 01.10 ให้วิศวกรกำหนด release ต่อชิ้นตามรายละเอียดรอยต่อจริง และ Check Model แสดงสมมติฐานนี้ (CN-02 Info)
+connectivity graph (§4) ตรวจได้เพียงการเชื่อมต่อ ไม่รับรองความเสถียร (ดูสถานะผลตรวจใน LOAD_SYSTEM_AND_LOAD_PATH_SPEC §5)
+
 ## 1. DOF convention (ตามที่ R-PIN ใช้อยู่ `core/model/trusses.ts:168`)
 ลำดับ 6 DOF: `[ux, uy, uz, rx, ry, rz]` · สำหรับ release ใช้แกนท้องถิ่นของ member: `[N, Vy, Vz, T, My, Mz]` → index 4,5 = My, Mz
 

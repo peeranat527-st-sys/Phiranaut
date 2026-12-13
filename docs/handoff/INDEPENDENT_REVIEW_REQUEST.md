@@ -1,5 +1,7 @@
 # INDEPENDENT REVIEW REQUEST — Engineering Foundation Audit (2026-12-13)
 
+> **รอบปัจจุบัน:** [INDEPENDENT_REVIEW_REQUEST_MASTER_02.md](INDEPENDENT_REVIEW_REQUEST_MASTER_02.md) · เอกสารนี้คือคำขอรอบ `5bca91a` (ผลรอบนั้น: REQUEST CHANGES)
+
 > Claude Code ไม่ได้อ้างว่าผ่าน independent review · ขอให้ผู้ตรวจอิสระตรวจตามรายการนี้ · **HOLD MERGE**
 
 ## 1. ขอบเขต

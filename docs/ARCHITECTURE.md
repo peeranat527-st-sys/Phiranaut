@@ -312,6 +312,16 @@
   - keydown handler ใน `App.tsx` คืนทันทีเมื่อ `dialog !== null` (หลังจัดการ Escape)
 - **ผลต่อฟังก์ชันเดิม:** ไม่มีฟังก์ชันถูกลบหรือเปลี่ยน signature · ป้ายระดับชั้นแสดงเหมือนเดิม · shortcut ไม่ทำงานระหว่างเปิด dialog (ตั้งใจ)
 
+### ADR-033 Result validity key, นโยบายขนาดทางกายภาพ และป้ายระดับชั้นเป็นเมตร (Master 02 · 2026-12-13)
+- **บริบท:** ผู้ตรวจอิสระ F2-M03 (ผลเก่าต้อง OUTDATED เมื่อ input เปลี่ยน แต่ไม่ใช่เมื่อเปลี่ยนการแสดงผล), F2-O03 (มวล/ความหนาแน่นติดลบผ่านได้), Founder D-14 (ป้ายระดับชั้นเป็นเมตร)
+- **การตัดสินใจ:**
+  - `engineeringInputKey(p)` (`core/model/dependency.ts`) = stable JSON (เรียง key) ของ project ยกเว้น `DISPLAY_ONLY` ที่ระบุเหตุผลทีละรายการ · **conservative:** field ใหม่นับเป็น input อัตโนมัติ — ผลเสียคือรันซ้ำเกิน ไม่ใช่ถือผลเก่าว่าถูก · คำนวณตอนอ่าน ไม่เก็บในไฟล์ → ไม่แก้ schema
+  - `weightFromMass`: มวล < 0 → UnitError, มวล 0 (รวม -0) → +0 · `unitWeightFromDensity`: ρ ≤ 0 → UnitError · `convert()` ทั่วไปยังรับค่าลบ (พิกัด ΔT แรงอัด) · TS และ Python เหมือนกัน ตรวจผ่าน `samples/unit-contract.json`
+  - fixture contract เขียนเฉพาะ `UPDATE_SAMPLES=1` · ไฟล์หายต้อง fail
+  - `formatStoryLevel(mm)` (`core/model/story.ts`) แปลงผ่าน `fromCanonical` (AGENTS.md ข้อ 7) แสดง "+3.20 m", "±0.00 m", "-1.50 m" ไม่ขึ้นกับ unit preset · แทน `levelTag` ใน Viewport
+  - keydown handler ตรวจ `e.target instanceof Element` ก่อนเรียก `closest`
+- **ผลต่อฟังก์ชันเดิม:** `levelTag` (private ใน Viewport) ถูกแทนด้วย `formatStoryLevel` — ป้ายเปลี่ยนจาก "+3.00" เป็น "+3.00 m" ตามคำสั่ง Founder · `weightFromMass`/`unitWeightFromDensity` ปฏิเสธค่าที่เดิมคืนผลติดลบ (ยังไม่มีผู้เรียกในโปรแกรม) · ป้าย demo เพิ่ม "NOT STRUCTURALLY VERIFIED" (`DEMO_STATUS`), การตรวจจับ demo ยังใช้ `DEMO_NOTICE` เดิม
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```

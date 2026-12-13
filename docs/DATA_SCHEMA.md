@@ -10,6 +10,10 @@
 - **จำนวนเต็ม** (เช่น `projectVersion`) ต้องไม่เกิน 2⁵³ − 1 (9,007,199,254,740,991) ทั้ง TS และ Python
 - **Unknown fields:** key ที่ไม่อยู่ใน schema ถูกเก็บไว้และเขียนกลับตอนบันทึก ยกเว้น `__proto__` ซึ่งถูกลบและรายงานเป็น `<path> (ignored)` ทั้ง TS และ Python (Package 01.5 review M06)
 
+## Derived (ไม่เก็บในไฟล์ · ไม่เปลี่ยน schema) — Master 02
+- `engineeringInputKey(project)` — ทุก field เป็น engineering input ยกเว้น `meta`, `view`, `settings.units`, `grids.visible`, `stories[].visible`, `stories[].description` (ADR-033)
+- Magnitude contract (TS `units.ts` = Python `units.py`): mass ≥ 0 (0 → +0), density > 0, gravity > 0 ต้องส่งเอง · การแปลงหน่วยทั่วไปรับค่าลบ
+
 ## Top level
 
 | key | type | หมายเหตุ |

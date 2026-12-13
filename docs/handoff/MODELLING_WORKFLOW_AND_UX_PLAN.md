@@ -8,14 +8,17 @@
 ## 2. Grid / Story
 มี impact preview แล้ว (`grid.ts:71`, `story.ts:64`) · เพิ่ม: grid เอียง/โค้ง (ภายหลัง), story ที่มี sub-level (ชานพัก) สำหรับบันได 01.12
 
-## 3. Drawing / snap
-| ฟีเจอร์ | สถานะ | แผน |
+## 3. Grid, snap และเครื่องมือแก้ไข — Gap ตามที่มีจริง (Master 02 Part 8)
+| กลุ่ม | มีแล้ว (หลักฐาน) | ยังไม่มี |
 |---|---|---|
-| snap grid intersection | มี | — |
-| snap endpoint / midpoint / nearest on member / perpendicular | ไม่มี | 01.10 (จำเป็นต่อการต่อ node ให้ตรง → connectivity) |
-| พิมพ์ระยะ/มุมระหว่างวาด | ไม่มี | 01.10 |
-| แสดง snap ที่จะใช้ก่อนคลิก | ไม่มี | 01.10 |
-| tool wall / brace / inclined slab / stair | Coming Soon | 01.11–01.12 |
+| Grid | Cartesian · ระยะไม่เท่ากันแบบรายการ "4, 3.5, 4, 5" (`ui/Dialogs.tsx:37,114` `lenList` + `coordsFromSpacings`) · แบบเท่ากัน · แบบพิกัด · แก้เส้นพร้อม impact preview (`grid.ts:71`) | รูปแบบ **"3@4.00"** (ป้อนแล้วขึ้น "ค่าระยะไม่ถูกต้อง") · offset/secondary/rotated/local grid · construction line · working plane |
+| พิกัด | Node / Column / Beam by Coordinates (absolute) | relative coordinate (@dx,dy) |
+| Snap | grid intersection (`grid.ts:144`) · node เดิม | endpoint, midpoint, intersection, perpendicular, nearest, extension, ortho, angle, distance · การแสดง snap ก่อนคลิก |
+| แก้ไข | Move, Copy, Delete, Copy to Stories, Select Similar ("Select All Instances"), multi-object edit (`members.ts:266`), Merge Duplicate Nodes (preview) | Rotate, Mirror, Array, Offset, Trim, Extend, Divide, Join, Align, Match Properties, Select by Property |
+| Tolerance | `settings.mergeTolerance` (engineering) | **visual snap tolerance แยก** (หน่วยพิกเซล ไม่ใช่ mm) — ห้ามใช้ค่าเดียวกัน |
+
+**วาดคานชนกลางคานเดิม** → preview ก่อนยืนยัน แยก 6 กรณี: connected intersection (แบ่งคานเดิมผ่าน `splitBeamsAt` + `splitBlockers` เดิม) · crossing without connection (ต่างระดับ/ผู้ใช้เลือกไม่ต่อ) · different elevation · eccentric connection · rigid offset · intentional free end — **เส้นตัดกันในภาพไม่ได้แปลว่าต่อกันทางวิศวกรรม**
+ลำดับเสนอ: snap endpoint/midpoint/perpendicular + visual tolerance + "n@s" (01.10) → Rotate/Mirror/Array/Divide (01.10) → Trim/Extend/Offset/Join/Align (01.15)
 
 ## 4. UI/UX issues ที่พบ
 | ID | ปัญหา | สถานะ |

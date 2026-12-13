@@ -1,5 +1,39 @@
 # TEST_REPORT
 
+## Master Prompt 02 — แก้ตาม Independent Review (2026-12-13)
+รันจริงบน Windows 11 · log: `deliverables/foundation-audit-02/logs/` (`local/` = working tree, `clean-658cbcf/` = `git worktree` ของ commit `658cbcf91e33662d5d13f8af7b8af22abeed826e` ซึ่งเป็น commit โค้ดสุดท้าย · commit หลังจากนั้นแก้เฉพาะ `docs/` · clean checkout ของ commit ที่ส่งจริงอยู่ใน `clean-final/`)
+
+| คำสั่ง | Working tree | Clean checkout `658cbcf` |
+|---|---|---|
+| `cd web; npm ci` | — | ✅ exit 0 |
+| `cd web; npm test` | ✅ 21 files · 337 / 337 | ✅ 21 files · 337 / 337 |
+| `cd web; npx tsc -b` | ✅ exit 0 | ✅ exit 0 |
+| `cd web; npm run build` | ✅ | ✅ |
+| `cd web; npm run e2e` | ✅ 21 / 21 | ✅ 21 / 21 · console.error 0 · console.warn 22 = `THREE.Clock deprecated` (ไลบรารี) |
+| `cd engine; python -m pytest -q` | ✅ 710 passed | ✅ 710 passed (import จาก worktree ยืนยันด้วย `civilverse_engine.__file__`) · 1 warning Starlette `httpx` (ไลบรารี) |
+| Production smoke (`vite preview` + built-in browser) | ✅ ป้าย "Roof +9.00 m / Floor 3 +6.00 m / Floor 2 +3.00 m / Base ±0.00 m" · แถบ "DEMONSTRATION MODEL — NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED" · console error 0 | — |
+
+**F2-O01 — สาเหตุจำนวนไม่ตรง:** รอบ `5bca91a` รายงาน 21 files / 327 แต่ GitHub (clean) ได้ 19 / 325 เพราะ `web/src/regression/_repro/m01.test.ts`, `m06.test.ts` (1 เทสต์ต่อไฟล์) ถูก exclude จาก git แต่ Vitest รัน · ย้ายออกแล้ว · 21 files รอบนี้ = 19 เดิม + `resultValidity` + `storyLevelLabel` (ตรวจด้วย `find web/src -name "*.test.ts*"` ใน clean checkout = 21)
+
+**จำนวนต่อไฟล์ (Vitest):**
+| ไฟล์ | `5bca91a` (clean) | รอบนี้ | หมายเหตุ |
+|---|---|---|---|
+| core/coords/transform | 7 | 7 | |
+| core/demo/sample | 1 | 1 | |
+| core/model/model | 25 | 25 | |
+| core/units/units | 13 | 13 | |
+| regression/contract | 2 | 2 | |
+| regression/package01_1 … 01_9c (12 ไฟล์) | 270 | 270 | 41+31+6+12+43+30+23+25+13+15+22+9 |
+| regression/unitContract | 3 | 5 | เพิ่ม hand values, physics, normal round trip (O03/O04) |
+| regression/resultValidity | — | 6 | ใหม่ (M03) |
+| regression/storyLevelLabel | — | 4 | ใหม่ (D-14) |
+| store/store | 4 | 4 | |
+| **รวม** | **325** | **337** | ไม่มีเทสต์ถูกลบ/skip · ไม่มี assertion ลดลง |
+
+e2e: 20 → 21 (`foundation-audit.spec.ts` 1 → 2) · `modeling.spec.ts` ข้อความ demo ที่ตรวจยาวขึ้น (เข้มขึ้น) · pytest 661 → 710 (`test_unit_contract.py` เพิ่ม hand / normal / physics / sign)
+
+**Repro → fix → mutation:** O02 (`O02_before_fix.log` fail `t.closest is not a function` → `O02_mutation_guard_removed.log` fail เมื่อลบ guard → `O02_after_fix.log` 2 passed) · O03 (`O03_python_before_fix.log` -9.81 / -2.3544e-05 / 0.0 → error) · O04 (`O03_O04_before_fix.log`, `O04_fixture_integrity.log` 5 สถานการณ์, `O04_fixture_git_diff.txt` +246 / 0 เปลี่ยน) · M03 (`M03_mutation.log` 2 mutation ถูกจับ)
+
 ## Engineering Foundation Audit (2026-12-13)
 Windows 11 รันจริงบน branch `feature/engineering-foundation-audit` (ฐาน `de789f9`) · log: `deliverables/foundation-audit/logs/`
 

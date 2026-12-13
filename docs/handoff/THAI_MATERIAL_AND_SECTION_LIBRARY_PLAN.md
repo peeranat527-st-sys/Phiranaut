@@ -12,10 +12,12 @@
 | OUTDATED | sourceId ถูกแทนด้วยฉบับใหม่ใน registry | ได้แต่เตือน · ผลลัพธ์ที่อ้างค่านี้แสดง OUTDATED |
 | USER OVERRIDE | ค่าเปลี่ยนจากค่า VERIFIED โดยผู้ใช้ (snapshot ไม่ตรง) | ได้ เมื่อผู้ใช้ยืนยันเหตุผล · รายงานแสดงชัด |
 
+D-06: เก็บสามเรื่องแยกกัน — **provenance** (ที่มา: sourceId/catalog/user/sample) · **verification state** (5 ระดับข้างบน) · **user override** (ค่าเดิม → ค่าใหม่, เหตุผล, ผู้แก้, วันที่) · Sample และ source เดิมคงอยู่ทุกกรณี
+
 การ migrate: `sample: true` → SAMPLE · `verification != null && snapshot ตรง` → VERIFIED · ที่เหลือ → UNVERIFIED (ไม่ auto-upgrade ใด ๆ)
 
 ## 2. คอนกรีต
-- เก็บ `strengthBasis: 'cylinder' | 'cube'` และค่าที่ผู้ใช้กรอกตามฐานนั้น **ห้ามแปลง cube↔cylinder** จนกว่าจะมีเอกสารอ้างอิงที่ Founder อนุมัติ (D-07)
+- เก็บ `specimen: { type: 'cylinder' | 'cube' | 'unknown', ageDays, standardRef, conversionMethod: null | sourceId }` และค่าที่ผู้ใช้กรอกตามฐานนั้น (D-07 · ไฟล์เดิม migrate เป็น `unknown` ไม่เดาว่า cylinder) **ห้ามแปลง cube↔cylinder** จนกว่าจะมีเอกสารอ้างอิงที่ Founder อนุมัติ (D-07)
 - E: ปัจจุบัน `4700√fc′` (`core/library/materials.ts:15`) เป็นค่า sample → ต้องผูกกับ sourceId ของมาตรฐานออกแบบที่โครงการเลือก หรือให้ผู้ใช้กรอก
 - density (มวล kg/m³) แยกจาก unit weight (แรง/ปริมาตร) · unit weight = ρ·g ด้วย `unitWeightFromDensity(ρ, g)` หรือค่าที่ประกาศกระทรวง (SRC-TH-LAW-005 ยัง UNVERIFIED)
 

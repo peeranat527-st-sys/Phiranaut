@@ -15,6 +15,8 @@ Branch `feature/engineering-foundation-audit` · base `de789f930e3fcce561fa34458
 | ไฟล์ค้าง | — | `web/tsconfig.tsbuildinfo` (artifact ของ build) · ไม่ commit | — |
 | main ถูกแก้ในรอบนี้ | ห้าม | ไม่ได้แตะ | ✔ |
 
+> **อัปเดต Master 02:** gap เครื่องมือ grid/snap/แก้ไข (Part 8) อยู่ใน MODELLING_WORKFLOW_AND_UX_PLAN §3 · preliminary sizing ใน PRELIMINARY_SIZING_WORKFLOW · ฐานรากใน FOUNDATION_MODELLING_WORKFLOW · dependency/self weight ใน SELF_WEIGHT_AND_DEPENDENCY_SPEC
+
 ## 1. สถานะรายหัวข้อ
 ตัวย่อ: **IT** = IMPLEMENTED AND TESTED · **II** = IMPLEMENTED BUT INCOMPLETE · **SO** = SCHEMA ONLY · **UO** = UI ONLY · **PO** = PROPOSAL ONLY · **MI** = MISSING · **RV** = REQUIRES ENGINEERING VERIFICATION
 
