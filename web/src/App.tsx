@@ -23,6 +23,9 @@ export default function App() {
         ? { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', s: e.shiftKey ? 'saveAs' : 'save', o: 'open', n: 'new' }
         : { delete: 'delete', f: 'fit' };
       if (!ctrl && k === 'escape') { useApp.getState().setTool('select'); useApp.getState().openDialog(null); return; }
+      // engineering foundation audit F-01: an open dialog owns the keyboard; model shortcuts
+      // (Delete, Undo/Redo, Fit, Save, ...) must not act on the model hidden behind it
+      if (useApp.getState().dialog !== null) return;
       const id = map[k];
       if (id) { e.preventDefault(); runAction(id); }
     };
