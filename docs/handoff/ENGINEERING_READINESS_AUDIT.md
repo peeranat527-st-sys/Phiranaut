@@ -75,8 +75,21 @@
 | spring support / settlement | ไม่มี |
 | ความเชื่อมโยงฐานราก ↔ จุดรองรับ | ยังไม่มี (ดู CONTINUOUS_LOAD_PATH_PROPOSAL) |
 
-## 12. ประเมิน Roadmap
+## 12. ประเมิน Roadmap ที่เสนอ (01.9 Closeout → 01.15 → Package 02) — เพื่อ Founder ตัดสิน ไม่ได้ถือว่าอนุมัติ
 
-- **ข้อเสนอ:** ก่อนเริ่ม Package 02 ควรมี Package 01.10 "Analytical readiness" ขนาดเล็ก: (1) UI จุดรองรับ (2) validation จุดต่อที่ไม่มี stiffness การหมุน (ประเภท 2) (3) สเปก remap member load (M-02) (4) ตรวจตารางเหล็กกับ มอก. เมื่อได้เอกสาร
-- Package 02 ควรเริ่มจาก linear static 3D frame + ตรวจ singularity ก่อน load combination หรือ design
-- ทั้งหมดเป็นข้อเสนอ **ไม่ได้พัฒนา** รอ Founder ตัดสิน
+**ตรวจเลข Package ซ้ำ** (`git fetch` 2026-12-13): บน GitHub ไม่มี branch 01.10 ขึ้นไป จึงไม่ชน · แต่มีจุดที่ต้องรู้:
+- branch ในเครื่อง `backup/local-01-5-to-01-11` (ไม่ได้ push) ใช้เลข 01.10–01.11 กับงานพื้นเอียง/พื้นบันไดที่ยังไม่ได้ port — ถ้าอนุมัติ roadmap นี้ งานนั้นเป็นวัตถุดิบของ 01.11 / 01.12 ใหม่ ไม่ใช่ 01.10
+- DEVELOPMENT_STATUS แผนเดิม (2026-12-11) ใช้ "01.8b" กับโครงหลังคา (ทำจริงเป็น 01.9) และ "01.9 ปิดเฟส: โมเดลบ้านตัวอย่างเข็มถึงหลังคา + ถอดปริมาณ" — ส่วนโมเดลบ้านตัวอย่างทั้งหลังยังไม่ทำ ต้องระบุว่าย้ายไป 01.15 หรือยังอยู่ใน 01.9 Closeout
+
+| Package | สถานะจริง | Dependency | ข้อเสนอ |
+|---|---|---|---|
+| 01.9 Closeout | findings ปิดแล้ว รอ re-review | — | คงไว้ · ตัดสินเรื่องโมเดลบ้านตัวอย่างตามแผนเดิม |
+| 01.10 Analytical connectivity, supports, releases, joints, continuity | `future.boundaryConditions` / `endReleases` มี schema แต่ไม่มี UI / validation · R-PIN มีแล้ว | ต้องตัดสินสถาปัตยกรรม 3 ชั้นก่อน (ANALYTICAL_MODEL_ARCHITECTURE_PROPOSAL) | เริ่มด้วย ADR + ตัวอย่างตรวจมือ · **ย้ายการแปลงฐานราก/เข็ม → จุดรองรับ จาก 01.13 มาไว้ที่นี่** เพราะจุดรองรับต้องรู้ว่าฐานรากเป็นอะไร |
+| 01.11 แผ่นมุงหลังคา, พื้นเอียง, surface geometry | Slab เป็น polygon ราบ · ต้องแก้ schema | ใช้ระนาบหลังคา (`roofs.ts`) ที่มีแล้ว | ลำดับเหมาะสม · ต้อง bump schema + Founder อนุมัติ |
+| 01.12 บันได ชานพัก คานรับบันได | ยังไม่มี | surface geometry เอียงจาก 01.11 | ลำดับเหมาะสม (ต้องหลัง 01.11) |
+| 01.13 Foundation / pile readiness, soil support | ฐานราก/เข็มมี (01.6) · ไม่มีข้อมูลดิน | — | ส่วน "support mapping" ย้ายไป 01.10 · ส่วนข้อมูลดินคงไว้ |
+| 01.14 Material library, density/unit weight, verified references | provenance มีแล้ว (วัสดุ v2, หน้าตัด v8) · ค่าเป็น sample | เอกสารมาตรฐานจาก Founder | **ทำคู่ขนานได้ตั้งแต่ตอนนี้** (ข้อมูลอย่างเดียว ไม่พึ่ง package อื่น) และต้องเสร็จก่อน Self Weight ของ Package 02 |
+| 01.15 Model integrity, pre-analysis validation, readiness gate | มี validation ราย package | ทุก package ข้างบน | รวม continuous load path (CONTINUOUS_LOAD_PATH_PROPOSAL) และการตรวจจุดต่อประเภท 2 ของ §6.3 |
+| Package 02 Loads | — | 01.10, 01.14, 01.15 | ต้องมีสเปก remap member load (M-02) ก่อนให้ผู้ใช้กำหนด load บนคานที่อาจถูกแบ่ง |
+
+**ลำดับที่เสนอตาม dependency:** 01.9 Closeout → 01.10 (รวม support mapping) → 01.11 → 01.12 → 01.13 (ข้อมูลดิน) → 01.15 → Package 02 · โดย 01.14 ทำคู่ขนานได้ทุกช่วง แต่ต้องเสร็จก่อน 01.15
