@@ -3502,6 +3502,60 @@
     -9.8
    ],
    "result": "error"
+  },
+  {
+   "name": "negative mass rejected",
+   "f": "weightFromMass",
+   "args": [
+    -1,
+    9.81
+   ],
+   "result": "error"
+  },
+  {
+   "name": "zero mass weighs 0 N",
+   "f": "weightFromMass",
+   "args": [
+    0,
+    9.81
+   ],
+   "result": 0
+  },
+  {
+   "name": "negative zero mass weighs +0 N",
+   "f": "weightFromMass",
+   "args": [
+    0,
+    9.81
+   ],
+   "result": 0
+  },
+  {
+   "name": "negative density rejected",
+   "f": "unitWeightFromDensity",
+   "args": [
+    -2400,
+    9.81
+   ],
+   "result": "error"
+  },
+  {
+   "name": "zero density rejected (schema requires density > 0)",
+   "f": "unitWeightFromDensity",
+   "args": [
+    0,
+    9.81
+   ],
+   "result": "error"
+  },
+  {
+   "name": "mass overflow rejected",
+   "f": "weightFromMass",
+   "args": [
+    1e+308,
+    9.81
+   ],
+   "result": "error"
   }
  ],
  "rejected": [
@@ -3554,5 +3608,197 @@
    "value": 1,
    "result": "error"
   }
+ ],
+ "hand": [
+  [
+   "force",
+   "kgf",
+   9.80665
+  ],
+  [
+   "force",
+   "tf",
+   9806.65
+  ],
+  [
+   "force",
+   "kN",
+   1000
+  ],
+  [
+   "moment",
+   "kN·m",
+   1000000
+  ],
+  [
+   "moment",
+   "tf·m",
+   9806650
+  ],
+  [
+   "moment",
+   "kgf·m",
+   9806.65
+  ],
+  [
+   "stress",
+   "ksc",
+   0.0980665
+  ],
+  [
+   "stress",
+   "tf/m²",
+   0.00980665
+  ],
+  [
+   "stress",
+   "kN/m²",
+   0.001
+  ],
+  [
+   "stress",
+   "kgf/m²",
+   0.00000980665
+  ],
+  [
+   "forcePerLength",
+   "kN/m",
+   1
+  ],
+  [
+   "forcePerLength",
+   "tf/m",
+   9.80665
+  ],
+  [
+   "forcePerLength",
+   "kgf/m",
+   0.00980665
+  ],
+  [
+   "unitWeight",
+   "kN/m³",
+   0.000001
+  ],
+  [
+   "unitWeight",
+   "kgf/m³",
+   9.80665e-9
+  ],
+  [
+   "unitWeight",
+   "tf/m³",
+   0.00000980665
+  ],
+  [
+   "subgradeModulus",
+   "kgf/cm³",
+   0.00980665
+  ],
+  [
+   "subgradeModulus",
+   "kN/m³",
+   0.000001
+  ],
+  [
+   "translationalStiffness",
+   "kN/m",
+   1
+  ],
+  [
+   "translationalStiffness",
+   "kgf/cm",
+   0.980665
+  ],
+  [
+   "translationalStiffness",
+   "tf/m",
+   9.80665
+  ],
+  [
+   "rotationalStiffness",
+   "kN·m/rad",
+   1000000
+  ],
+  [
+   "rotationalStiffness",
+   "kgf·m/rad",
+   9806.65
+  ],
+  [
+   "rotationalStiffness",
+   "tf·m/rad",
+   9806650
+  ],
+  [
+   "massPerLength",
+   "kg/m",
+   0.001
+  ],
+  [
+   "massPerLength",
+   "tonne/m",
+   1
+  ],
+  [
+   "massPerArea",
+   "kg/m²",
+   0.000001
+  ],
+  [
+   "massPerArea",
+   "tonne/m²",
+   0.001
+  ],
+  [
+   "massMomentOfInertia",
+   "kg·m²",
+   1000000
+  ],
+  [
+   "massMomentOfInertia",
+   "tonne·m²",
+   1000000000
+  ],
+  [
+   "temperatureChange",
+   "K",
+   1
+  ],
+  [
+   "thermalExpansion",
+   "1/K",
+   1
+  ],
+  [
+   "angle",
+   "deg",
+   0.017453292519943295
+  ],
+  [
+   "length",
+   "m",
+   1000
+  ],
+  [
+   "area",
+   "m²",
+   1000000
+  ],
+  [
+   "volume",
+   "m³",
+   1000000000
+  ],
+  [
+   "mass",
+   "tonne",
+   1000
+  ],
+  [
+   "density",
+   "tonne/m³",
+   1000
+  ]
  ]
 }

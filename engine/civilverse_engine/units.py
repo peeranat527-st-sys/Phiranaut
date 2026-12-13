@@ -212,15 +212,24 @@ def _check_gravity(g: float) -> None:
         raise UnitError(f"gravity must be a finite positive number in m/s² (got {g!r})")
 
 
+# API contract (review F2-O03, same as units.ts): physical magnitudes. mass >= 0 kg (0 -> +0 N, -0 -> +0),
+# density > 0 kg/m³ (schema rule), gravity > 0 m/s² and required. Load direction is not part of mass or
+# density. Generic conversions keep accepting negative values (forces, moments, coordinates are signed).
 def weight_from_mass(mass_kg: float, gravity: float) -> float:
-    """Weight (N) = mass (kg) x gravity (m/s²); gravity is required (analysis setting, not STANDARD_GRAVITY)."""
+    """Weight magnitude (N) = mass (kg) x gravity (m/s²); gravity is required (analysis setting, not STANDARD_GRAVITY)."""
     _check(mass_kg)
     _check_gravity(gravity)
+    if mass_kg < 0:
+        raise UnitError(f"mass must not be negative (got {mass_kg!r} kg) — load direction is not part of the mass")
+    if mass_kg == 0:
+        return 0.0
     return _result(mass_kg, float(mass_kg) * gravity, "force", "N")
 
 
 def unit_weight_from_density(density_kg_m3: float, gravity: float) -> float:
-    """Unit weight (N/mm³) = density (kg/m³) x gravity (m/s²) / 1e9 (m³ -> mm³)."""
+    """Unit weight magnitude (N/mm³) = density (kg/m³) x gravity (m/s²) / 1e9 (m³ -> mm³)."""
     _check(density_kg_m3)
     _check_gravity(gravity)
+    if not density_kg_m3 > 0:
+        raise UnitError(f"density must be greater than 0 kg/m³ (got {density_kg_m3!r})")
     return _result(density_kg_m3, float(density_kg_m3) * gravity / UNIT_TABLE["volume"]["m³"], "unitWeight", "N/mm³")

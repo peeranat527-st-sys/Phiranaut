@@ -115,18 +115,27 @@ export function assertUnitTable(): void {
 assertUnitTable();
 
 // ---------------------------------------------------------------- mass ≠ force (audit, Part 3)
-/**
- * Weight (N) of a mass (kg): W = m · g. `gravity` (m/s²) is REQUIRED on purpose: the analysis
- * gravity is a project / analysis setting and is kept apart from STANDARD_GRAVITY, which only
- * defines the units kgf and tf. kg·m/s² = N, so no other factor is involved.
+/*
+ * API contract (review F2-O03): these two helpers take PHYSICAL MAGNITUDES. A mass or a density has no
+ * direction — the direction of a gravity load belongs to the load (Package 02), never to these values.
+ *  - mass   ≥ 0 kg   (0 is an empty quantity and weighs +0 N; −0 is returned as +0)
+ *  - density > 0 kg/m³ (matches the schema rule density > 0)
+ *  - gravity > 0 m/s², REQUIRED: the analysis gravity is an analysis setting, kept apart from
+ *    STANDARD_GRAVITY, which only defines the units kgf and tf.
+ * Overflow / underflow / NaN are rejected as in every conversion. Generic conversions (toCanonical,
+ * fromCanonical, convert) still accept negative values: forces, moments and coordinates are signed.
  */
+/** Weight magnitude (N) of a mass (kg): W = m · g (kg·m/s² = N, no other factor). */
 export function weightFromMass(massKg: number, gravity: number): number {
   checkValue(massKg); checkGravity(gravity);
+  if (massKg < 0) throw new UnitError(`mass must not be negative (got ${massKg} kg) — load direction is not part of the mass`);
+  if (massKg === 0) return 0;
   return checkResult(massKg, massKg * gravity, 'force', 'N');
 }
-/** Unit weight (N/mm³) of a mass density (kg/m³): γ = ρ · g, with kg/m³ · m/s² = N/m³ → N/mm³. */
+/** Unit weight magnitude (N/mm³) of a mass density (kg/m³): γ = ρ · g, kg/m³ · m/s² = N/m³ → N/mm³. */
 export function unitWeightFromDensity(densityKgPerM3: number, gravity: number): number {
   checkValue(densityKgPerM3); checkGravity(gravity);
+  if (!(densityKgPerM3 > 0)) throw new UnitError(`density must be greater than 0 kg/m³ (got ${densityKgPerM3})`);
   return checkResult(densityKgPerM3, (densityKgPerM3 * gravity) / UNIT_TABLE.volume['m³'], 'unitWeight', 'N/mm³');
 }
 function checkGravity(g: number) {
