@@ -48,11 +48,17 @@ column, beam, slab (ราบ — มี), structural wall, stair flight, landin
 | Foundation geometry | `footings[]`, `piles[]` | ✔ |
 | Spring stiffness, partial fixity, member continuity, rigid link, diaphragm, constraint, analytical offset, analysis gravity, load direction, distribution method, mass source, soil properties, foundation stiffness, design standard edition, analysis settings | **ยังไม่มีใน schema** | จะนับอัตโนมัติเมื่อเพิ่ม (conservative) · ADR ของแต่ละ field ต้องระบุว่าเป็น input |
 
+**Engineering settings (re-review observation 8.1):** วันนี้ `meta` ทั้งก้อนเป็น display-only รวม `meta.location` (ข้อความอิสระ ไม่ถูกใช้คำนวณใน v8 — Codex ยืนยันว่าไม่กระทบสมการใด) · ใน v9 ข้อมูลที่มีผลต่อการคำนวณ (site coordinates, province, wind zone, seismic zone, terrain, soil class, importance category, standard edition) ต้องอยู่ใน `settings.engineering` ซึ่ง key นับเป็น input อยู่แล้ว (NEXT_PACKAGE_IMPLEMENTATION_PLAN §2.6) · เทสต์ assignment support/release ที่อ้าง id จริง: `resultValidity.test.ts` "support / release ASSIGNMENT changes with real references" (mutation: `logs/O81_mutation.log`)
+
 **อนาคต (Package 03+):** ผลลัพธ์เก็บ `inputKey` + รายการ objectId ที่ใช้ · แก้ → ผลเป็น OUTDATED (ไม่ลบ) พร้อมเหตุผล "เปลี่ยน support BC-1" · การหา *ผลกระทบบางส่วน* (เฉพาะ member ที่เกี่ยว) ทำได้สำหรับผลออกแบบรายชิ้น แต่ผลวิเคราะห์ทั้งโครงถือว่า OUTDATED ทั้งชุด (ระบบสมการเดียวกัน)
 
-## 4. นโยบายกันนับซ้ำ (PROPOSED · ต้อง Founder D-17)
+## 4. นโยบายกันนับซ้ำ (D-17 **APPROVED IN PRINCIPLE** 2026-12-13 · implement ใน Package 02 · acceptance: MASTER_02_FINAL_ACCEPTANCE_MATRIX §G)
+- สามระบบแยกกัน: (1) gross geometric volume (2) net quantity volume สำหรับ BOQ (3) analysis mass / self-weight basis · เป้าหมาย: มวลจริงนับครั้งเดียว และตรวจสมดุลน้ำหนักรวมได้
+- BOQ: ลำดับจัดสรรส่วนซ้อนเบื้องต้น **เสา → คาน → พื้น** — ต้องตรวจกรณีจริงและข้อยกเว้น (เช่น คานแบน, drop panel, ฐานรากกับตอม่อ) ก่อนเป็นนโยบายถาวร
+- Analysis: ถ้าใช้ analytical length / surface model ที่ทำให้ซ้อน → **คำนวณและเปิดเผยส่วนต่าง** · ห้ามถือว่าน้ำหนักเกินจริงปลอดภัยเสมอ — ตรวจผลต่อ gravity load, uplift, overturning, seismic mass, foundation reactions, stability
+- Mass conservation tests (Matrix G1–G6) เป็นเงื่อนไขของ Package 02
 - **คอนกรีตเสริมเหล็ก:** ถ้าใช้หน่วยน้ำหนัก "คอนกรีตเสริมเหล็ก" รวม (ค่าที่มีแหล่งอ้างอิง) → **ห้ามบวกน้ำหนักเหล็กเสริมซ้ำ** · ถ้าคิดแยกวัสดุ → ปริมาตรคอนกรีต = ปริมาตรรวม − ปริมาตรเหล็กเสริม (ต้องมีข้อมูลเหล็กเสริม Phase H) · Material ต้องระบุ `densityBasis: 'plain' | 'reinforced-composite'`
-- **จุดตัด:** ลำดับสิทธิ์เสนอ เสา > คาน > พื้น สำหรับ net quantity (BOQ) · สำหรับ self weight ใน analysis: ใช้ analytical length (node ถึง node) ของ frame + พื้นเต็มพื้นที่ — ซ้อนที่จุดต่อเป็นการ **over-estimate ที่ทราบ** ต้องแสดงในรายงาน หรือหักตามนโยบายที่ Founder เลือก
+- **จุดตัด:** ตามหัวข้อข้างบน (D-17) — ส่วนซ้อนเป็นตัวเลขที่รายงานเสมอ ไม่ใช่ "over-estimate ที่ยอมรับได้" โดยปริยาย
 - **SDL ที่ผู้ใช้กรอก** ไม่ถูกแตะเมื่อ geometry เปลี่ยน · derived load มี `origin: 'derived'` ห้ามซ้ำกับ load ผู้ใช้ที่ระบุ `includesSelfWeight: true`
 - Load case `selfWeight: true` ได้อย่างมากหนึ่ง case ต่อ mass source (กันนับสองครั้ง)
 

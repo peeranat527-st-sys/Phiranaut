@@ -1,5 +1,34 @@
 # TEST_REPORT
 
+## Master 02 Final Closeout (2026-12-13)
+รันจริง Windows 11 · log: `deliverables/master-02-final/logs/` · `clean-e3475c0/` = `git worktree` ของ `e3475c017c3a83282e4a1b9f290a06a19c70404e` (commit โค้ดสุดท้าย · หลังจากนั้นแก้เฉพาะ `docs/`) · `clean-final/` = clean checkout ของ commit ที่ส่งจริง (SHA ใน `DELIVERY.txt`) · e2e ใน clean checkout ใช้ `PW_PORT=5199 PW_NO_REUSE=1` (server เริ่มใหม่จาก worktree — มีบรรทัด `[WebServer]` ใน log)
+
+| คำสั่ง | Clean checkout `e3475c0` | Baseline `e08b21d` |
+|---|---|---|
+| `npm ci` | ✅ | ✅ |
+| `npm test` | ✅ **23 files · 351 / 351** | 21 · 337 |
+| `npx tsc -b` | ✅ | ✅ |
+| `npm run build` | ✅ | ✅ |
+| `npm run e2e` | ✅ **25 / 25** · console.error 0 · console.warn = `THREE.Clock deprecated` (ไลบรารี) | 21 |
+| `python -m pytest -q` | ✅ **799 passed** (import จาก worktree ยืนยันใน `06_import_path.txt`) · 1 warning Starlette `httpx` | 710 |
+| รวม | **1,175** | 1,068 |
+| Production smoke (`vite preview` + built-in browser) | ✅ demo: DEMONSTRATION MODEL + NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED · 375 px: ป้ายและชื่ออยู่ในจอ (หลังแก้) · console error 0 | — |
+
+Working tree (`local/`): ผลเท่ากัน (351 / 799 / 25) — รันก่อน commit `e3475c0` สำหรับ e2e; การแก้ CSS ของ `e3475c0` ถูกทดสอบใน clean checkout ข้างบนและใน `D20_small_screen_after_fix.log`
+
+**จำนวนต่อไฟล์ (Vitest):**
+| ไฟล์ | `e08b21d` | รอบนี้ | เหตุ |
+|---|---|---|---|
+| 19 ไฟล์เดิมที่ไม่เปลี่ยน | 327 | 327 | |
+| regression/resultValidity | 6 | 7 | + assignment support/release ที่อ้าง id จริง (obs 8.1) |
+| regression/storyLevelLabel | 4 | 7 | + ปัดครึ่ง, ทุกค่า mm −100…+100 ม., ค่าที่เก็บไม่เปลี่ยน (obs 8.2) · assertion เดิมที่ยอม 2 ค่าถูกแทนด้วยค่าเดียว |
+| regression/verificationTimestamp | — | 7 | ใหม่ (M02-C01) |
+| regression/projectNotices | — | 3 | ใหม่ (D-20) |
+| **รวม** | **337** (327 + 6 + 4) | **351** (327 + 7 + 7 + 7 + 3) | ไม่มีเทสต์ถูกลบ/skip |
+e2e: `disclaimer.spec.ts` ใหม่ 4 · `modeling.spec.ts` ตรวจป้ายใน title bar เพิ่ม (จำนวนเท่าเดิม) · pytest: `test_verification_contract.py` ใหม่ 89
+
+**Repro → fix → mutation (logs):** C01 (`C01_before_fix_ts.log` 4 fail / 17 กรณีผิด · `C01_before_fix_python.log` 7 รูปแบบผิด · `C01_mutation.log` 4 mutation ถูกจับ) · obs 8.1 (`O81_mutation.log`) · obs 8.2 (`O82_rounding_before_fix.log` 2 fail → `O82_rounding_after_fix.log` 50 pass) · D-20 จอเล็ก (`D20_small_screen_before_fix.log` → `D20_small_screen_after_fix.log`) · fixture ใหม่สร้างโดยตั้งใจ (`C01_fixture_generate.log`)
+
 ## Master Prompt 02 — แก้ตาม Independent Review (2026-12-13)
 รันจริงบน Windows 11 · log: `deliverables/foundation-audit-02/logs/` (`local/` = working tree, `clean-658cbcf/` = `git worktree` ของ commit `658cbcf91e33662d5d13f8af7b8af22abeed826e` ซึ่งเป็น commit โค้ดสุดท้าย · commit หลังจากนั้นแก้เฉพาะ `docs/` · clean checkout ของ commit ที่ส่งจริงอยู่ใน `clean-final/`)
 

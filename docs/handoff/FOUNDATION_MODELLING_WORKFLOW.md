@@ -24,6 +24,7 @@ SupportReaction { analysisRevision /* engineeringInputKey ของผลวิ�
 - ประเภทฐานราก: isolated, combined, strip, mat, pile cap, pile group — เชื่อม node/column เดิมด้วย id (ไม่สร้างใหม่)
 
 ## 3. Mode C — เตรียม architecture
+> re-review M02-C02 §4.2: การมี footing/pile object **ไม่เท่ากับ** รองรับแล้ว — ต้องมี active soil/pile/boundary อื่นที่ valid ตามสมมติฐาน, ต่อกับเสาจริง, ทิศของ spring ถูก, ข้อมูลดินไม่ MISSING และไม่มี double restraint · กฎ: LOAD_SYSTEM_AND_LOAD_PATH_SPEC §5.2 · acceptance: MASTER_02_FINAL_ACCEPTANCE_MATRIX B7–B10, C6–C7
 soil–structure interaction, foundation/pile stiffness (`translationalStiffness`, `rotationalStiffness`, `subgradeModulus` มีแล้วใน units), pile group, settlement, lateral resistance, pile head connection (fixed/pinned) · ทุกค่ามี source + verification state
 
 ## 4. การเปลี่ยนโหมด (A → B / C)

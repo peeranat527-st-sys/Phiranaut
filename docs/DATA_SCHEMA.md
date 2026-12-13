@@ -14,6 +14,23 @@
 - `engineeringInputKey(project)` — ทุก field เป็น engineering input ยกเว้น `meta`, `view`, `settings.units`, `grids.visible`, `stories[].visible`, `stories[].description` (ADR-033)
 - Magnitude contract (TS `units.ts` = Python `units.py`): mass ≥ 0 (0 → +0), density > 0, gravity > 0 ต้องส่งเอง · การแปลงหน่วยทั่วไปรับค่าลบ
 
+## Verification timestamp (`verifiedAt` ของ Material และ Section) — Master 02 final, review M02-C01
+schema v8 เก็บเป็น string ไม่ว่าง (ไม่เปลี่ยน schema) · การนับว่า **verified** ใช้ contract นี้ทั้ง TS (`core/model/timestamp.ts`) และ Python (`civilverse_engine/timestamp.py`) · fixture ข้ามภาษา `samples/verification-contract.json`
+```
+YYYY-MM-DDTHH:MM:SS[.f{1,9}](Z | +HH:MM | -HH:MM)
+```
+| ส่วน | กฎ |
+|---|---|
+| ตัวอักษร | ตัวเลข ASCII เท่านั้น · `T` และ `Z` ตัวใหญ่ · ไม่มีช่องว่าง/ขึ้นบรรทัดก่อนหรือหลัง |
+| วันที่ | ปี 0001–9999 · เดือน 01–12 · วันที่มีจริงในเดือนนั้น (ปีอธิกสุรทิน: หาร 4 ลงตัว ยกเว้นหาร 100 ลงตัวแต่หาร 400 ไม่ลงตัว → 1900, 2100 ไม่ใช่ · 2000 ใช่) |
+| เวลา | ชั่วโมง 00–23 · นาที 00–59 · วินาที 00–59 (ไม่รับ leap second 60) · ทศนิยมวินาที 1–9 หลัก (ไม่บังคับ) |
+| เขตเวลา | **บังคับ** · `Z` หรือ ±HH:MM (HH 00–23, MM 00–59) · ไม่รับ `-00:00` (RFC 3339 §4.3 = ไม่ทราบเขตเวลา) · ไม่รับ `+0700`, `+07` |
+| ไม่รับ | date-only, ไม่มีเขตเวลา, ตัวคั่นช่องว่าง, basic format (`20261213T103000Z`), ปีแบบขยาย (`+02026`), ตัวเลข full-width |
+- ห้ามใช้ `Date.parse()` / `datetime.fromisoformat()` ตัดสิน — `Date.parse` normalise วันที่ผิด (2025-02-30 → 2 มี.ค.) และ `fromisoformat` รับ date-only/ไม่มีเขตเวลา
+- โปรแกรมเขียน timestamp ใหม่ด้วย `Date.toISOString()` → `2026-12-13T10:30:00.000Z` เสมอ (ผ่าน contract)
+- **ไฟล์เดิมที่ timestamp ไม่ผ่าน:** เปิดได้ (schema ไม่เปลี่ยน) · record เก็บเดิมทุกตัวอักษร · ไม่แสดง VERIFIED · material (`sample: false`) → `error:UNVERIFIED_MATERIAL` พร้อมเหตุผล · section → `warning:SECTION_VERIFICATION_STALE` และ provenance `stale` · ไม่แก้ timestamp ให้เอง
+- `verifiedAt: ""` ถูก schema ปฏิเสธตอนเปิดไฟล์ (min length 1) เหมือนเดิม
+
 ## Top level
 
 | key | type | หมายเหตุ |

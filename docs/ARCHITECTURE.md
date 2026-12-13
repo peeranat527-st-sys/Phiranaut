@@ -322,6 +322,16 @@
   - keydown handler ตรวจ `e.target instanceof Element` ก่อนเรียก `closest`
 - **ผลต่อฟังก์ชันเดิม:** `levelTag` (private ใน Viewport) ถูกแทนด้วย `formatStoryLevel` — ป้ายเปลี่ยนจาก "+3.00" เป็น "+3.00 m" ตามคำสั่ง Founder · `weightFromMass`/`unitWeightFromDensity` ปฏิเสธค่าที่เดิมคืนผลติดลบ (ยังไม่มีผู้เรียกในโปรแกรม) · ป้าย demo เพิ่ม "NOT STRUCTURALLY VERIFIED" (`DEMO_STATUS`), การตรวจจับ demo ยังใช้ `DEMO_NOTICE` เดิม
 
+### ADR-035 Strict verification timestamp, ป้ายสถานะทุกโครงการ และนโยบายปัดเศษป้ายระดับชั้น (Master 02 final closeout · 2026-12-13)
+- **บริบท:** re-review M02-C01: TS ใช้ `Date.parse()` ซึ่ง normalise วันที่ผิดปฏิทิน (2025-02-30) → material/section ถูกนับ verified ขณะที่ Python ปฏิเสธ · Python `fromisoformat()` เองก็รับ date-only และไม่มีเขตเวลา · Founder D-20: ทุกโครงการต้องแสดง NOT STRUCTURALLY VERIFIED · observation 8.2: `toFixed()` ปัดครึ่งไม่สม่ำเสมอ (15 มม. → 0.01, 25 มม. → 0.03)
+- **การตัดสินใจ:**
+  - contract เดียว `verificationTimestampProblem()` (TS) / `verification_timestamp_problem()` (Python) เขียนด้วย regex + ตรวจปฏิทินเอง ไม่พึ่ง parser ของภาษา · materials และ sections เรียกฟังก์ชันเดียวกัน · fixture ข้ามภาษาที่ expected เขียนด้วยมือ (DATA_SCHEMA "Verification timestamp")
+  - ไม่แก้ schema: ไฟล์ที่ timestamp ไม่ผ่านยังเปิดได้ record คงเดิม สถานะเป็น stale/unverified (ระบบเดิม)
+  - `projectNotices()` (`core/model/disclaimer.ts`) แทน `DEMO_STATUS` เดิม: ทุกโครงการ = NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED · demo เพิ่ม DEMONSTRATION MODEL (ตรวจด้วย `DEMO_NOTICE` เดิม) · title bar ใช้ `flex-wrap` ให้ป้ายขึ้นบรรทัดใหม่แทนการทับ · `.app` กำหนด `grid-template-columns: minmax(0, 1fr)` (เดิม column อัตโนมัติขยายตามแถวที่กว้างที่สุด ทำให้ title bar ล้นจอ 375 px) · ป้าย status มี `aria-label` เป็นข้อความจริง
+  - `formatStoryLevel()` แปลงเป็น cm ผ่าน `fromCanonical` (หารด้วย 10 → ค่า mm จำนวนเต็มแปลงได้แม่นยำ) แล้ว `Math.round` ค่าสัมบูรณ์ = ปัดครึ่งออกจากศูนย์ · เขียนตัวเลขด้วยการแยกหลักจำนวนเต็ม (ไม่ใช่การแปลงหน่วย)
+  - Playwright: `PW_PORT` และ `PW_NO_REUSE=1` สำหรับรันหลาย worktree พร้อมกัน · dev server ใช้ `--strictPort`
+- **ผลต่อฟังก์ชันเดิม:** `DEMO_STATUS` (เพิ่มในรอบ Master 02 แรก ใช้ที่ Chrome.tsx ที่เดียว) ถูกลบ แทนด้วย `projectNotices` · `_parse_iso` (Python) คงชื่อเดิมแต่ใช้ contract ใหม่ · `verificationProblem` / `sectionVerificationProblem` signature เดิม · ไฟล์ที่เคย verified ด้วย timestamp นอก contract จะกลายเป็น stale (ตั้งใจ)
+
 ## 3. การไหลของข้อมูลเมื่อแก้ property
 
 ```

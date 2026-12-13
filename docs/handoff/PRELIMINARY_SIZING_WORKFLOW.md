@@ -43,4 +43,4 @@ span, support condition, structural system, tributary area, expected loads, mate
 1. วาดคาน 10 ชิ้นแบบ UNASSIGNED → save/reopen → ยัง UNASSIGNED · ปริมาณ Pending ไม่ใช่ 0
 2. Section Group "B1" 10 ชิ้น → เปลี่ยนเป็น 300×600 ครั้งเดียว → undo กลับครบ
 3. Match Properties ไม่แก้ชิ้นที่ lock
-4. Migration v8 → v9: ไฟล์ตัวอย่างทุกไฟล์ใน `samples/` ได้ `USER_ASSIGNED` และค่าอื่นเท่าเดิม
+4. Migration v8 → v9: project fixtures ที่ `samples/manifest.json` ระบุ (ไม่ใช่ไฟล์ contract — NEXT_PACKAGE_IMPLEMENTATION_PLAN §2.4) ได้ `USER_ASSIGNED` และค่าอื่นเท่าเดิม

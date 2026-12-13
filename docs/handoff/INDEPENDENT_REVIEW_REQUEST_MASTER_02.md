@@ -1,5 +1,7 @@
 # INDEPENDENT RE-REVIEW REQUEST — Master Prompt 02 (2026-12-13)
 
+> **รอบปัจจุบัน:** [INDEPENDENT_REVIEW_REQUEST_MASTER_02_FINAL.md](INDEPENDENT_REVIEW_REQUEST_MASTER_02_FINAL.md) · ผลรอบนี้ (`e08b21d`): REQUEST CHANGES (Major 2, Minor 3)
+
 > Claude Code **ไม่ได้อ้างว่าผ่าน independent review** · **HOLD MERGE** · ไม่เปิด PR ใหม่จนกว่าจะผ่าน re-review
 > แทนที่ INDEPENDENT_REVIEW_REQUEST.md (รอบ `5bca91a`) สำหรับรอบนี้
 

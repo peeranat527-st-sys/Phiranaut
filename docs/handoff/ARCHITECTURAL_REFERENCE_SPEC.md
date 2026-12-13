@@ -2,13 +2,13 @@
 
 > Reference = ภาพ/แบบสถาปัตย์ที่ใช้ "วาดตาม" · **ไม่ใช่ structural object** และไม่เข้า analysis จนกว่าวิศวกรยืนยันสร้างวัตถุโครงสร้างเอง
 
-## 1. รูปแบบไฟล์ (ลำดับที่เสนอ) และ library
+## 1. รูปแบบไฟล์และ library (D-18 **APPROVED ROADMAP** 2026-12-13: PNG/JPG → PDF → DXF → IFC → DWG · ระยะแรกให้ export DWG เป็น DXF/PDF · ยังไม่อนุมัติซื้อ commercial library · ArchReference schema เป็นข้อเสนอแยกจาก v9)
 | ลำดับ | รูปแบบ | วิธี | License (ต้องตรวจซ้ำตอนนำเข้า) | ความเสี่ยง |
 |---|---|---|---|---|
 | 1 | PNG / JPG | browser decode → texture | — | ภาพสแกนบิดเบี้ยว · ไม่มี vector snap |
 | 2 | PDF | pdf.js (Mozilla) render หน้า → raster + ดึง vector path ได้บางส่วน | Apache-2.0 | PDF ปรับขนาดตอนพิมพ์ (scale ไม่ตรง) · ไฟล์ใหญ่ → render ใน worker |
 | 3 | DXF | parser JS (เช่น dxf-parser) → เส้น/arc/polyline เป็น vector, snap ได้ | MIT (ตรวจซ้ำ) | หน่วยใน `$INSUNITS` อาจไม่ตั้ง · block/xref ซ้อน |
-| 4 | DWG | ไม่มี parser browser แบบ open-source ที่ license เข้ากับโปรแกรมปิดได้ชัดเจน (LibreDWG = GPL-3.0; ODA = เชิงพาณิชย์ต้องเป็นสมาชิก) | ต้องตัดสิน (D-18) | **ข้อเสนอ:** ให้ผู้ใช้ส่งออก DXF/PDF จาก CAD ก่อน · ไม่ฝัง GPL ในฝั่ง browser |
+| 4 | DWG | ไม่มี parser browser แบบ open-source ที่ license เข้ากับโปรแกรมปิดได้ชัดเจน (LibreDWG = GPL-3.0; ODA = เชิงพาณิชย์ต้องเป็นสมาชิก) | D-18: ยังไม่ซื้อ · ไม่ใช้ GPL ใน browser | **ข้อเสนอ:** ให้ผู้ใช้ส่งออก DXF/PDF จาก CAD ก่อน · ไม่ฝัง GPL ในฝั่ง browser |
 | 5 | IFC | web-ifc (That Open Company) WASM | MPL-2.0 (ตรวจซ้ำ) | ไฟล์ใหญ่ · ความหมายของ object ต่างกันตามโปรแกรมต้นทาง |
 Security: parse ใน Web Worker, จำกัดขนาดไฟล์/จำนวน entity, ไม่ execute script ใน PDF, ไม่โหลด external reference/xref จาก URL ในไฟล์ · ไฟล์อยู่ในเครื่องผู้ใช้ (ไม่อัปโหลดโดยไม่ได้รับอนุญาต)
 

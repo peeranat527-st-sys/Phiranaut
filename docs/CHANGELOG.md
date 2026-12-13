@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.9-audit.3] — 2026-12-13 — Master 02 Final Closeout (ไม่แก้ schema · HOLD MERGE)
+- **M02-C01:** contract เดียวสำหรับ `verifiedAt` (TS `timestamp.ts` = Python `timestamp.py`) · material และ section ที่วันที่ผิดปฏิทิน ไม่มีเขตเวลา หรือรูปแบบอื่นนอก contract ไม่ถูกนับ verified อีก · record เดิมคงอยู่ ไฟล์เปิดได้ · fixture ใหม่ `samples/verification-contract.json`
+- **D-20:** ทุกโครงการแสดง NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED · demo เพิ่ม DEMONSTRATION MODEL · ไม่ทับชื่อ/เมนู/ribbon และอยู่ในจอที่ 375 px (`.app` grid `minmax(0, 1fr)`) · ป้ายมี accessible name
+- **Obs 8.2:** ป้ายระดับชั้นปัดครึ่งออกจากศูนย์ที่ 0.01 ม. (เดิม `toFixed` ปัด 15 มม. และ 25 มม. ต่างกัน)
+- **Obs 8.1:** เทสต์ result validity สำหรับการผูก support/release ที่อ้าง id จริง
+- Playwright: `PW_PORT`, `PW_NO_REUSE=1`, `--strictPort`
+- Spec: connectivity/readiness (M02-C02), legal acceptance (m02-01), v9 migration plan (m02-02), 51637.pdf = NOT APPLICABLE, Founder decisions D-03b/D-15..D-20 · เอกสารใหม่ FIX_RESPONSE_MASTER_02_FINAL, MASTER_02_FINAL_ACCEPTANCE_MATRIX, INDEPENDENT_REVIEW_REQUEST_MASTER_02_FINAL, PACKAGE_01_10_APPROVAL_REQUEST · ADR-035
+
 ## [0.1.9-audit.2] — 2026-12-13 — Master Prompt 02: แก้ตาม Independent Review (ไม่แก้ schema · HOLD MERGE)
 - **F2-O01:** จำนวนเทสต์ไม่ตรง GitHub เพราะไฟล์ repro ที่ git-excluded อยู่ใน `web/src` → ย้ายออก
 - **F2-O02:** e2e shortcut สร้าง undo/redo history จริงและตรวจทั้งโปรเจกต์ · keydown ที่ target ไม่ใช่ Element ไม่ throw
