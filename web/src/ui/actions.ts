@@ -97,6 +97,12 @@ export const ACTIONS: Record<string, Action> = {
   grid: { id: 'grid', label: 'Grid', icon: '#', run: () => S().openDialog('grid') },
   story: { id: 'story', label: 'Story', icon: '☰', run: () => S().openDialog('story') },
   node: { id: 'node', label: 'Node', icon: '•', run: () => S().setTool('node'), isActive: () => S().tool === 'node' },
+  // Package 01.10: AutoCAD-like grid drawing (two clicks, ortho) on the active story
+  drawGrid: {
+    id: 'drawGrid', label: 'Draw Grid', icon: '╋', shortcut: 'G',
+    run: () => { S().setTool('grid'); S().message('info', 'Draw Grid: คลิกจุดแรก แล้วคลิกจุดที่สองเพื่อกำหนดแนว (ล็อกแนวฉาก) · Esc ยกเลิก · พิมพ์ grid x 2.5 / offset B 1.5 ได้'); },
+    isActive: () => S().tool === 'grid',
+  },
   nodeDialog: { id: 'nodeDialog', label: 'Node by Coordinates', icon: '⌖', run: () => S().openDialog('node') },
   column: { id: 'column', label: 'Column', icon: '▮', run: () => S().setTool('column'), isActive: () => S().tool === 'column' },
   beam: { id: 'beam', label: 'Beam', icon: '▬', run: () => S().setTool('beam'), isActive: () => S().tool === 'beam' },
@@ -146,7 +152,7 @@ export const MENUS: { label: string; items: (string | '-')[] }[] = [
   { label: 'File', items: ['new', 'open', 'save', 'saveAs', '-', 'import', 'export', '-', 'demo', '-', 'projectInfo', 'units'] },
   { label: 'Edit', items: ['undo', 'redo', '-', 'select', 'selectSimilar', '-', 'move', 'copy', 'copyStories', 'delete', '-', 'merge'] },
   { label: 'View', items: ['view3d', 'viewTop', 'viewFront', 'viewSide', 'viewIso', '-', 'fit', '-', 'plan2d', 'elev2d', '-', 'schedule'] },
-  { label: 'Model', items: ['grid', 'story', 'node', 'nodeDialog', '-', 'column', 'beam', 'memberDialog', '-', 'slab', 'roofTruss', 'rafterRoof', 'wall', 'foundation', 'asBuilt'] },
+  { label: 'Model', items: ['grid', 'drawGrid', 'story', 'node', 'nodeDialog', '-', 'column', 'beam', 'memberDialog', '-', 'slab', 'roofTruss', 'rafterRoof', 'wall', 'foundation', 'asBuilt'] },
   { label: 'Assign', items: ['material', 'section', '-', 'loads'] },
   { label: 'Analyze', items: ['validate', '-', 'analyze'] },
   { label: 'Design', items: ['design'] },
@@ -158,7 +164,7 @@ export const MENUS: { label: string; items: (string | '-')[] }[] = [
 
 export const RIBBON: { group: string; items: string[] }[] = [
   { group: 'PROJECT', items: ['new', 'open', 'save', 'saveAs'] },
-  { group: 'GEOMETRY', items: ['grid', 'story', 'node'] },
+  { group: 'GEOMETRY', items: ['grid', 'drawGrid', 'story', 'node'] },
   { group: 'STRUCTURAL', items: ['column', 'beam', 'slab', 'roofTruss', 'rafterRoof', 'wall', 'foundation', 'asBuilt'] },
   { group: 'LIBRARY', items: ['material', 'section'] },
   { group: 'MODIFY', items: ['select', 'selectSimilar', 'move', 'copy', 'copyStories', 'delete', 'undo', 'redo'] },

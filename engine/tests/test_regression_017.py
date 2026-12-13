@@ -30,7 +30,7 @@ def raw():
 
 
 def test_v6_and_migration(raw):
-    assert SCHEMA_VERSION == 8 and raw["schemaVersion"] == 8
+    assert SCHEMA_VERSION == 9 and raw["schemaVersion"] == 9
     doc = copy.deepcopy(raw)
     doc["schemaVersion"] = 5
     del doc["slabs"], doc["view"]["show"]["slabs"]

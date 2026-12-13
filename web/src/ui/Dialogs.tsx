@@ -4,7 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { addMaterial, copyMaterial, deleteMaterial, materialUsage, materialUseCount, SAMPLE_SOURCE } from '../core/library/materials';
 import { addSection, computeSectionProps, copySection, deleteSection, SHAPE_INFO, STEEL_SHAPES, sectionProvenance, SECTION_PROVENANCE_LABEL } from '../core/library/sections';
 import { STEEL_TABLE, STEEL_TABLE_SOURCE } from '../core/library/steelTable';
-import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, setGrid, sortedGrid, type GridAxis } from '../core/model/grid';
+import { addGridLine, coordsFromSpacings, deleteGridLine, gridImpact, gridsOnStory, setGrid, setGridStoryRange, sortedGrid, type GridAxis } from '../core/model/grid';
+import { GridRangeEdit } from './GridRange';
+import type { GridStoryRange } from '../core/model/schema';
 import { copyMembers, createBeamByCoords, createColumnByCoords, generateBeams, generateColumns } from '../core/model/members';
 import { projectQuantities } from '../core/model/quantities';
 import { columnBaseNodes, createFootings, FOOTING_KIND_LABEL, footingVolume, foundationQuantities, FOUNDATION_RULES, asBuiltRangeErrors, parseAsBuiltList, pileDeviation, PILE_TYPE_LABEL, pileVolume, setPilesAsBuilt } from '../core/model/foundations';
@@ -105,7 +107,7 @@ function GridDialog() {
   const [gy, setGy] = useState('5, 5');
   const [nx, setNx] = useState('4'); const [sx, setSx] = useState('4');
   const [ny, setNy] = useState('3'); const [sy, setSy] = useState('5');
-  const [add, setAdd] = useState<{ axis: GridAxis; coord: string; label: string }>({ axis: 'x', coord: '', label: '' });
+  const [add, setAdd] = useState<{ axis: GridAxis; coord: string; label: string; range: GridStoryRange | null }>({ axis: 'x', coord: '', label: '', range: null });
   const referenced = p.nodes.some(n => n.grid.x || n.grid.y);
   const build = () => {
     const toCoords = (t: string) => { const v = lenList(t); if (v.some(x => x === null)) throw new Error('ค่าระยะไม่ถูกต้อง'); return v as number[]; };
@@ -118,7 +120,7 @@ function GridDialog() {
     });
   };
   const Lines = ({ axis }: { axis: GridAxis }) => (
-    <table className="tbl"><thead><tr><th>Label</th><th>Coord ({L})</th><th>Spacing</th><th>Refs</th><th /></tr></thead><tbody>
+    <table className="tbl"><thead><tr><th>Label</th><th>Coord ({L})</th><th>Spacing</th><th>ชั้น</th><th>Refs</th><th /></tr></thead><tbody>
       {sortedGrid(p, axis).map((g, i, arr) => {
         const imp = gridImpact(p, g.id);
         return (
@@ -126,6 +128,7 @@ function GridDialog() {
             <td><input defaultValue={g.label} onBlur={e => e.target.value !== g.label && apply('ชื่อกริด', q => ({ ...q, grids: { ...q.grids, [axis]: q.grids[axis].map(x => x.id === g.id ? { ...x, label: e.target.value.trim() || x.label } : x) } }))} /></td>
             <td><input defaultValue={toInput('structureLength', g.coord)} key={g.coord} onBlur={e => { const v = len(e.target.value); if (v !== null && v !== g.coord) editGridCoord(g.id, v); }} /></td>
             <td className="num">{i ? fmt('structureLength', g.coord - arr[i - 1].coord) : '—'}</td>
+            <td><GridRangeEdit p={p} compact value={g.storyRange} testId={`grid-range-${g.label}`} onChange={r => apply('ช่วงชั้นของกริด', q => setGridStoryRange(q, g.id, r))} /></td>
             <td className="num">{imp.nodeIds.length}</td>
             <td><button className="mini" title="ลบเส้นกริด" onClick={() => {
               if (imp.nodeIds.length && !window.confirm(`กริด ${g.label} มีจุดต่ออ้างอิง ${imp.nodeIds.length} จุด องค์อาคารจะอยู่ที่เดิมแต่ไม่อ้างอิงกริดนี้อีก ยืนยัน?`)) return;
@@ -154,8 +157,10 @@ function GridDialog() {
             <select value={add.axis} onChange={e => setAdd({ ...add, axis: e.target.value as GridAxis })}><option value="x">X</option><option value="y">Y</option></select>
             <input placeholder={`พิกัด (${L})`} value={add.coord} onChange={e => setAdd({ ...add, coord: e.target.value })} />
             <input placeholder="ชื่อ (อัตโนมัติ)" value={add.label} onChange={e => setAdd({ ...add, label: e.target.value })} />
-            <button className="btn" onClick={() => { const v = len(add.coord); if (v === null) return useApp.getState().message('error', 'พิกัดไม่ถูกต้อง'); apply('เพิ่มกริด', q => addGridLine(q, add.axis, v, add.label)); }}>เพิ่ม</button>
+            <button className="btn" onClick={() => { const v = len(add.coord); if (v === null) return useApp.getState().message('error', 'พิกัดไม่ถูกต้อง'); apply('เพิ่มกริด', q => addGridLine(q, add.axis, v, add.label, add.range)); }}>เพิ่ม</button>
           </div>
+          <div className="row">ชั้นของเส้นที่เพิ่ม: <GridRangeEdit p={p} value={add.range} testId="grid-add-range" onChange={r => setAdd({ ...add, range: r })} /></div>
+          <p className="hint">วาดกริดด้วยเมาส์: Model › Draw Grid (G) — คลิก 2 จุด แนวฉากอัตโนมัติ · คำสั่ง grid x 2.5 / offset B 1.5</p>
           <label className="row"><input type="checkbox" checked={p.grids.visible} onChange={e => apply('แสดงกริด', q => ({ ...q, grids: { ...q.grids, visible: e.target.checked } }))} /> แสดงกริด</label>
         </div>
         <div><h4>แกน X</h4><Lines axis="x" /><h4>แกน Y</h4><Lines axis="y" /></div>
@@ -929,10 +934,10 @@ function RoofTrussDialog() {
   const apply = useApp(s => s.apply);
   const L = du('structureLength');
   const msg = useApp.getState().message;
-  const xs = sortedGrid(p, 'x'), ys = sortedGrid(p, 'y');
   const stories = sortedStories(p);
   const steels = p.materials.filter(m => m.kind === 'steel');
   const [storyId, setStoryId] = useState(stories.at(-1)?.id ?? '');
+  const xs = gridsOnStory(p, 'x', storyId || null), ys = gridsOnStory(p, 'y', storyId || null); // v9: lines of the support story
   const [bay, setBay] = useState({ x1: xs[0]?.id ?? '', x2: xs.at(-1)?.id ?? '', y1: ys[0]?.id ?? '', y2: ys.at(-1)?.id ?? '' });
   const [axis, setAxis] = useState<'x' | 'y'>('x');
   const [type, setType] = useState<TrussType>('howe');
@@ -1047,10 +1052,10 @@ function RafterRoofDialog() {
   const apply = useApp(s => s.apply);
   const L = du('structureLength');
   const msg = useApp.getState().message;
-  const xs = sortedGrid(p, 'x'), ys = sortedGrid(p, 'y');
   const stories = sortedStories(p);
   const steels = p.materials.filter(m => m.kind === 'steel');
   const [storyId, setStoryId] = useState(stories.at(-1)?.id ?? '');
+  const xs = gridsOnStory(p, 'x', storyId || null), ys = gridsOnStory(p, 'y', storyId || null); // v9: lines of the support story
   const [bay, setBay] = useState({ x1: xs[0]?.id ?? '', x2: xs.at(-1)?.id ?? '', y1: ys[0]?.id ?? '', y2: ys.at(-1)?.id ?? '' });
   const [shape, setShape] = useState<RafterRoofShape>('gable');
   const [axis, setAxis] = useState<'x' | 'y'>('x');

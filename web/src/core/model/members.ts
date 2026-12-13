@@ -6,6 +6,7 @@ import { physicalEndsFinite, physicalLength } from './physical';
 import { ensureNode, ensureNodeAtGrid, gridRefAt, nodeHasData } from './nodes';
 import { idAllocator, indexById, nextIds, NodeIndex } from './project';
 import { sortedStories, storyAt } from './story';
+import { gridAppliesTo, gridsOnStory } from './grid';
 import type { Beam, Column, Member, ModelNode, Project } from './schema';
 
 export interface MemberDefaults {
@@ -202,6 +203,8 @@ export function generateColumns(p: Project, d: MemberDefaults): Project {
   const B = batch(p);
   for (let k = 0; k + 1 < st.length; k++) for (const gx of p.grids.x) for (const gy of p.grids.y) {
     if (st[k + 1].elevation <= st[k].elevation) throw new Error('ชั้นบนต้องสูงกว่าชั้นล่าง');
+    // v9: a column needs both grid lines on the story below AND the story above
+    if (![st[k].id, st[k + 1].id].every(s => gridAppliesTo(p, gx, s) && gridAppliesTo(p, gy, s))) continue;
     let a = B.nodeAtGrid(gx, gy, st[k]), b = B.nodeAtGrid(gx, gy, st[k + 1]);
     if (a.z > b.z) [a, b] = [b, a];
     if (!B.addPair(a, b, 'เสา')) continue;
@@ -219,7 +222,7 @@ export function generateBeams(p: Project, storyId: string, d: MemberDefaults): P
   checkRefs(p, d);
   const story = p.stories.find(s => s.id === storyId);
   if (!story) throw new Error('ไม่พบระดับชั้น');
-  const xs = [...p.grids.x].sort((a, b) => a.coord - b.coord), ys = [...p.grids.y].sort((a, b) => a.coord - b.coord);
+  const xs = gridsOnStory(p, 'x', storyId), ys = gridsOnStory(p, 'y', storyId); // v9: only lines that apply to the story
   const B = batch(p);
   const add = (g1: [typeof xs[0], typeof ys[0]], g2: [typeof xs[0], typeof ys[0]]) => {
     const a = B.nodeAtGrid(g1[0], g1[1], story), b = B.nodeAtGrid(g2[0], g2[1], story);
@@ -358,12 +361,12 @@ export function copyMembers(p: Project, ids: readonly string[], dv: Vec3, move =
       const hit = staying.find(t.x, t.y, t.z);
       if (hit) { map.set(id, hit); if (exclusive.has(id)) orphanCandidates.push(id); continue; }
       if (exclusive.has(id)) {
-        const moved: ModelNode = { ...n, ...t, grid: { ...n.grid, ...gridRefAt(p, t.x, t.y) }, storyId: storyAt(p, t.z)?.id ?? null };
+        const moved: ModelNode = { ...n, ...t, grid: { ...n.grid, ...gridRefAt(p, t.x, t.y, t.z) }, storyId: storyAt(p, t.z)?.id ?? null };
         nodes = nodes.map(q => (q.id === id ? moved : q));
         map.set(id, id);
         report.movedNodes.push(id);
       } else {
-        const created: ModelNode = { id: nid(), ...t, grid: gridRefAt(p, t.x, t.y), storyId: storyAt(p, t.z)?.id ?? null, restraintId: null, metadata: {} };
+        const created: ModelNode = { id: nid(), ...t, grid: gridRefAt(p, t.x, t.y, t.z), storyId: storyAt(p, t.z)?.id ?? null, restraintId: null, metadata: {} };
         nodes = [...nodes, created];
         staying.add(created);
         map.set(id, created.id);
@@ -406,7 +409,7 @@ export function copyMembers(p: Project, ids: readonly string[], dv: Vec3, move =
     const t = target(n);
     const hit = index.find(t.x, t.y, t.z);
     if (hit) return nodeIdx.get(hit)!;
-    const created: ModelNode = { id: nid(), ...t, grid: gridRefAt(p, t.x, t.y), storyId: storyAt(p, t.z)?.id ?? null, restraintId: null, metadata: {} };
+    const created: ModelNode = { id: nid(), ...t, grid: gridRefAt(p, t.x, t.y, t.z), storyId: storyAt(p, t.z)?.id ?? null, restraintId: null, metadata: {} };
     nodes.push(created); nodeIdx.set(created.id, created); index.add(created);
     report.createdNodes.push(created.id);
     return created;

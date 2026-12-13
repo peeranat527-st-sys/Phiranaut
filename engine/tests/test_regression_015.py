@@ -18,7 +18,7 @@ def raw():
 
 
 def test_version_is_4(raw):
-    assert SCHEMA_VERSION == 8 and raw["schemaVersion"] == 8
+    assert SCHEMA_VERSION == 9 and raw["schemaVersion"] == 9
 
 
 def test_v3_file_migrates_keeping_geometry(raw):
@@ -28,7 +28,7 @@ def test_v3_file_migrates_keeping_geometry(raw):
         for k in ("usageOverride", "levelOffsets", "cardinalPoint"):
             m.pop(k, None)
     p, src = load_project_with_report(v3)
-    assert src == 3 and p.schemaVersion == 8
+    assert src == 3 and p.schemaVersion == 9
     beams = [m for m in p.members if m.type == "beam"]
     assert beams and all(b.cardinalPoint == 10 and b.usageOverride is None for b in beams)
     assert all(b.levelOffsets.start == 0 and b.levelOffsets.end == 0 for b in beams)

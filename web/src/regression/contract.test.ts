@@ -343,6 +343,16 @@ function validationCases(): { name: string; project: Project }[] {
     p.members.push({ ...b[2], id: 'B-VTRUSS', startNode: 'N-V1', endNode: 'N-V2', storyId: null, metadata: { trussRole: 'vertical' } } as Member,
       { ...b[2], id: 'B-VPLAIN', startNode: 'N-V2', endNode: 'N-V3', storyId: null, metadata: {} } as Member);
   });
+  // Package 01.10 (v9): grid story ranges — a valid range, a range to a missing story, a node outside its line's range
+  add('grid story ranges', p => {
+    const st = [...p.stories].sort((a, b) => a.elevation - b.elevation);
+    p.grids.y.push({ id: 'GY-CP', label: 'CP', coord: -5500, storyRange: { from: st[1].id, to: st[0].id } });
+    p.grids.y.push({ id: 'GY-BAD', label: 'BAD', coord: -9000, storyRange: { from: 'ST-404', to: st[0].id } });
+    const gx = p.grids.x[0];
+    p.grids.x[0] = { ...gx, storyRange: { from: st[0].id, to: st[0].id } };
+    const top = st[st.length - 1];
+    p.nodes.push({ id: 'N-GR1', x: gx.coord, y: -5500, z: top.elevation, storyId: top.id, grid: { x: gx.id, y: 'GY-CP' }, restraintId: null, metadata: {} });
+  });
   return cases;
 }
 

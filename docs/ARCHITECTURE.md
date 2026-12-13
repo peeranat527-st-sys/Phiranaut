@@ -356,6 +356,14 @@ Properties <Edit> onCommit
   → React re-render: Explorer, Properties, StatusBar และ MemberView(B-001) เท่านั้นใน 3D
 ```
 
+### ADR-037 ช่วงชั้นของเส้นกริด (schema v9) และเครื่องมือ Draw Grid (Package 01.10 story grids · 2026-12-13)
+- **บริบท:** Founder ต้องการวาดกริด "ของแต่ละชั้น" และวาดด้วยเมาส์ได้เหมือน AutoCAD · Founder เลือก **ทาง A**: กริดยังเป็นชุดเดียวทั้งโครงการ แต่แต่ละเส้นมีช่วงชั้น (ไม่แยกชุดกริดต่อชั้น — จุดต่อ/เสาที่ต่อเนื่องหลายชั้นยังอ้างเส้นเดียวกันได้)
+- **การตัดสินใจ:** `GridLine.storyRange: { from, to } | null` · ตัดสินด้วยระดับ (รวมปลาย ± mergeTolerance) ไม่ใช่ลำดับ · ทุกจุดที่เคยอ่าน `p.grids.x/y` เพื่อ "ใช้ในชั้น" เปลี่ยนไปเรียก `gridsOnStory()` / `gridAppliesTo()` / `gridAppliesAtZ()` ใน `core/model/grid.ts` ที่เดียว · ระดับที่ไม่ใช่ชั้น (null story) เห็นทุกเส้น · range ที่อ้างชั้นที่ไม่มี = ทุกชั้น + warning (ไม่ซ่อนเส้นเงียบ ๆ) · ลบชั้นปลายช่วง → `gridRangesAfterStoryDelete()` หดช่วง
+- **Draw Grid:** tool `'grid'` ใน store (`gridDraft`, `gridDrawRange`) · `snapGridDrawPoint` (จุดตัด › เส้น › 50 mm) · `gridLineFromPoints` (ortho) · preview `GridDraftMark` · คำสั่ง `grid`, `offset` (`offsetGridLine` คัดลอกช่วงชั้น)
+- **ผลต่อฟังก์ชันเดิม (ไม่ลบฟังก์ชันใด):** `gridIntersections`, `snapToGrid` เพิ่มพารามิเตอร์ `storyId` (ไม่บังคับ = ทุกเส้นเหมือนเดิม) · `gridRefAt` รับ `z` · `generateColumns` ข้ามคู่เส้นที่ไม่ได้ใช้ทั้งชั้นล่างและชั้นบน · `generateBeams`, `slabBays`, `planView`, dialog หลังคาเหล็กใช้ `gridsOnStory` · `ensureNodeAtGrid`/คำสั่งที่อ้างชื่อกริด throw ถ้าเส้นไม่ได้ใช้ในชั้น · `addGridLine` รับ range (ไม่บังคับ)
+- **Validation (TS = Python):** `INVALID_GRID_STORY_RANGE`, `GRID_REF_OUTSIDE_STORY_RANGE` (warning) · กรณีใน `samples/validation-contract.json`
+- **เลข schema:** ใช้ v9 สำหรับงานนี้ — ชนกับแผน 01.10a เดิม (PACKAGE_01_10_APPROVAL_REQUEST) และทางเลือก D-26 → ขอ Founder ตัดสิน **D-27** (`docs/handoff/FOUNDER_DECISION_D27_SCHEMA_V9.md`)
+
 ## 4. จุดต่อขยายสำหรับโมดูลอนาคต
 
 - `Project.future` มีโครงข้อมูลรอไว้แล้ว ได้แก่ loadCases, loadCombinations, nodalLoads, memberLoads, boundaryConditions, endReleases, analysisResults, designResults, reinforcement, quantities, drawingRefs

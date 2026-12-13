@@ -1,6 +1,6 @@
 /** Project Explorer tree. Clicking an item selects it (and frames nothing — selection only). */
 import { useState, type ReactNode } from 'react';
-import { sortedGrid } from '../core/model/grid';
+import { sortedGrid, storyRangeText } from '../core/model/grid';
 import { sortedStories } from '../core/model/story';
 import { countBySeverity } from '../core/validation/validate';
 import { useApp, type SelRef } from '../store/store';
@@ -37,8 +37,8 @@ export default function Explorer() {
       <ul className="tree">
         <Item r={{ kind: 'project', id: 'meta' }}>📁 {p.meta.name}</Item>
         <Branch label="Grids" count={p.grids.x.length + p.grids.y.length}>
-          <Branch label="X (คงที่ X)" count={p.grids.x.length} open>{sortedGrid(p, 'x').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('structureLength', g.coord)}</small></Item>)}</Branch>
-          <Branch label="Y (คงที่ Y)" count={p.grids.y.length} open>{sortedGrid(p, 'y').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('structureLength', g.coord)}</small></Item>)}</Branch>
+          <Branch label="X (คงที่ X)" count={p.grids.x.length} open>{sortedGrid(p, 'x').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('structureLength', g.coord)}{g.storyRange && <> · {storyRangeText(p, g)}</>}</small></Item>)}</Branch>
+          <Branch label="Y (คงที่ Y)" count={p.grids.y.length} open>{sortedGrid(p, 'y').map(g => <Item key={g.id} r={{ kind: 'grid', id: g.id }}>{g.label} <small>{fmt('structureLength', g.coord)}{g.storyRange && <> · {storyRangeText(p, g)}</>}</small></Item>)}</Branch>
           <li><button className="leaf act" onClick={() => openDialog('grid')}>✎ แก้ไขกริด…</button></li>
         </Branch>
         <Branch label="Stories" count={p.stories.length} open>

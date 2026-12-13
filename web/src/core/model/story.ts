@@ -2,6 +2,7 @@
 import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import type { Project, Story } from './schema';
+import { gridRangesAfterStoryDelete } from './grid';
 import { fromCanonical } from '../units/units';
 
 /**
@@ -124,8 +125,11 @@ export function deleteStory(p: Project, storyId: string, cascade = false): Proje
     throw new Error(`ชั้นนี้มีจุดต่อ ${imp.nodeIds.length} จุด, ชิ้นส่วน ${imp.memberIds.length} ชิ้น และพื้น ${imp.slabIds.length} แผ่น`);
   }
   const ns = new Set(imp.nodeIds), ms = new Set(imp.memberIds), ss = new Set(imp.slabIds);
+  // v9: grid ranges that end on this story shrink to the stories left inside the range (or become null)
+  const g = gridRangesAfterStoryDelete(p, storyId).project;
   return {
     ...p,
+    grids: g.grids,
     stories: p.stories.filter(s => s.id !== storyId),
     nodes: p.nodes.filter(n => !ns.has(n.id)),
     members: p.members.filter(m => !ms.has(m.id)),

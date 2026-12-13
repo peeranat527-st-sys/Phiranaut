@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NOTICE_DEMO, projectNotices } from '../core/model/disclaimer';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode } from '../core/model/nodes';
-import { findGridByLabel } from '../core/model/grid';
+import { addGridLine, findGridByLabel, lastGridLine, offsetGridLine, requireGridOnStory, storyRangeText } from '../core/model/grid';
 import { matchPreset, UNIT_PRESETS } from '../core/units/units';
 import { countBySeverity } from '../core/validation/validate';
 import { useApp } from '../store/store';
@@ -67,6 +67,8 @@ export function Ribbon() {
   const defaults = useApp(s => s.defaults);
   const setDefaults = useApp(s => s.setDefaults);
   const setView = useApp(s => s.setView);
+  const gridDrawRange = useApp(s => s.gridDrawRange);
+  const setGridDrawRange = useApp(s => s.setGridDrawRange);
   const rc = p.sections;
   return (
     <div className="ribbon">
@@ -92,6 +94,8 @@ export function Ribbon() {
         <div className="ritems col">
           <label>Column <select value={defaults.columnSection ?? ''} onChange={e => setDefaults({ columnSection: e.target.value })}>{rc.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <label>Beam <select value={defaults.beamSection ?? ''} onChange={e => setDefaults({ beamSection: e.target.value })}>{rc.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          {/* Package 01.10: story range given to grid lines drawn with the mouse */}
+          <label>Grid <select aria-label="Draw grid story range" value={gridDrawRange} onChange={e => setGridDrawRange(e.target.value as 'all' | 'active')}><option value="all">ทุกชั้น</option><option value="active">เฉพาะชั้นที่ใช้งาน</option></select></label>
         </div>
         <div className="rlabel">DRAW SECTION</div>
       </div>
@@ -117,7 +121,7 @@ export function StatusBar() {
   const u = p.settings.units;
   const preset = matchPreset(u);
   const active = p.stories.find(s => s.id === p.view.activeStoryId);
-  const TOOL: Record<string, string> = { select: 'Select', node: 'Node', column: 'Column', beam: 'Beam' };
+  const TOOL: Record<string, string> = { select: 'Select', node: 'Node', column: 'Column', beam: 'Beam', grid: 'Draw Grid' };
   return (
     <div className="statusbar">
       <span>Tool: <b>{TOOL[tool]}</b></span>
@@ -143,7 +147,14 @@ function runCommand(text: string) {
   const len = (s: string) => { const v = fromInput('structureLength', s, L); if (v === null) throw new Error(`"${s}" ไม่ใช่ตัวเลข`); return v; };
   const active = p.stories.find(s => s.id === p.view.activeStoryId);
   const zA = active?.elevation ?? 0;
-  const grid = (gx: string, gy: string) => { const a = findGridByLabel(p, 'x', gx), b = findGridByLabel(p, 'y', gy); if (!a || !b) throw new Error(`ไม่พบกริด ${gx}/${gy}`); return [a.coord, b.coord] as const; };
+  const grid = (gx: string, gy: string) => {
+    const a = findGridByLabel(p, 'x', gx), b = findGridByLabel(p, 'y', gy);
+    if (!a || !b) throw new Error(`ไม่พบกริด ${gx}/${gy}`);
+    // Package 01.10 (v9): a grid line limited to other stories cannot be used on the active story
+    requireGridOnStory(p, a, active?.id ?? null); requireGridOnStory(p, b, active?.id ?? null);
+    return [a.coord, b.coord] as const;
+  };
+  const storyByName = (s: string) => { const t = p.stories.find(q => q.name.toUpperCase() === s.toUpperCase() || q.id.toUpperCase() === s.toUpperCase()); if (!t) throw new Error(`ไม่พบชั้น "${s}"`); return t.id; };
   try {
     switch ((cmd || '').toLowerCase()) {
       case 'node': case 'n': {
@@ -177,6 +188,39 @@ function runCommand(text: string) {
         st.apply('สร้างคาน (คำสั่ง)', q => { const r = createBeamByCoords(q, a, b, { sectionId: s.id, materialId: s.materialId }); st.message('success', `สร้างคาน ${r.id}`); return r.project; });
         break;
       }
+      // Package 01.10: grid [x|y coord [label] [from-story to-story]] — no argument starts Draw Grid (mouse)
+      case 'grid': case 'g': {
+        if (!args.length) { st.setTool('grid'); st.message('info', 'Draw Grid: คลิกจุดแรก แล้วคลิกจุดที่สอง (ล็อกแนวฉาก) · Esc ยกเลิก'); break; }
+        const axis = (args[0] || '').toLowerCase();
+        if (axis !== 'x' && axis !== 'y' || args.length < 2) throw new Error('รูปแบบ: grid x 2.5 [ชื่อ] [ชั้นจาก ชั้นถึง] · grid y 6 · grid (วาดด้วยเมาส์)');
+        const coord = len(args[1]);
+        const rest = args.slice(2);
+        let label: string | undefined, range: { from: string; to: string } | null = null;
+        if (rest.length === 1 || rest.length === 3) label = rest[0];
+        if (rest.length >= 2) { const [a, b] = rest.slice(-2); range = { from: storyByName(a), to: storyByName(b) }; }
+        st.apply('สร้างเส้นกริด (คำสั่ง)', q => {
+          const r = addGridLine(q, axis, coord, label, range);
+          const g = lastGridLine(r, axis);
+          st.message('success', `สร้างกริด ${g.label} (${axis.toUpperCase()} = ${fmt('structureLength', coord)}, ${storyRangeText(r, g)})`);
+          return r;
+        });
+        break;
+      }
+      // Package 01.10: AutoCAD OFFSET — offset B 1.5 [label] (negative = the other side), same story range as B
+      case 'offset': case 'o': {
+        if (args.length < 2) throw new Error('รูปแบบ: offset B 1.5 [ชื่อใหม่]');
+        const src = findGridByLabel(p, 'x', args[0]) ?? findGridByLabel(p, 'y', args[0]);
+        if (!src) throw new Error(`ไม่พบกริด ${args[0]}`);
+        const axis = p.grids.x.some(g => g.id === src.id) ? 'x' : 'y';
+        const dist = len(args[1]);
+        st.apply('Offset กริด (คำสั่ง)', q => {
+          const r = offsetGridLine(q, src.id, dist, args[2]);
+          const g = lastGridLine(r, axis);
+          st.message('success', `สร้างกริด ${g.label} ห่างจาก ${src.label} ${fmt('structureLength', dist)} (${axis.toUpperCase()} = ${fmt('structureLength', g.coord)}, ${storyRangeText(r, g)})`);
+          return r;
+        });
+        break;
+      }
       case 'select': case 's': {
         const ids = args.map(a => a.toUpperCase());
         const refs = ids.map(id => p.members.some(m => m.id === id) ? { kind: 'member' as const, id } : p.nodes.some(n => n.id === id) ? { kind: 'node' as const, id } : null).filter(Boolean) as { kind: 'member' | 'node'; id: string }[];
@@ -185,7 +229,7 @@ function runCommand(text: string) {
         break;
       }
       case 'help': case '?':
-        st.message('info', `คำสั่ง (หน่วยความยาว ${L}, Z = Active Story): node x y [z] · column x y | column A 1 · beam x1 y1 x2 y2 | beam A 1 B 1 | beam N-001 N-002 · select C-001 B-002 · undo · redo`);
+        st.message('info', `คำสั่ง (หน่วยความยาว ${L}, Z = Active Story): node x y [z] · column x y | column A 1 · beam x1 y1 x2 y2 | beam A 1 B 1 | beam N-001 N-002 · grid (วาดด้วยเมาส์) | grid x 2.5 [ชื่อ] [ชั้นจาก ชั้นถึง] · offset B 1.5 [ชื่อ] · select C-001 B-002 · undo · redo`);
         break;
       case 'undo': st.undo(); break;
       case 'redo': st.redo(); break;

@@ -25,7 +25,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from .units import MAX_DIGITS, QUANTITY_KINDS, UNIT_TABLE, migrate_display_units_v2
 
 SCHEMA_ID = "civilverse.project"
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 # Package 01.2 (m03): limits shared with web/src/core/model/schema.ts (MAX_OBJECTS)
 MAX_OBJECTS = 200_000
 MAX_BODY_BYTES = 50 * 1024 * 1024  # same as web MAX_FILE_BYTES
@@ -162,10 +162,19 @@ class Settings(Model):
     mergeTolerance: Positive
 
 
+class GridStoryRange(Model):
+    """Schema v9 (Package 01.10): inclusive story range of a grid line, by elevation (from/to in any order)."""
+    from_: Id = Field(alias="from")
+    to: Id
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+
 class GridLine(Model):
     id: Id
     label: NonEmpty
     coord: Finite
+    storyRange: Optional[GridStoryRange]  # v9: None = every story
 
 
 class Grids(Model):
@@ -544,6 +553,7 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
     v5 -> v6: adds slabs [] and view.show.slabs = True (Package 01.7).
     v6 -> v7: nothing changes (Package 01.8a adds the section shape lippedChannel).
     v7 -> v8: sections get source "", sample False, verification None where missing (review M-06).
+    v8 -> v9: grid lines get storyRange None where missing (Package 01.10): every line applies to every story.
     """
     if not isinstance(raw, dict):
         raise ProjectFileError("not an object")
@@ -591,6 +601,12 @@ def migrate(raw: dict[str, Any]) -> tuple[dict[str, Any], Optional[int]]:
         if isinstance(secs, list):
             secs = [{"source": "", "sample": False, "verification": None, **s} if isinstance(s, dict) else s for s in secs]
         doc = {**doc, "schemaVersion": 8, **({"sections": secs} if "sections" in doc else {})}
+    if doc.get("schemaVersion") == 8:
+        grids = doc.get("grids")
+        if isinstance(grids, dict):
+            fix = lambda v: [{"storyRange": None, **g} if isinstance(g, dict) else g for g in v] if isinstance(v, list) else v
+            grids = {**grids, **({"x": fix(grids["x"])} if "x" in grids else {}), **({"y": fix(grids["y"])} if "y" in grids else {})}
+        doc = {**doc, "schemaVersion": 9, **({"grids": grids} if "grids" in doc else {})}
     return doc, (None if src == SCHEMA_VERSION else src)
 
 

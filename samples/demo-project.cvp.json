@@ -1,6 +1,6 @@
 {
   "schema": "civilverse.project",
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "meta": {
     "projectId": "demo-0000-0000-0000-000000000001",
     "name": "Demo RC Frame (3 storeys)",
@@ -84,39 +84,46 @@
       {
         "id": "GX-01",
         "label": "A",
-        "coord": 0
+        "coord": 0,
+        "storyRange": null
       },
       {
         "id": "GX-02",
         "label": "B",
-        "coord": 4000
+        "coord": 4000,
+        "storyRange": null
       },
       {
         "id": "GX-03",
         "label": "C",
-        "coord": 8000
+        "coord": 8000,
+        "storyRange": null
       },
       {
         "id": "GX-04",
         "label": "D",
-        "coord": 12000
+        "coord": 12000,
+        "storyRange": null
       }
     ],
     "y": [
       {
         "id": "GY-01",
         "label": "1",
-        "coord": 0
+        "coord": 0,
+        "storyRange": null
       },
       {
         "id": "GY-02",
         "label": "2",
-        "coord": 5000
+        "coord": 5000,
+        "storyRange": null
       },
       {
         "id": "GY-03",
         "label": "3",
-        "coord": 10000
+        "coord": 10000,
+        "storyRange": null
       }
     ],
     "visible": true

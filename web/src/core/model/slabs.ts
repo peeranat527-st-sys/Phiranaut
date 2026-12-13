@@ -11,7 +11,7 @@
  * The engine (engine/civilverse_engine/validate.py) uses the same geometry functions and rules.
  */
 import { GEOM_EPS_MM } from './foundations';
-import { sortedGrid } from './grid';
+import { gridsOnStory } from './grid';
 import { indexById, nextIds } from './project';
 import { MAX_OBJECTS, type OpeningKind, type Project, type Slab, type SlabKind, type SlabOpening } from './schema';
 
@@ -299,7 +299,7 @@ export interface Bay {
 }
 /** Grid cells of a story, with beam support on each side (row by row, from the first Y line). */
 export function slabBays(p: Project, storyId: string): Bay[] {
-  const gx = sortedGrid(p, 'x'), gy = sortedGrid(p, 'y');
+  const gx = gridsOnStory(p, 'x', storyId), gy = gridsOnStory(p, 'y', storyId); // v9
   const mine = p.slabs.filter(s => s.storyId === storyId && polygonProblem(s.boundary, p.settings.mergeTolerance) === null);
   const out: Bay[] = [];
   for (let j = 0; j + 1 < gy.length; j++) for (let i = 0; i + 1 < gx.length; i++) {

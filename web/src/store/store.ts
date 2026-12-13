@@ -12,7 +12,7 @@ import type { Project, ViewSettings } from '../core/model/schema';
 import { validateProject, type ValidationIssue } from '../core/validation/validate';
 import { pushHistory, redo, undo, type HistoryState } from './history';
 
-export type Tool = 'select' | 'node' | 'column' | 'beam';
+export type Tool = 'select' | 'node' | 'column' | 'beam' | 'grid';
 export type SelKind = 'node' | 'member' | 'grid' | 'story' | 'material' | 'section' | 'project' | 'footing' | 'pile' | 'slab';
 export interface SelRef { kind: SelKind; id: string }
 export type LogLevel = 'info' | 'success' | 'warning' | 'error';
@@ -49,6 +49,10 @@ export interface AppState {
   hover: SelRef | null;
   tool: Tool;
   pendingNode: string | null; // first click of a beam / two-node column
+  /** Package 01.10: first point of the Draw Grid tool (engineering mm), null = waiting for the first click */
+  gridDraft: { x: number; y: number; z: number } | null;
+  /** Package 01.10: story range given to lines drawn with the mouse — every story, or the active story only */
+  gridDrawRange: 'all' | 'active';
   defaults: { columnSection: string | null; beamSection: string | null };
   cursor: { x: number; y: number; z: number } | null; // engineering mm
   issues: ValidationIssue[];
@@ -75,6 +79,8 @@ export interface AppState {
   setHover: (r: SelRef | null) => void;
   setTool: (t: Tool) => void;
   setPending: (id: string | null) => void;
+  setGridDraft: (d: AppState['gridDraft']) => void;
+  setGridDrawRange: (r: AppState['gridDrawRange']) => void;
   setDefaults: (d: Partial<AppState['defaults']>) => void;
   setCursor: (c: AppState['cursor']) => void;
   message: (level: LogLevel, text: string) => void;
@@ -165,6 +171,8 @@ export const useApp = create<AppState>((set, get) => ({
   hover: null,
   tool: 'select',
   pendingNode: null,
+  gridDraft: null,
+  gridDrawRange: 'all',
   defaults: pickDefaults(initial),
   cursor: null,
   issues: validateProject(initial),
@@ -209,7 +217,7 @@ export const useApp = create<AppState>((set, get) => ({
   redo: () => step(get, set, 'redo'),
 
   load: (p, fileName, label, origin = 'opened') => {
-    set({ project: p, fileName, origin, sessionId: newSessionId(), history: { past: [], future: [] }, dirty: false, viewDirty: false, savedContent: contentKey(p), selection: [], hover: null, pendingNode: null, issues: validateProject(p), defaults: pickDefaults(p) });
+    set({ project: p, fileName, origin, sessionId: newSessionId(), history: { past: [], future: [] }, dirty: false, viewDirty: false, savedContent: contentKey(p), selection: [], hover: null, pendingNode: null, gridDraft: null, issues: validateProject(p), defaults: pickDefaults(p) });
     get().message('success', label);
     get().requestCamera('fit');
   },
@@ -248,8 +256,10 @@ export const useApp = create<AppState>((set, get) => ({
     set({ selection: out });
   },
   setHover: r => { const h = get().hover; if (h?.id !== r?.id || h?.kind !== r?.kind) set({ hover: r }); },
-  setTool: t => set({ tool: t, pendingNode: null }),
+  setTool: t => set({ tool: t, pendingNode: null, gridDraft: null }),
   setPending: id => set({ pendingNode: id }),
+  setGridDraft: d => set({ gridDraft: d }),
+  setGridDrawRange: r => set({ gridDrawRange: r }),
   setDefaults: d => set(s => ({ defaults: { ...s.defaults, ...d } })),
   setCursor: c => set({ cursor: c }),
   message: (level, text) => set(s => ({ log: [...s.log.slice(-199), { t: Date.now(), level, text }] })),

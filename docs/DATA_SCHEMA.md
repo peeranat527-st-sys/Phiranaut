@@ -80,9 +80,12 @@ YYYY-MM-DDTHH:MM:SS[.f{1,9}](Z | +HH:MM | -HH:MM)
 - `mergeTolerance`: mm (ค่าเริ่มต้น 1) ใช้ทั้ง snap จุดต่อ, ตรวจจุดซ้ำ และตรวจระดับชั้นหรือกริดซ้ำ
 
 ## Grids
-`{ x: GridLine[], y: GridLine[], visible }` โดย GridLine = `{ id: "GX-01", label: "A", coord: 0 }`
+`{ x: GridLine[], y: GridLine[], visible }` โดย GridLine = `{ id: "GX-01", label: "A", coord: 0, storyRange: null }`
 - `x` คือเส้นที่มีค่า X คงที่ (ชื่อ A, B, C… โดยข้าม I และ O)
 - `y` คือเส้นที่มีค่า Y คงที่ (ชื่อ 1, 2, 3…)
+- **`storyRange`** (schema v9 · Package 01.10 story grids · ADR-037): `null` = ใช้ทุกชั้น · `{ from: "ST-02", to: "ST-03" }` = ใช้เฉพาะชั้นที่ระดับอยู่ระหว่างสองชั้นนี้ (รวมปลาย ± mergeTolerance, ตัดสินด้วย **ระดับ** ไม่ใช่ลำดับ id → ชั้นที่แทรกภายหลังในช่วงถูกนับด้วย, from/to สลับกันได้) · อ้างชั้นที่ไม่มี → ถือว่าใช้ทุกชั้น + warning `INVALID_GRID_STORY_RANGE` · ลบชั้นปลายช่วง → ช่วงหดเข้าหาชั้นที่ยังอยู่ในช่วง ถ้าไม่เหลือชั้นในช่วงเลย → `null`
+- เส้นที่ไม่ได้ใช้ในชั้นหนึ่ง: ไม่แสดง ไม่ snap ไม่ถูกใช้โดยคำสั่ง/generator ในชั้นนั้น · จุดต่อที่ยังอ้างเส้นนั้น → warning `GRID_REF_OUTSIDE_STORY_RANGE`
+- Migration v8 → v9: ทุกเส้นได้ `storyRange: null` (พฤติกรรมเหมือน v8 ทุกประการ)
 
 ## Story
 `{ id: "ST-01", name, elevation (mm), visible, description }` ไม่เก็บความสูงชั้น เพราะคำนวณจากระยะถึงชั้นถัดไป

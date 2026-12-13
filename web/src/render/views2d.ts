@@ -13,7 +13,7 @@
 import type { Member, Project } from '../core/model/schema';
 import { indexById } from '../core/model/project';
 import { bbox2, finiteRange } from '../core/coords/extent';
-import { sortedGrid } from '../core/model/grid';
+import { gridRangeLimits, gridsOnStory, sortedGrid } from '../core/model/grid';
 import { ownerStory, sortedStories } from '../core/model/story';
 import { memberRenderSpec } from './memberSpec';
 
@@ -79,8 +79,8 @@ function boxOf(v: Omit<View2D, 'box'>): View2D['box'] {
 }
 
 /** Grid lines drawn across the extent of the model, extended by `ext` mm. */
-function planGrids(p: Project, ext: number): Datum2D[] {
-  const xs = sortedGrid(p, 'x'), ys = sortedGrid(p, 'y');
+function planGrids(p: Project, ext: number, storyId: string): Datum2D[] {
+  const xs = gridsOnStory(p, 'x', storyId), ys = gridsOnStory(p, 'y', storyId); // v9: lines of this story only
   const rx = finiteRange([...xs.map(g => g.coord), ...p.nodes.map(n => n.x)]), ry = finiteRange([...ys.map(g => g.coord), ...p.nodes.map(n => n.y)]);
   if (!rx || !ry) return [];
   const x0 = rx[0] - ext, x1 = rx[1] + ext, y0 = ry[0] - ext, y1 = ry[1] + ext;
@@ -127,7 +127,7 @@ export function planView(p: Project, storyId: string, ext = 1500): View2D {
   }
   // columns first (drawn under beams); a column below wins over the same column above
   shapes.sort((a, b) => (a.type === b.type ? 0 : a.type === 'column' ? -1 : 1));
-  const v = { shapes, areas: planAreas(p, storyId), datums: planGrids(p, ext), levels: [] };
+  const v = { shapes, areas: planAreas(p, storyId), datums: planGrids(p, ext, storyId), levels: [] };
   return { ...v, box: boxOf(v) };
 }
 
@@ -156,7 +156,12 @@ export function elevationView(p: Project, axis: 'x' | 'y', gridId: string, ext =
   const z0 = rz[0] - ext / 2, z1 = rz[1] + ext / 2;
   const v = {
     shapes,
-    datums: cross.map(c => ({ id: c.id, label: c.label, a: [c.coord, z0] as P2, b: [c.coord, z1] as P2 })),
+    // v9: a line with a story range is drawn over its own stories only (plus a short margin)
+    datums: cross.map(c => {
+      const lim = gridRangeLimits(p, c);
+      const lo = lim ? Math.max(z0, lim[0] - ext / 4) : z0, hi = lim ? Math.min(z1, lim[1] + ext / 4) : z1;
+      return { id: c.id, label: c.label, a: [c.coord, lo] as P2, b: [c.coord, hi] as P2 };
+    }),
     levels: st.map(s => ({ id: s.id, label: s.name, a: [h0, s.elevation] as P2, b: [h1, s.elevation] as P2 })),
     areas: [] as Area2D[], // slabs are drawn in plan only (Package 01.7)
   };

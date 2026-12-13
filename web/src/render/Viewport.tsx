@@ -18,7 +18,8 @@ import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-thr
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { engDirToRender, engToRender, memberLocalAxes, RENDER_SCALE } from '../core/coords/transform';
-import { snapToGrid } from '../core/model/grid';
+import { addGridLine, gridLineFromPoints, gridsOnStory, lastGridLine, nearestParallel, snapGridDrawPoint, snapToGrid } from '../core/model/grid';
+import { fmt } from '../ui/format';
 import { memberRenderSpec } from './memberSpec';
 import { buildMemberBatches } from './memberBatches';
 import { gridBubbleSize, ScreenLabel, WorldLabel } from './labels';
@@ -250,9 +251,10 @@ function NodesView({ nodes, selected, hovered, pending, radius }: { nodes: Model
 }
 
 // ---------------------------------------------------------------- grid + stories
-function GridView({ p, z, showLabels }: { p: Project; z: number; showLabels: boolean }) {
+function GridView({ p, z, showLabels, storyId }: { p: Project; z: number; showLabels: boolean; storyId: string | null }) {
   const { segs, labels, bubble } = useMemo(() => {
-    const xs = p.grids.x, ys = p.grids.y;
+    // Package 01.10 (v9): only the lines whose story range covers the work-plane story
+    const xs = gridsOnStory(p, 'x', storyId), ys = gridsOnStory(p, 'y', storyId);
     if (!xs.length && !ys.length) return { segs: null, labels: [] as { pos: [number, number, number]; text: string }[], bubble: 0 };
     const allX = xs.map(g => g.coord), allY = ys.map(g => g.coord);
     const ext = 1500;
@@ -266,7 +268,7 @@ function GridView({ p, z, showLabels }: { p: Project; z: number; showLabels: boo
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     return { segs: geo, labels, bubble };
-  }, [p.grids, z]);
+  }, [p, storyId, z]);
   useEffect(() => () => segs?.dispose(), [segs]);
   if (!segs) return null;
   return (
@@ -320,13 +322,26 @@ function GlobalAxes({ size }: { size: number }) {
 function snapPoint(p: Project, x: number, y: number, z: number, radius: number) {
   const n = findNodeAt(p, x, y, z, radius);
   if (n) return { x: n.x, y: n.y, z: n.z, nodeId: n.id as string | null, grid: null as null | { gx: string; gy: string } };
-  const g = snapToGrid(p, x, y, radius);
+  const g = snapToGrid(p, x, y, radius, workStoryId(p)); // v9: lines of the work-plane story only
   if (g) return { x: g.x, y: g.y, z, nodeId: null, grid: { gx: g.gx.id, gy: g.gy.id } };
   return { x: Math.round(x), y: Math.round(y), z, nodeId: null, grid: null };
 }
 
 /** Snap radius on the work plane, mm. */
 const SNAP_R = 400;
+
+/** Story of the work plane = active story, else lowest story (Package 01.10). */
+function workStoryId(p: Project): string | null {
+  return (p.stories.find(s => s.id === p.view.activeStoryId) ?? sortedStories(p)[0])?.id ?? null;
+}
+
+/** Package 01.10: Draw Grid snap = node, else snapGridDrawPoint (grid intersection, grid line, 50 mm step). */
+function gridDrawPoint(p: Project, x: number, y: number, z: number, radius: number) {
+  const n = findNodeAt(p, x, y, z, radius);
+  if (n) return { x: n.x, y: n.y, z, nodeId: null };
+  const g = snapGridDrawPoint(p, x, y, workStoryId(p), radius);
+  return { x: g.x, y: g.y, z, nodeId: null };
+}
 
 /** Elevation (mm) of the work plane = active story, else lowest story, else 0. */
 function workZ(p: Project): number {
@@ -339,6 +354,7 @@ export function placeAt(sp: { x: number; y: number; z: number; nodeId: string | 
   const st = useApp.getState();
   const p = st.project;
   const active = p.stories.find(s => s.id === p.view.activeStoryId) ?? null;
+  if (st.tool === 'grid') { placeGridPoint(sp); return; }
   if (st.tool === 'node') {
     let id = '';
     if (st.apply('สร้างจุดต่อ', q => { const r = ensureNode(q, { x: sp.x, y: sp.y, z: sp.z }); id = r.id; if (!r.created) throw new Error(`มีจุดต่อ ${r.id} อยู่แล้วที่ตำแหน่งนี้`); return r.project; })) st.message('success', `สร้างจุดต่อ ${id}`);
@@ -376,6 +392,34 @@ export function placeAt(sp: { x: number; y: number; z: number; nodeId: string | 
       st.setPending(n2); // chain drawing
     }
   }
+}
+
+/**
+ * Package 01.10 — Draw Grid (AutoCAD-like): click 1 = a point on the line, click 2 = the direction
+ * (ortho: mostly horizontal → a line of constant Y, else constant X). The new line gets the next free
+ * label and the story range chosen in the ribbon; the tool stays on for the next line.
+ */
+export function placeGridPoint(sp: { x: number; y: number; z: number }) {
+  const st = useApp.getState();
+  const p = st.project;
+  const L = (v: number) => fmt('structureLength', v);
+  if (!st.gridDraft) {
+    st.setGridDraft({ x: sp.x, y: sp.y, z: sp.z });
+    st.message('info', `Draw Grid: จุดแรก X ${L(sp.x)} Y ${L(sp.y)} — คลิกจุดที่สองเพื่อกำหนดแนว (Esc ยกเลิก)`);
+    return;
+  }
+  const d = st.gridDraft;
+  if (Math.hypot(sp.x - d.x, sp.y - d.y) < p.settings.mergeTolerance) return st.message('warning', 'จุดที่สองต้องไม่อยู่ตำแหน่งเดียวกับจุดแรก');
+  const { axis, coord } = gridLineFromPoints(d, sp);
+  const story = workStoryId(p);
+  const range = st.gridDrawRange === 'active' && story ? { from: story, to: story } : null;
+  let label = '';
+  if (st.apply('วาดเส้นกริด', q => { const r = addGridLine(q, axis, coord, undefined, range); label = lastGridLine(r, axis).label; return r; })) {
+    const g = lastGridLine(useApp.getState().project, axis);
+    st.message('success', `สร้างกริด ${label} (${axis === 'x' ? 'X' : 'Y'} = ${L(coord)}, ${range ? 'เฉพาะชั้นที่ใช้งาน' : 'ทุกชั้น'}) — คลิกจุดแรกของเส้นถัดไป หรือ Esc`);
+    st.select([{ kind: 'grid', id: g.id }]);
+  }
+  st.setGridDraft(null);
 }
 
 // ---------------------------------------------------------------- camera
@@ -495,7 +539,7 @@ function Scene() {
       <ambientLight intensity={0.65} />
       <directionalLight position={[20, 40, 25]} intensity={1.1} />
       <directionalLight position={[-25, 15, -20]} intensity={0.35} />
-      {p.grids.visible && v.show.grid && <GridView p={p} z={zWork} showLabels />}
+      {p.grids.visible && v.show.grid && <GridView p={p} z={zWork} showLabels storyId={active?.id ?? null} />}
       {v.show.stories && <StoriesView p={p} activeId={active?.id ?? null} />}
       {v.show.globalAxes && <GlobalAxes size={Math.max(1, extent * 0.08)} />}
       {instancedIds.length > 0 && <InstancedMembers ids={instancedIds} specs={drawSpecs} types={memberTypes} mode={v.displayMode} />}
@@ -528,7 +572,9 @@ function CursorMark() {
   const cursor = useApp(s => s.cursor);
   const pending = useApp(s => s.pendingNode);
   const p = useApp(s => s.project);
+  const tool = useApp(s => s.tool);
   if (!cursor) return null;
+  if (tool === 'grid') return <GridDraftMark p={p} cursor={cursor} />;
   const pn = pending ? p.nodes.find(n => n.id === pending) : null;
   const at = engToRender([cursor.x, cursor.y, cursor.z]);
   return (
@@ -543,6 +589,47 @@ function CursorMark() {
           <lineBasicMaterial color={C.pending} />
         </line>
       )}
+    </group>
+  );
+}
+
+/**
+ * Package 01.10: Draw Grid feedback — snap ring, ortho rubber band from the first point, the whole
+ * new line (dashed, across the model) and a readout "Y = 5.050 m · ห่างจาก 2 +1.050 m".
+ */
+function GridDraftMark({ p, cursor }: { p: Project; cursor: { x: number; y: number; z: number } }) {
+  const draft = useApp(s => s.gridDraft);
+  const L = (v: number) => fmt('structureLength', v);
+  const plan = useMemo(() => {
+    if (!draft) return null;
+    const { axis, coord } = gridLineFromPoints(draft, cursor);
+    const end: [number, number, number] = axis === 'y' ? [cursor.x, draft.y, draft.z] : [draft.x, cursor.y, draft.z];
+    const xs = [...p.grids.x.map(g => g.coord), draft.x, cursor.x], ys = [...p.grids.y.map(g => g.coord), draft.y, cursor.y];
+    const rx = finiteRange(xs) ?? [draft.x, draft.x], ry = finiteRange(ys) ?? [draft.y, draft.y];
+    const full: [number, number, number][] = axis === 'y' ? [[rx[0] - 1500, coord, draft.z], [rx[1] + 1500, coord, draft.z]] : [[coord, ry[0] - 1500, draft.z], [coord, ry[1] + 1500, draft.z]];
+    const band = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...engToRender([draft.x, draft.y, draft.z])), new THREE.Vector3(...engToRender(end))]);
+    const whole = new THREE.BufferGeometry().setFromPoints(full.map(q => new THREE.Vector3(...engToRender(q))));
+    const near = nearestParallel(p, axis, coord, workStoryId(p));
+    const text = `กริด ${axis === 'x' ? 'X' : 'Y'} = ${L(coord)}` + (near ? ` · ห่างจาก ${near.line.label} ${near.distance >= 0 ? '+' : ''}${L(near.distance)}` : '') + ' — คลิกเพื่อสร้าง';
+    return { band, whole, end, text };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, cursor.x, cursor.y, p]);
+  useEffect(() => () => { plan?.band.dispose(); plan?.whole.dispose(); }, [plan]);
+  const ring = (
+    <mesh position={engToRender([cursor.x, cursor.y, cursor.z])} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[0.12, 0.18, 24]} />
+      <meshBasicMaterial color={C.pending} side={THREE.DoubleSide} depthTest={false} />
+    </mesh>
+  );
+  if (!plan) {
+    return <group>{ring}<ScreenLabel position={engToRender([cursor.x, cursor.y, cursor.z])} anchor="left" style="tag-on" text={`Draw Grid · X ${L(cursor.x)} Y ${L(cursor.y)} — คลิกจุดแรก`} /></group>;
+  }
+  return (
+    <group>
+      {ring}
+      <lineSegments geometry={plan.band}><lineBasicMaterial color={C.pending} depthTest={false} /></lineSegments>
+      <lineSegments geometry={plan.whole} onUpdate={o => o.computeLineDistances()}><lineDashedMaterial color={C.pending} dashSize={0.3} gapSize={0.15} depthTest={false} /></lineSegments>
+      <ScreenLabel position={engToRender(plan.end)} anchor="left" style="tag-on" text={plan.text} />
     </group>
   );
 }
@@ -642,7 +729,8 @@ function PickLayer({ tool }: { tool: string }) {
     const planeAt = () => {
       const p = useApp.getState().project, z = workZ(p);
       const hit = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -z / RENDER_SCALE), new THREE.Vector3());
-      return hit ? snapPoint(p, hit.x * RENDER_SCALE, -hit.z * RENDER_SCALE, z, SNAP_R) : null;
+      if (!hit) return null;
+      return useApp.getState().tool === 'grid' ? gridDrawPoint(p, hit.x * RENDER_SCALE, -hit.z * RENDER_SCALE, z, SNAP_R) : snapPoint(p, hit.x * RENDER_SCALE, -hit.z * RENDER_SCALE, z, SNAP_R);
     };
     const onDown = (ev: PointerEvent) => { down.current = [ev.clientX, ev.clientY]; };
     const onUp = (ev: PointerEvent) => {
@@ -657,6 +745,7 @@ function PickLayer({ tool }: { tool: string }) {
       }
       // modelling tools: an existing node is used exactly, otherwise the snapped work-plane point
       const n = ref?.kind === 'node' ? st.project.nodes.find(q => q.id === ref.id) : null;
+      if (n && st.tool === 'grid') return placeAt({ x: n.x, y: n.y, z: workZ(st.project), nodeId: null }); // grid: plan position of the node
       if (n) return placeAt({ x: n.x, y: n.y, z: n.z, nodeId: n.id });
       const sp = planeAt();
       if (sp) placeAt(sp);

@@ -449,8 +449,8 @@ describe('m01 id generation is linear', () => {
     let p = buildDemoProject(T0);
     const sp = (n: number, s: number) => Array.from({ length: n }, (_, i) => i * s);
     p = { ...p, nodes: [], members: [], grids: { ...p.grids,
-      x: sp(12, 6000).map((c, i) => ({ id: `GX-${i + 1}`, label: String.fromCharCode(65 + i), coord: c })),
-      y: sp(12, 6000).map((c, i) => ({ id: `GY-${i + 1}`, label: String(i + 1), coord: c })) },
+      x: sp(12, 6000).map((c, i) => ({ id: `GX-${i + 1}`, label: String.fromCharCode(65 + i), coord: c, storyRange: null })),
+      y: sp(12, 6000).map((c, i) => ({ id: `GY-${i + 1}`, label: String(i + 1), coord: c, storyRange: null })) },
       stories: sp(11, 3500).map((e, i) => ({ id: `ST-${i + 1}`, name: `S${i}`, elevation: e, visible: true, description: '' })) };
     const d = { sectionId: 'SEC-C400', materialId: 'MAT-C24' };
     const gen = () => { let q = members.generateColumns(p, d); for (const s of q.stories.slice(1)) q = members.generateBeams(q, s.id, { sectionId: 'SEC-B250', materialId: 'MAT-C24' }); return q; };
@@ -476,14 +476,14 @@ describe('m02 members are drawn in batches, not one draw call each', () => {
 // ---------------------------------------------------------------- schema v2 (Founder approved)
 describe('schema v2 migration', () => {
   it('v1 files are migrated: member metadata {} and material verification null', () => {
-    expect(schema.SCHEMA_VERSION).toBe(8); // review M-06 bumped to v8; v1 files go v1 → … → v8
+    expect(schema.SCHEMA_VERSION).toBe(9); // review M-06 bumped to v8; v1 files go v1 → … → v8
     const v1 = JSON.parse(serializeProject(demo()));
     v1.schemaVersion = 1;
     v1.settings.units = { length: 'm', force: 'kN', stress: 'MPa', mass: 'kg', angle: 'deg', moment: 'kN·m', area: 'mm²', volume: 'm³', density: 'kg/m³' };
     for (const m of v1.members) delete m.metadata;
     for (const m of v1.materials) delete m.verification;
     const r = parseProjectWithReport(JSON.stringify(v1)) as Any;
-    expect(r.project.schemaVersion).toBe(8);
+    expect(r.project.schemaVersion).toBe(9);
     expect(r.project.members.every((m: Any) => typeof m.metadata === 'object')).toBe(true);
     expect(r.project.materials.every((m: Any) => m.verification === null)).toBe(true);
     expect(r.migratedFrom).toBe(1);

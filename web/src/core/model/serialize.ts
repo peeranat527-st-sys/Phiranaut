@@ -117,6 +117,8 @@ function stripReserved(v: unknown, path: string, out: string[]) {
  *  v6 → v7: nothing changes (Package 01.8a adds the section shape `lippedChannel`).
  *  v7 → v8: sections get `source: ''`, `sample: false`, `verification: null` where missing
  *           (review M-06): provenance unknown = unverified; nothing is marked verified.
+ *  v8 → v9: grid lines get `storyRange: null` where missing (Package 01.10): every line keeps
+ *           applying to every story.
  */
 export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let doc = structuredClone(raw);
@@ -152,6 +154,11 @@ export function migrate(raw: Record<string, unknown>): Record<string, unknown> {
       ? (doc.sections as unknown[]).map(s => (isObj(s) ? { source: '', sample: false, verification: null, ...s } : s))
       : doc.sections;
     doc = { ...doc, schemaVersion: 8, sections };
+  }
+  if (doc.schemaVersion === 8) {
+    const lines = (v: unknown) => (Array.isArray(v) ? v.map(g => (isObj(g) ? { storyRange: null, ...g } : g)) : v);
+    const grids = isObj(doc.grids) ? { ...doc.grids, x: lines(doc.grids.x), y: lines(doc.grids.y) } : doc.grids;
+    doc = { ...doc, schemaVersion: 9, grids };
   }
   return doc;
 }

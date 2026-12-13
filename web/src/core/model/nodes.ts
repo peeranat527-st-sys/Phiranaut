@@ -3,6 +3,7 @@ import { memberLocalAxes } from '../coords/transform';
 import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import { storyAt } from './story';
+import { gridAppliesAtZ, requireGridOnStory } from './grid';
 import { computeSectionProps, sectionEnvelope } from '../library/sections';
 import { ASYMMETRIC_SHAPES, physicalLine } from './physical';
 import type { Member, ModelNode, Project, Section } from './schema';
@@ -25,12 +26,16 @@ export function findNodeAt(p: Project, x: number, y: number, z: number, tol = p.
   return best;
 }
 
-/** Grid lines passing within tolerance of (x, y). */
-export function gridRefAt(p: Project, x: number, y: number) {
+/**
+ * Grid lines passing within tolerance of (x, y). With `z` (v9), only lines whose story range
+ * covers that elevation give a reference.
+ */
+export function gridRefAt(p: Project, x: number, y: number, z?: number) {
   const t = p.settings.mergeTolerance;
+  const ok = (g: Project['grids']['x'][number]) => z === undefined || gridAppliesAtZ(p, g, z);
   return {
-    x: p.grids.x.find(g => Math.abs(g.coord - x) < t)?.id ?? null,
-    y: p.grids.y.find(g => Math.abs(g.coord - y) < t)?.id ?? null,
+    x: p.grids.x.find(g => Math.abs(g.coord - x) < t && ok(g))?.id ?? null,
+    y: p.grids.y.find(g => Math.abs(g.coord - y) < t && ok(g))?.id ?? null,
   };
 }
 
@@ -49,7 +54,7 @@ export function ensureNode(p: Project, input: NodeInput): { project: Project; id
     y: input.y,
     z: input.z,
     storyId: input.storyId !== undefined ? input.storyId : storyAt(p, input.z)?.id ?? null,
-    grid: input.grid ?? gridRefAt(p, input.x, input.y),
+    grid: input.grid ?? gridRefAt(p, input.x, input.y, input.z),
     restraintId: null,
     metadata: {},
   };
@@ -70,6 +75,7 @@ export function ensureNodeAtGrid(p: Project, gridXId: string, gridYId: string, s
   const gx = p.grids.x.find(g => g.id === gridXId), gy = p.grids.y.find(g => g.id === gridYId), st = p.stories.find(s => s.id === storyId);
   if (!gx || !gy) throw new Error('ไม่พบเส้นกริด');
   if (!st) throw new Error('ไม่พบระดับชั้น');
+  requireGridOnStory(p, gx, storyId); requireGridOnStory(p, gy, storyId);
   return ensureNode(p, { x: gx.coord, y: gy.coord, z: st.elevation, storyId, grid: { x: gx.id, y: gy.id } });
 }
 
@@ -93,7 +99,7 @@ export function updateNode(p: Project, nodeId: string, patch: Partial<Pick<Model
   if (other) throw new Error(`ตำแหน่งใหม่ซ้อนกับจุดต่อ ${other.id} — ใช้คำสั่งรวมจุดต่อแทน`);
   const moved = next.x !== n.x || next.y !== n.y || next.z !== n.z;
   if (moved) {
-    next.grid = { ...next.grid, ...gridRefAt(p, next.x, next.y) }; // keep unknown fields of the grid ref (M07)
+    next.grid = { ...next.grid, ...gridRefAt(p, next.x, next.y, next.z) }; // keep unknown fields of the grid ref (M07)
     if (patch.storyId === undefined) next.storyId = storyAt(p, next.z)?.id ?? null;
   }
   const after = { ...p, nodes: p.nodes.map(q => (q.id === nodeId ? next : q)) };

@@ -313,6 +313,21 @@ def validate(p: ProjectFile) -> list[Issue]:
     stories = {}
     for s in p.stories:
         stories.setdefault(s.id, s)
+
+    # ---- grid story ranges (v9, Package 01.10; same rules as web/src/core/model/grid.ts) ----
+    def range_limits(g):
+        r = g.storyRange
+        if r is None:
+            return None
+        a, b = stories.get(r.from_), stories.get(r.to)
+        if a is None or b is None:
+            return None  # INVALID_GRID_STORY_RANGE: treated as every story
+        return (min(a.elevation, b.elevation), max(a.elevation, b.elevation))
+
+    for g in [*p.grids.x, *p.grids.y]:
+        r = g.storyRange
+        if r is not None and (r.from_ not in stories or r.to not in stories):
+            push("warning", "INVALID_GRID_STORY_RANGE", f"grid {g.label}: story range refers to a missing story ({r.from_}-{r.to})", [{"kind": "grid", "id": g.id}])
     grids = {"x": {}, "y": {}}
     for ax in ("x", "y"):
         for g in getattr(p.grids, ax):
@@ -333,6 +348,11 @@ def validate(p: ProjectFile) -> list[Issue]:
                 push("warning", "INVALID_GRID_REF", f"node {n.id}: grid {gid} not found", ref)
             elif abs(g.coord - getattr(n, ax)) > tol:
                 push("warning", "GRID_POSITION_MISMATCH", f"node {n.id} is not on grid {g.label}", ref)
+            elif s is not None:
+                lim = range_limits(g)
+                if lim is not None and not (lim[0] - tol <= s.elevation <= lim[1] + tol):
+                    push("warning", "GRID_REF_OUTSIDE_STORY_RANGE", f"node {n.id} references grid {g.label}, which does not apply to story {s.name}",
+                         [*ref, {"kind": "grid", "id": g.id}])
 
     # duplicate positions via spatial hash (each coincident pair reported once)
     cell = max(tol, 1e-6)

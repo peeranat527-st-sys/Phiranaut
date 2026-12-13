@@ -22,8 +22,13 @@ export default function App() {
       const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
       const map: Record<string, string> = ctrl
         ? { z: e.shiftKey ? 'redo' : 'undo', y: 'redo', s: e.shiftKey ? 'saveAs' : 'save', o: 'open', n: 'new' }
-        : { delete: 'delete', f: 'fit' };
-      if (!ctrl && k === 'escape') { useApp.getState().setTool('select'); useApp.getState().openDialog(null); return; }
+        : { delete: 'delete', f: 'fit', g: 'drawGrid' };
+      if (!ctrl && k === 'escape') {
+        const s = useApp.getState();
+        // Package 01.10 (AutoCAD-like): the first Esc drops the first point of Draw Grid, the next one leaves the tool
+        if (s.tool === 'grid' && s.gridDraft && s.dialog === null) { s.setGridDraft(null); s.message('info', 'ยกเลิกจุดแรก — คลิกจุดแรกใหม่ หรือกด Esc อีกครั้งเพื่อออกจาก Draw Grid'); return; }
+        s.setTool('select'); s.openDialog(null); return;
+      }
       // engineering foundation audit F-01: an open dialog owns the keyboard; model shortcuts
       // (Delete, Undo/Redo, Fit, Save, ...) must not act on the model hidden behind it
       if (useApp.getState().dialog !== null) return;

@@ -17,7 +17,7 @@ export function buildPerfModel(target: number): Project {
     ...base,
     meta: { ...base.meta, name: `PERF TEST ${target}`, description: 'DEV performance test model — not an engineering design' },
     nodes: [], members: [],
-    grids: { ...base.grids, x: sp(n, 6000).map((c, i) => ({ id: `GX-${i + 1}`, label: `X${i + 1}`, coord: c })), y: sp(n, 6000).map((c, i) => ({ id: `GY-${i + 1}`, label: `Y${i + 1}`, coord: c })) },
+    grids: { ...base.grids, x: sp(n, 6000).map((c, i) => ({ id: `GX-${i + 1}`, label: `X${i + 1}`, coord: c, storyRange: null })), y: sp(n, 6000).map((c, i) => ({ id: `GY-${i + 1}`, label: `Y${i + 1}`, coord: c, storyRange: null })) },
     stories: sp(levels + 1, 3500).map((e, i) => ({ id: `ST-${i + 1}`, name: i === 0 ? 'Base' : `L${i}`, elevation: e, visible: true, description: '' })),
     view: { ...base.view, activeStoryId: null },
   };

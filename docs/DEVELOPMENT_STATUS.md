@@ -1,5 +1,15 @@
 # DEVELOPMENT_STATUS — Module 02 / Package 01 – 01.7
 
+## Package 01.10 กริดเฉพาะชั้น + Draw Grid (2026-12-13 · branch `feature/package-01-10-story-grids` · HOLD MERGE)
+| งาน | สถานะ |
+|---|---|
+| Schema v9 `GridLine.storyRange` + migration (TS + Python) | IMPLEMENTED + TESTED · **D-27 รอ Founder** (เลข v9 ชนกับแผน 01.10a / D-26) |
+| กริดเฉพาะชั้น: แสดง, snap, คำสั่ง, generator, 2D, Properties/Grid dialog/Explorer | IMPLEMENTED + TESTED (unit + e2e) |
+| Draw Grid ด้วยเมาส์ (AutoCAD-like) + `grid` / `offset` | IMPLEMENTED + TESTED (unit + e2e) |
+| Validation `INVALID_GRID_STORY_RANGE`, `GRID_REF_OUTSIDE_STORY_RANGE` | IMPLEMENTED + TESTED (contract TS = Python) |
+| Independent review (Codex) | ยังไม่ส่ง |
+| ยังไม่ทำ | กริดเอียง/โค้ง · ลากย้ายเส้นกริดด้วยเมาส์ · วาดกริดในผัง 2D (ตอนนี้วาดในภาพ 3D/Top View) |
+
 
 ## Master 02 Final Patch 02 (2026-12-13 · Codex APPROVE · HOLD MERGE รอ Founder)
 | งาน | สถานะ |

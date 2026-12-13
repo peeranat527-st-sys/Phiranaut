@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { computeSectionProps, SHAPE_INFO, STEEL_SHAPES } from '../core/library/sections';
 import { updateMaterial, verificationProblem } from '../core/library/materials';
 import { sectionProvenance, sectionVerificationProblem, SECTION_PROVENANCE_LABEL, updateSection, verifySection } from '../core/library/sections';
-import { gridImpact, updateGridLine } from '../core/model/grid';
+import { gridImpact, setGridStoryRange, updateGridLine } from '../core/model/grid';
+import { GridRangeEdit } from './GridRange';
 import { memberAxes, memberClearLength, memberLength, memberQuantityStatus, memberVolume, updateBeams, updateMembers, type BeamPatch } from '../core/model/members';
 import { beamUsage, CARDINAL_LABEL, derivedBeamUsage, USAGE_LABEL } from '../core/model/modeling';
 import { cardinalPointPending } from '../core/model/physical';
@@ -336,6 +337,8 @@ function GridProps({ p, id }: { p: Project; id: string }) {
       <Row k="Axis">{axis === 'x' ? 'X (เส้นคงที่ X)' : 'Y (เส้นคงที่ Y)'}</Row>
       <Row k="Label"><Edit value={g.label} onCommit={v => apply('เปลี่ยนชื่อกริด', q => updateGridLine(q, id, { label: v }))} /></Row>
       <Row k="Coordinate"><QEdit dim="structureLength" value={g.coord} onCommit={v => editGridCoord(id, v)} /></Row>
+      {/* Package 01.10 (v9): stories this line applies to (shown, snapped and used by grid commands there only) */}
+      <Row k="Stories"><GridRangeEdit p={p} value={g.storyRange} testId="grid-story-range" onChange={r => apply('ช่วงชั้นของกริด', q => setGridStoryRange(q, id, r))} /></Row>
       <Row k="Referenced by">{imp.nodeIds.length} จุดต่อ, {imp.memberIds.length} ชิ้นส่วน</Row>
     </>
   );

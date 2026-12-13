@@ -4,6 +4,7 @@ import { computeSectionProps, sectionVerificationProblem, STEEL_SHAPES } from '.
 import { kindDim, MAX_DIGITS, QUANTITY_KIND_LIST, UNIT_TABLE } from '../units/units';
 import { cardinalPointPending, physicalEndsFinite, physicalLength } from '../model/physical';
 import { indexById } from '../model/project';
+import { gridAppliesTo } from '../model/grid';
 import { steelMass } from '../model/mass';
 import { FOUNDATION_RULES, footingEccentricity, footingEdgeDistance, GEOM_EPS_MM, pileDeviation, pilePlan, pilesOverlap, toFootingLocal } from '../model/foundations';
 import { bearingEdges, openingInside, polygonProblem, polygonsOverlap, POLYGON_PROBLEM_LABEL, slabDepth, SLAB_RULES, slabsOverlap, supportedEdges } from '../model/slabs';
@@ -62,6 +63,14 @@ export function validateProject(p: Project): ValidationIssue[] {
     if (st[i].elevation - st[i - 1].elevation < p.settings.mergeTolerance) push('error', 'DUPLICATE_STORY_LEVEL', `ระดับชั้น ${st[i - 1].name} และ ${st[i].name} ซ้ำกัน`, [{ kind: 'story', id: st[i].id }]);
   }
 
+  // ---- grid story ranges (v9, Package 01.10) ----
+  for (const g of [...p.grids.x, ...p.grids.y]) {
+    const r = g.storyRange;
+    if (r && (!p.stories.some(s => s.id === r.from) || !p.stories.some(s => s.id === r.to))) {
+      push('warning', 'INVALID_GRID_STORY_RANGE', `กริด ${g.label} อ้างถึงชั้นที่ไม่มี (${r.from}–${r.to}) — ถือว่าใช้ทุกชั้น`, [{ kind: 'grid', id: g.id }]);
+    }
+  }
+
   // ---- nodes ----
   const tol = p.settings.mergeTolerance;
   for (const n of p.nodes) {
@@ -75,6 +84,7 @@ export function validateProject(p: Project): ValidationIssue[] {
       const g = p.grids[ax].find(q => q.id === gid);
       if (!g) push('warning', 'INVALID_GRID_REF', `จุดต่อ ${n.id} อ้างถึงกริดที่ไม่มี (${gid})`, [{ kind: 'node', id: n.id }]);
       else if (Math.abs(g.coord - n[ax]) > tol) push('warning', 'GRID_POSITION_MISMATCH', `จุดต่อ ${n.id} ไม่อยู่บนกริด ${g.label}`, [{ kind: 'node', id: n.id }]);
+      else if (s && !gridAppliesTo(p, g, s.id)) push('warning', 'GRID_REF_OUTSIDE_STORY_RANGE', `จุดต่อ ${n.id} อ้างกริด ${g.label} ซึ่งไม่ได้ใช้ที่ชั้น ${s.name}`, [{ kind: 'node', id: n.id }, { kind: 'grid', id: g.id }]);
     }
   }
   // duplicate positions via spatial hash

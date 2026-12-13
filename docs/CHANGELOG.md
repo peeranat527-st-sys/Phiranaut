@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.10-grids] — 2026-12-13 — Package 01.10 กริดเฉพาะชั้น + วาดกริดด้วยเมาส์ (schema v9 · HOLD MERGE · D-27 รอ Founder)
+- **Schema v9:** `GridLine.storyRange` (`null` = ทุกชั้น) · migration v8 → v9 (TS + Python) · samples regenerate (ค่าเดิมไม่เปลี่ยน เพิ่มเฉพาะ `storyRange: null`) · ADR-037
+- **กริดเฉพาะชั้น (ทาง A ของ Founder):** แสดง/snap/คำสั่ง/เสาทุกจุดตัด/คานตามกริด/ช่องพื้น/หลังคาเหล็ก/ผัง 2D ใช้เฉพาะเส้นของชั้น · รูปด้านลากเส้นตามช่วงระดับ · แก้ช่วงชั้นใน Properties และ Grid System · Explorer แสดงช่วง · ลบชั้นปลายช่วง → ช่วงหด
+- **Draw Grid (G):** คลิก 2 จุดแบบ AutoCAD ล็อกแนวฉาก · snap จุดตัด/เส้น/50 mm · preview เส้นยาง + เส้นเต็ม + ระยะจากเส้นขนาน · Esc ยกเลิกจุดแรก · ช่วงชั้น "ทุกชั้น / เฉพาะชั้นที่ใช้งาน"
+- **คำสั่ง:** `grid`, `grid x|y พิกัด [ชื่อ] [ชั้นจาก ชั้นถึง]`, `offset B 1.5 [ชื่อ]`
+- **Validation (TS = Python):** `INVALID_GRID_STORY_RANGE`, `GRID_REF_OUTSIDE_STORY_RANGE`
+
 ## [0.1.9-audit.4] — 2026-12-13 — Master 02 Final Patch 02 (ไม่แก้ schema · HOLD MERGE)
 - **Independent review (Codex): APPROVE** · Critical/Major/Minor 0 · m01, OBS-01 CLOSED · m02 CLOSED สำหรับ v8 · บันทึกใน INDEPENDENT_REVIEW_RESULT_PATCH_02 · สรุป D-21..D-26 สำหรับ Founder · เอกสารเตรียม Master 03
 - **M02-FINAL-m01:** expected ระดับโครงการ 9 กรณีเขียนมือทั้ง TS และ Python · fixture เก็บค่าที่เขียนมือ · `UPDATE_SAMPLES=1` ไม่เขียนเมื่อผลจริงไม่ตรง

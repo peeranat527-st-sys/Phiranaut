@@ -206,8 +206,8 @@ export function importLegacyModel(raw: LegacyModel, name = 'Imported 3D Frame mo
   const gx = [...new Set(colNodes.map(n => n.x))].sort((a, b) => a - b), gy = [...new Set(colNodes.map(n => n.y))].sort((a, b) => a - b);
   const LET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const grids = {
-    x: gx.map((c, k) => ({ id: `GX-${String(k + 1).padStart(2, '0')}`, label: LET[k] ?? `X${k + 1}`, coord: c })),
-    y: gy.map((c, k) => ({ id: `GY-${String(k + 1).padStart(2, '0')}`, label: String(k + 1), coord: c })),
+    x: gx.map((c, k) => ({ id: `GX-${String(k + 1).padStart(2, '0')}`, label: LET[k] ?? `X${k + 1}`, coord: c, storyRange: null })),
+    y: gy.map((c, k) => ({ id: `GY-${String(k + 1).padStart(2, '0')}`, label: String(k + 1), coord: c, storyRange: null })),
     visible: true,
   };
   for (const n of nodes) n.grid = { x: grids.x.find(g => g.coord === n.x)?.id ?? null, y: grids.y.find(g => g.coord === n.y)?.id ?? null };

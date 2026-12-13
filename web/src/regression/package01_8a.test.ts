@@ -169,7 +169,7 @@ describe('schema v7 / v8', () => {
     for (const s of v6.sections) { delete s.source; delete s.sample; delete s.verification; } // a real v6 file has no provenance
     const r = parseProjectWithReport(JSON.stringify(v6));
     expect(r.migratedFrom).toBe(6);
-    expect(r.project.schemaVersion).toBe(8);
+    expect(r.project.schemaVersion).toBe(9);
     expect(r.project.sections.map(s => [s.source, s.sample, s.verification])).toEqual(r.project.sections.map(() => ['', false, null]));
     const p = oneBeam({ name: 'C', shape: 'lippedChannel', dims: { h: 100, b: 50, c: 20, t: 3.2 } });
     expect(parseProjectWithReport(serializeProject(p)).project.sections[0]).toEqual(p.sections[0]);

@@ -1,7 +1,7 @@
 /** Grid system: pure functions on Project (immutable updates). */
 import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
-import type { GridLine, Project } from './schema';
+import type { GridLine, GridStoryRange, Project, Story } from './schema';
 
 export type GridAxis = 'x' | 'y';
 
@@ -35,7 +35,7 @@ export function buildGridLines(p: Project, axis: GridAxis, coords: readonly numb
   for (let i = 1; i < sorted.length; i++) if (sorted[i] - sorted[i - 1] < p.settings.mergeTolerance) throw new Error('มีเส้นกริดซ้ำตำแหน่งกัน');
   const taken = [...p.grids.x, ...p.grids.y].map(g => g.id);
   const ids = nextIds(axis === 'x' ? 'GX' : 'GY', taken, sorted.length, 2);
-  return sorted.map((c, i) => ({ id: ids[i], label: labels?.[i] ?? defaultGridLabel(axis, i), coord: c }));
+  return sorted.map((c, i) => ({ id: ids[i], label: labels?.[i] ?? defaultGridLabel(axis, i), coord: c, storyRange: null }));
 }
 
 export function setGrid(p: Project, axis: GridAxis, coords: readonly number[], labels?: readonly string[]): Project {
@@ -48,16 +48,23 @@ export function sortedGrid(p: Project, axis: GridAxis): GridLine[] {
   return [...p.grids[axis]].sort((a, b) => a.coord - b.coord);
 }
 
-export function addGridLine(p: Project, axis: GridAxis, coord: number, label?: string): Project {
+export function addGridLine(p: Project, axis: GridAxis, coord: number, label?: string, storyRange: GridStoryRange | null = null): Project {
+  if (!Number.isFinite(coord)) throw new Error('พิกัดกริดต้องเป็นตัวเลข');
+  checkStoryRange(p, storyRange);
   const lines = p.grids[axis];
   if (lines.some(g => Math.abs(g.coord - coord) < p.settings.mergeTolerance)) throw new Error('มีเส้นกริดที่ตำแหน่งนี้อยู่แล้ว');
   const lab = (label ?? '').trim() || nextFreeLabel(p, axis);
   if (lines.some(g => g.label === lab)) throw new Error(`ชื่อกริด "${lab}" ซ้ำ`);
   const [id] = nextIds(axis === 'x' ? 'GX' : 'GY', [...p.grids.x, ...p.grids.y].map(g => g.id), 1, 2);
-  return { ...p, grids: { ...p.grids, [axis]: [...lines, { id, label: lab, coord }] } };
+  return { ...p, grids: { ...p.grids, [axis]: [...lines, { id, label: lab, coord, storyRange }] } };
 }
 
-function nextFreeLabel(p: Project, axis: GridAxis): string {
+/** Last line added by addGridLine (the new line's id). */
+export function lastGridLine(p: Project, axis: GridAxis): GridLine {
+  return p.grids[axis][p.grids[axis].length - 1];
+}
+
+export function nextFreeLabel(p: Project, axis: GridAxis): string {
   const used = new Set(p.grids[axis].map(g => g.label));
   for (let i = 0; ; i++) { const l = defaultGridLabel(axis, i); if (!used.has(l)) return l; }
 }
@@ -133,17 +140,17 @@ export function deleteGridLine(p: Project, gridId: string, detach = false): Proj
   return { ...p, nodes, grids: { ...p.grids, x: p.grids.x.filter(g => g.id !== gridId), y: p.grids.y.filter(g => g.id !== gridId) } };
 }
 
-/** All grid intersections (x line × y line). */
-export function gridIntersections(p: Project): { gx: GridLine; gy: GridLine; x: number; y: number }[] {
+/** All grid intersections (x line × y line); with `storyId`, only lines that apply to that story (v9). */
+export function gridIntersections(p: Project, storyId: string | null = null): { gx: GridLine; gy: GridLine; x: number; y: number }[] {
   const out = [];
-  for (const gx of sortedGrid(p, 'x')) for (const gy of sortedGrid(p, 'y')) out.push({ gx, gy, x: gx.coord, y: gy.coord });
+  for (const gx of gridsOnStory(p, 'x', storyId)) for (const gy of gridsOnStory(p, 'y', storyId)) out.push({ gx, gy, x: gx.coord, y: gy.coord });
   return out;
 }
 
-/** Nearest intersection to (x,y) within `radius` mm. */
-export function snapToGrid(p: Project, x: number, y: number, radius: number) {
+/** Nearest intersection to (x,y) within `radius` mm (only lines that apply to `storyId`, when given). */
+export function snapToGrid(p: Project, x: number, y: number, radius: number, storyId: string | null = null) {
   let best: ReturnType<typeof gridIntersections>[number] | null = null, bd = radius;
-  for (const it of gridIntersections(p)) {
+  for (const it of gridIntersections(p, storyId)) {
     const d = Math.hypot(it.x - x, it.y - y);
     if (d <= bd) { bd = d; best = it; }
   }
@@ -152,4 +159,134 @@ export function snapToGrid(p: Project, x: number, y: number, radius: number) {
 
 export function findGridByLabel(p: Project, axis: GridAxis, label: string): GridLine | undefined {
   return p.grids[axis].find(g => g.label.toUpperCase() === label.toUpperCase());
+}
+
+// ---------------------------------------------------------------- v9: story range of a grid line (Package 01.10)
+
+function storyById(p: Project, id: string): Story | undefined { return p.stories.find(s => s.id === id); }
+
+function checkStoryRange(p: Project, r: GridStoryRange | null) {
+  if (!r) return;
+  if (!storyById(p, r.from)) throw new Error(`ไม่พบชั้น ${r.from}`);
+  if (!storyById(p, r.to)) throw new Error(`ไม่พบชั้น ${r.to}`);
+}
+
+/** Elevation limits [low, high] (mm) of a line's story range; null = every story (or a range with a missing story). */
+export function gridRangeLimits(p: Project, g: GridLine): [number, number] | null {
+  if (!g.storyRange) return null;
+  const a = storyById(p, g.storyRange.from), b = storyById(p, g.storyRange.to);
+  if (!a || !b) return null; // INVALID_GRID_STORY_RANGE (validation): treated as every story, never hides a line silently
+  return a.elevation <= b.elevation ? [a.elevation, b.elevation] : [b.elevation, a.elevation];
+}
+
+/** Does the grid line apply at elevation z (mm)? Range ends are inclusive (merge tolerance). */
+export function gridAppliesAtZ(p: Project, g: GridLine, z: number): boolean {
+  const lim = gridRangeLimits(p, g);
+  if (!lim) return true;
+  const t = p.settings.mergeTolerance;
+  return z >= lim[0] - t && z <= lim[1] + t;
+}
+
+/** Does the grid line apply to the story? A null story (node off the story levels) sees every line. */
+export function gridAppliesTo(p: Project, g: GridLine, storyId: string | null): boolean {
+  if (!storyId || !g.storyRange) return true;
+  const s = storyById(p, storyId);
+  return s ? gridAppliesAtZ(p, g, s.elevation) : true;
+}
+
+/** Lines of one axis (sorted by coordinate) that apply to the story; storyId null = every line. */
+export function gridsOnStory(p: Project, axis: GridAxis, storyId: string | null): GridLine[] {
+  return sortedGrid(p, axis).filter(g => gridAppliesTo(p, g, storyId));
+}
+
+/** Set (or clear with null) the story range of a grid line. */
+export function setGridStoryRange(p: Project, gridId: string, range: GridStoryRange | null): Project {
+  const axis: GridAxis | null = p.grids.x.some(g => g.id === gridId) ? 'x' : p.grids.y.some(g => g.id === gridId) ? 'y' : null;
+  if (!axis) throw new Error(`ไม่พบกริด ${gridId}`);
+  checkStoryRange(p, range);
+  return { ...p, grids: { ...p.grids, [axis]: p.grids[axis].map(g => (g.id === gridId ? { ...g, storyRange: range ? { ...range } : null } : g)) } };
+}
+
+/** "ทุกชั้น" or "GROUND-FLOOR – SECOND-FLOOR" (low story first). */
+export function storyRangeText(p: Project, g: GridLine): string {
+  if (!g.storyRange) return 'ทุกชั้น';
+  const a = storyById(p, g.storyRange.from), b = storyById(p, g.storyRange.to);
+  if (!a || !b) return `ช่วงชั้นไม่ถูกต้อง (${g.storyRange.from}–${g.storyRange.to})`;
+  const [lo, hi] = a.elevation <= b.elevation ? [a, b] : [b, a];
+  return lo.id === hi.id ? lo.name : `${lo.name} – ${hi.name}`;
+}
+
+/** Throw when a grid line does not apply to the story (command line / dialogs). */
+export function requireGridOnStory(p: Project, g: GridLine, storyId: string | null) {
+  if (!gridAppliesTo(p, g, storyId)) {
+    const s = storyId ? storyById(p, storyId) : undefined;
+    throw new Error(`กริด ${g.label} ใช้เฉพาะชั้น ${storyRangeText(p, g)} — ไม่มีผลที่ชั้น ${s?.name ?? storyId}`);
+  }
+}
+
+/**
+ * Story deleted: a range end that pointed at it moves to the next story still inside the range
+ * (by elevation); a range that keeps no story becomes null (every story). Returns the labels of the
+ * lines whose range changed, so the caller can tell the user.
+ */
+export function gridRangesAfterStoryDelete(p: Project, storyId: string): { project: Project; changed: string[] } {
+  const gone = storyById(p, storyId);
+  const rest = p.stories.filter(s => s.id !== storyId);
+  const changed: string[] = [];
+  const fix = (g: GridLine): GridLine => {
+    const r = g.storyRange;
+    if (!r || (r.from !== storyId && r.to !== storyId)) return g;
+    changed.push(g.label);
+    const a = storyById(p, r.from), b = storyById(p, r.to);
+    if (!gone || !a || !b) return { ...g, storyRange: null };
+    const [lo, hi] = a.elevation <= b.elevation ? [a.elevation, b.elevation] : [b.elevation, a.elevation];
+    const inside = rest.filter(s => s.elevation >= lo && s.elevation <= hi).sort((x, y) => x.elevation - y.elevation);
+    if (!inside.length) return { ...g, storyRange: null };
+    return { ...g, storyRange: { from: inside[0].id, to: inside[inside.length - 1].id } };
+  };
+  const project = { ...p, grids: { ...p.grids, x: p.grids.x.map(fix), y: p.grids.y.map(fix) } };
+  return { project, changed };
+}
+
+// ---------------------------------------------------------------- v9: AutoCAD-style drawing (Package 01.10)
+
+/** Snap increment (mm) of the Draw Grid tool when no object snap is near. */
+export const GRID_DRAW_STEP = 50;
+
+/**
+ * Snap a work-plane point for grid drawing: grid intersection (lines on the story) → a single grid
+ * line (keeps the other coordinate on the step) → the GRID_DRAW_STEP increment.
+ */
+export function snapGridDrawPoint(p: Project, x: number, y: number, storyId: string | null, radius: number) {
+  const it = snapToGrid(p, x, y, radius, storyId);
+  if (it) return { x: it.x, y: it.y, snap: `${it.gx.label}/${it.gy.label}` };
+  const step = (v: number) => Math.round(v / GRID_DRAW_STEP) * GRID_DRAW_STEP;
+  let bx: GridLine | null = null, by: GridLine | null = null;
+  for (const g of gridsOnStory(p, 'x', storyId)) if (Math.abs(g.coord - x) <= radius && (!bx || Math.abs(g.coord - x) < Math.abs(bx.coord - x))) bx = g;
+  for (const g of gridsOnStory(p, 'y', storyId)) if (Math.abs(g.coord - y) <= radius && (!by || Math.abs(g.coord - y) < Math.abs(by.coord - y))) by = g;
+  return { x: bx ? bx.coord : step(x), y: by ? by.coord : step(y), snap: bx ? `กริด ${bx.label}` : by ? `กริด ${by.label}` : '' };
+}
+
+/** Ortho rule of the two-click tool: mostly horizontal → a Y line through p1, else an X line through p1. */
+export function gridLineFromPoints(p1: { x: number; y: number }, p2: { x: number; y: number }): { axis: GridAxis; coord: number } {
+  return Math.abs(p2.x - p1.x) >= Math.abs(p2.y - p1.y) ? { axis: 'y', coord: p1.y } : { axis: 'x', coord: p1.x };
+}
+
+/** Nearest parallel line on the story and the signed distance (coord − line), for the dimension readout. */
+export function nearestParallel(p: Project, axis: GridAxis, coord: number, storyId: string | null): { line: GridLine; distance: number } | null {
+  let best: { line: GridLine; distance: number } | null = null;
+  for (const g of gridsOnStory(p, axis, storyId)) {
+    const d = coord - g.coord;
+    if (!best || Math.abs(d) < Math.abs(best.distance)) best = { line: g, distance: d };
+  }
+  return best;
+}
+
+/** AutoCAD OFFSET: a new line parallel to `gridId` at coord + distance, same story range. */
+export function offsetGridLine(p: Project, gridId: string, distance: number, label?: string): Project {
+  if (!Number.isFinite(distance) || distance === 0) throw new Error('ระยะ offset ต้องเป็นตัวเลขที่ไม่ใช่ 0');
+  const axis: GridAxis | null = p.grids.x.some(g => g.id === gridId) ? 'x' : p.grids.y.some(g => g.id === gridId) ? 'y' : null;
+  if (!axis) throw new Error(`ไม่พบกริด ${gridId}`);
+  const src = p.grids[axis].find(g => g.id === gridId)!;
+  return addGridLine(p, axis, src.coord + distance, label, src.storyRange);
 }

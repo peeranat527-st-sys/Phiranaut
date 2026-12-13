@@ -1,5 +1,22 @@
 # TEST_REPORT
 
+## Package 01.10 กริดเฉพาะชั้น + Draw Grid (2026-12-13)
+รันจริงบน Windows 11 ใน worktree `CIVILVERSE-PRO-01-10` (branch `feature/package-01-10-story-grids`) · pytest ใช้ `PYTHONPATH=engine` ของ worktree (ยืนยัน `civilverse_engine.__file__` อยู่ใน worktree) · e2e ใช้ `PW_PORT=5199 PW_NO_REUSE=1` (server ใหม่จาก worktree ไม่ใช้ 5173)
+| คำสั่ง | ผล | ก่อนงานนี้ (`381754e`) |
+|---|---|---|
+| `npm test` (vitest) | ✅ **24 files · 376 / 376** | 23 · 362 |
+| `npx tsc -b` | ✅ | ✅ |
+| `npm run e2e` | ✅ **30 / 30** | 28 |
+| `python -m pytest -q` | ✅ **801 passed** · 1 warning Starlette `httpx` | 800 |
+| ไฟล์ | เพิ่ม | เหตุ |
+|---|---|---|
+| regression/package01_10 | +14 | hand check 1–8 ของ spec (ช่วงชั้น, ลบชั้น, generator, validation, ortho/50 mm, offset, migration) |
+| e2e/grid-draw.spec | +2 | วาดด้วยเมาส์ 2 คลิก + Esc + undo · offset + เส้นเฉพาะชั้น + คำสั่งถูกปฏิเสธในชั้นอื่น + Properties |
+| contract (validation) | +1 กรณี ใน fixture | `grid story ranges` — Python ได้ผลเท่ากับ TS (pytest test_contract) |
+- เทสต์เดิมที่แก้: assertion เลข schema 8 → 9 (vitest 4 ไฟล์, pytest 7 ไฟล์) และ fixture ใน `perfModel.ts`/`package01_2.test.ts` เพิ่ม `storyRange: null` · ไม่มีเทสต์ถูกลบหรือ skip
+- ระหว่างทาง: รอบแรก vitest ล้ม 1 (`verification-contract.json` ยังเป็น v8) → regenerate ด้วย `UPDATE_SAMPLES=1` (diff = `storyRange: null` และเลข schema เท่านั้น) · e2e รอบแรกล้มเพราะ preview ของ Draw Grid สร้าง geometry ผิดวิธี (canvas crash) → แก้เป็น `useMemo` geometry
+- หมายเหตุ: ช่วงก่อนเริ่มงาน vitest รันครั้งแรกล้ม 1/362 แล้วรันซ้ำผ่าน 362/362 (flaky ตอน cold start · ไม่ได้เกิดในรอบนี้)
+
 ## Master 02 Final Patch 02 (2026-12-13)
 หลักฐานทั้งหมด: `deliverables/CIVILVERSE_PRO_MASTER_02_PATCH_02_REVIEW/` (clean checkout ของ commit ที่ส่ง, mutations MUT-01..09, screenshots, GitHub CI) · จำนวนจริงอยู่ใน `00_START_HERE.md` ของ bundle
 | ไฟล์ | `ee4ed73` | Patch 02 | เหตุ |

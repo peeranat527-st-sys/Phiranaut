@@ -25,8 +25,11 @@ export const SCHEMA_ID = 'civilverse.project';
  *      `source`, `sample`, `verification` (snapshot of shape, dims, material). Migration v7→v8
  *      gives every existing section source '', sample false, verification null: unverified, never
  *      verified automatically.
+ * v9 → Package 01.10 (Founder request 2026-12-13, D-27): GridLine.storyRange `{ from, to } | null` —
+ *      the stories a grid line applies to (null = every story). Migration v8→v9 gives every
+ *      existing grid line storyRange null, so every file keeps its current behaviour.
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 /** Maximum objects per collection (also enforced by the engine). */
 export const MAX_OBJECTS = 200_000;
 
@@ -64,7 +67,9 @@ export const SettingsSchema = z.object({
 });
 
 // ---------- 2. grid and story ----------
-export const GridLineSchema = z.object({ id, label: z.string().min(1), coord: finite });
+/** v9: inclusive story range by elevation (from/to in any order); null = the line applies to every story */
+export const GridStoryRangeSchema = z.object({ from: id, to: id });
+export const GridLineSchema = z.object({ id, label: z.string().min(1), coord: finite, storyRange: GridStoryRangeSchema.nullable() });
 export const GridsSchema = z.object({
   x: z.array(GridLineSchema), // lines of constant X (label A, B, C ...)
   y: z.array(GridLineSchema), // lines of constant Y (label 1, 2, 3 ...)
@@ -326,6 +331,7 @@ export const ProjectFileSchema = z.object({
 
 export type ProjectMeta = z.infer<typeof ProjectMetaSchema>;
 export type GridLine = z.infer<typeof GridLineSchema>;
+export type GridStoryRange = z.infer<typeof GridStoryRangeSchema>;
 export type Grids = z.infer<typeof GridsSchema>;
 export type Story = z.infer<typeof StorySchema>;
 export type ModelNode = z.infer<typeof NodeSchema>;

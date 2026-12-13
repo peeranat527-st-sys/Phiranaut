@@ -33,7 +33,7 @@ def test_hand_checks():
 
 
 def test_v7_and_steel_weight(raw):
-    assert SCHEMA_VERSION == 8 and raw["schemaVersion"] == 8
+    assert SCHEMA_VERSION == 9 and raw["schemaVersion"] == 9
     doc = copy.deepcopy(raw)
     doc["schemaVersion"] = 6
     p, src = load_project_with_report(doc)
@@ -86,7 +86,7 @@ def test_review_m06_every_version_migrates_to_v8_unverified(raw, version):
         for k in ("source", "sample", "verification"):
             s.pop(k, None)
     p, src = load_project_with_report(doc)
-    assert src == version and p.schemaVersion == 8
+    assert src == version and p.schemaVersion == 9
     assert all(s.source == "" and s.sample is False and s.verification is None for s in p.sections)
 
 
