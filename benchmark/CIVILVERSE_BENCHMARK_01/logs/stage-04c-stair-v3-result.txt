@@ -1,0 +1,28 @@
+SECTION ST1: 
+FLIGHT 1 (9 risers, GF ±0.00 -> landing edge +1.60) (0.5,5,0) -> (0.5,7,1.6): success: PM สร้าง B-591
+LANDING LINK 1 (flight 1 end -> landing centreline y 7.5) (0.5,7,1.6) -> (0.5,7.5,1.6): success: PM สร้าง B-592
+LANDING STRIP on landing centreline y 7.5 (0.5,7.5,1.6) -> (1.7,7.5,1.6): success: PM สร้าง B-593
+LANDING LINK 2 (landing centreline -> flight 2 start) (1.7,7.5,1.6) -> (1.7,7,1.6): success: PM สร้าง B-594
+FLIGHT 2 (9 risers, landing edge +1.60 -> 2F +3.20) (1.7,7,1.6) -> (1.7,5,3.2): success: PM สร้าง B-595
+LANDING SLAB GF+1600 t=150 X0-2.2 Y7-8: success: PM สร้างพื้น 1 แผ่น
+STEP F1-1 x 0-1 y 5.0000-5.2222 top 0.1778 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-2 x 0-1 y 5.2222-5.4444 top 0.3556 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-3 x 0-1 y 5.4444-5.6667 top 0.5333 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-4 x 0-1 y 5.6667-5.8889 top 0.7111 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-5 x 0-1 y 5.8889-6.1111 top 0.8889 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-6 x 0-1 y 6.1111-6.3333 top 1.0667 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-7 x 0-1 y 6.3333-6.5556 top 1.2444 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-8 x 0-1 y 6.5556-6.7778 top 1.4222 m: success: PM สร้างพื้น 1 แผ่น
+STEP F1-9 x 0-1 y 6.7778-7.0000 top 1.6000 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-1 x 1.2-2.2 y 6.7778-7.0000 top 1.7778 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-2 x 1.2-2.2 y 6.5556-6.7778 top 1.9556 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-3 x 1.2-2.2 y 6.3333-6.5556 top 2.1333 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-4 x 1.2-2.2 y 6.1111-6.3333 top 2.3111 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-5 x 1.2-2.2 y 5.8889-6.1111 top 2.4889 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-6 x 1.2-2.2 y 5.6667-5.8889 top 2.6667 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-7 x 1.2-2.2 y 5.4444-5.6667 top 2.8444 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-8 x 1.2-2.2 y 5.2222-5.4444 top 3.0222 m: success: PM สร้างพื้น 1 แผ่น
+STEP F2-9 x 1.2-2.2 y 5.0000-5.2222 top 3.2000 m: success: PM สร้างพื้น 1 แผ่น
+VALIDATION {"error":0,"warning":26,"info":5}
+STATUS Tool: SelectActive Story: ROOF-SUPPORT (6.400 m)X — Y — Z —Nodes 373 · Columns 47 · Beams 638● 0 ● 26 ● 5Units: SI (kN, m, MPa) ▾มีการแก้ไขยังไม่บันทึก
+automation seconds 128.5, UI actions ~57

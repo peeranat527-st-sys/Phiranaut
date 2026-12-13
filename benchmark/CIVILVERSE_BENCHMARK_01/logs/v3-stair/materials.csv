@@ -1,0 +1,6 @@
+﻿# INDEPENDENT EXTRACTION from CVP-BM-001_v3_stair.cvp.json by automation/independent_audit.py (not produced by CIVILVERSE PRO). Provisional geometry quantities; not a BOQ; not analysis results.
+id,name,kind,fc_MPa,fy_MPa,fu_MPa,E_MPa,poisson,density_kg_m3,sample,source,specimen_cube_or_cylinder,verification
+MAT-001,Concrete fc′ 240 ksc cylinder (SAMPLE),concrete,23.536,,,22801,0.2,2400,True,"SAMPLE DATA — for software testing only, not verified against a design standard",MISSING (schema v8 has no field),UNVERIFIED
+MAT-002,SD40 deformed bar (SAMPLE),rebar,,392.27,558.98,200000,NOT IMPLEMENTED (rebar),7850,True,"SAMPLE DATA — for software testing only, not verified against a design standard",MISSING (schema v8 has no field),UNVERIFIED
+MAT-003,SR24 round bar (SAMPLE),rebar,,235.36,382.46,200000,NOT IMPLEMENTED (rebar),7850,True,"SAMPLE DATA — for software testing only, not verified against a design standard",MISSING (schema v8 has no field),UNVERIFIED
+MAT-004,Structural steel SS400 (SAMPLE),steel,,245,400,200000,0.3,7850,True,"SAMPLE DATA — for software testing only, not verified against a design standard",MISSING (schema v8 has no field),UNVERIFIED

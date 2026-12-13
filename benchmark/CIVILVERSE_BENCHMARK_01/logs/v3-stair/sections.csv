@@ -1,0 +1,13 @@
+﻿# INDEPENDENT EXTRACTION from CVP-BM-001_v3_stair.cvp.json by automation/independent_audit.py (not produced by CIVILVERSE PRO). Provisional geometry quantities; not a BOQ; not analysis results.
+id,name,shape,dims_mm,material,area_mm2_independent,sample,source,members_using
+SEC-001,C1 RC 250x250,rect,"{""b"": 250, ""h"": 250}",Concrete fc′ 240 ksc cylinder (SAMPLE),62500,False,,16
+SEC-002,C2 RC 300x300,rect,"{""b"": 300, ""h"": 300}",Concrete fc′ 240 ksc cylinder (SAMPLE),90000,False,,26
+SEC-003,B1 RC 200x400,rect,"{""b"": 200, ""h"": 400}",Concrete fc′ 240 ksc cylinder (SAMPLE),80000,False,,92
+SEC-004,B2 RC 200x450,rect,"{""b"": 200, ""h"": 450}",Concrete fc′ 240 ksc cylinder (SAMPLE),90000,False,,18
+SEC-005,B3 RC 250x500,rect,"{""b"": 250, ""h"": 500}",Concrete fc′ 240 ksc cylinder (SAMPLE),125000,False,,0
+SEC-006,RHS-100×50×2.3,RHS,"{""h"": 100, ""b"": 50, ""t"": 2.3}",Structural steel SS400 (SAMPLE),668.84,True,SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม),240
+SEC-007,RHS-100×50×3.2,RHS,"{""h"": 100, ""b"": 50, ""t"": 3.2}",Structural steel SS400 (SAMPLE),919.04,True,SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม),53
+SEC-008,C-100×50×20×2.3,lippedChannel,"{""h"": 100, ""b"": 50, ""c"": 20, ""t"": 2.3}",Structural steel SS400 (SAMPLE),530.84,True,SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม),218
+SEC-009,SHS-75×75×3.2,SHS,"{""b"": 75, ""t"": 3.2}",Structural steel SS400 (SAMPLE),919.04,True,SAMPLE — ขนาดที่ใช้ทั่วไปในตลาด ยังไม่ได้ตรวจกับ มอก. 1227 / 1228 / 107 · คุณสมบัติคำนวณจากขนาด (ไม่รวมรัศมีมุม),5
+SEC-010,RB12 round bar (sample),circle,"{""d"": 12}",Structural steel SS400 (SAMPLE),113.1,True,"SAMPLE — CIVILVERSE roof generator sample section, not checked against มอก.",12
+SEC-011,ST1 RC stair waist strip 1000x150,rect,"{""b"": 1000, ""h"": 150}",Concrete fc′ 240 ksc cylinder (SAMPLE),150000,False,,5
