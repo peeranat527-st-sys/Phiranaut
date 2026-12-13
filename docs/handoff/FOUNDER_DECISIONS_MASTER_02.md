@@ -41,7 +41,7 @@
 | D-23 | การเปลี่ยนเลข package (01.10c ใหม่, 01.14/01.15 สลับเนื้อหา) | ตาม NEXT_PACKAGE_IMPLEMENTATION_PLAN §1 |
 | D-24 | อนุมัติ implement Package 01.10a (schema v9) หลัง final independent review | PACKAGE_01_10_APPROVAL_REQUEST |
 | D-25 | จุดอ้างอิงการวัด H และ h (ระดับดิน/ฐานราก/ระดับพื้นชั้นล่าง) ในข้อ 17 | ผู้ใช้กำหนดพร้อมแหล่งอ้างอิง · รอนักกฎหมาย/วิศวกร (ส่วนหนึ่งของ D-16) |
-| D-26 | ตัวตน Demonstration Model แบบถาวรในไฟล์ (review M02-FINAL-m02) | v8 (ทำแล้ว): session origin · ไฟล์ demo ที่ Save → Open ไม่มีป้าย demo · v9: เลือก A `meta.origin` เขียนโดยโปรแกรม + migration ทุกไฟล์เดิม = `user` (แนะนำ) / B คงแบบ v8 / C hash เนื้อหา (ไม่แนะนำ) — ARCHITECTURE ADR-036 |
+| D-26 | ตัวตน Demonstration Model แบบถาวรในไฟล์ (review M02-FINAL-m02) | v8 (ทำแล้ว): session origin · ไฟล์ demo ที่ Save → Open ไม่มีป้าย demo · v9: เลือก A `meta.provenance` เขียนโดยโปรแกรม + migration ทุกไฟล์เดิม = `UNKNOWN` (แนะนำ) / B คงแบบ v8 / C hash เนื้อหา (ไม่แนะนำ) — ARCHITECTURE ADR-036 · PATCH_02_FOUNDER_DECISION_REQUIRED.md |
 
 ## คำถามรอบก่อน (ประวัติ)
 | ID | เรื่อง | ข้อเสนอ |

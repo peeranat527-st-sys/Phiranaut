@@ -1,5 +1,16 @@
 # TEST_REPORT
 
+## Master 02 Final Patch 02 (2026-12-13)
+หลักฐานทั้งหมด: `deliverables/CIVILVERSE_PRO_MASTER_02_PATCH_02_REVIEW/` (clean checkout ของ commit ที่ส่ง, mutations MUT-01..09, screenshots, GitHub CI) · จำนวนจริงอยู่ใน `00_START_HERE.md` ของ bundle
+| ไฟล์ | `ee4ed73` | Patch 02 | เหตุ |
+|---|---|---|---|
+| regression/verificationTimestamp | 7 | 8 | + expected ระดับโครงการเขียนมือ (m01) |
+| regression/projectNotices | 3 | 13 | origin ทุกแบบ, ข้อความ demo, rename, save/reopen, import, legacy, autosave, default (m02) |
+| e2e/disclaimer.spec | 5 | 6 | + description มีข้อความ demo |
+| engine/test_verification_contract | 89 | 90 | + fixture == HAND_PROJECTS |
+| **รวม** Vitest / Playwright / pytest | 351 / 26 / 799 | **362 / 27 / 800** | ไม่มีเทสต์ถูกลบหรือ skip |
+Repro ก่อนแก้: `m01_before_fix.log` (TS 7 passed + fixture ถูกเขียนผิด · pytest 1 failed) · `m02_before_fix.log` (2 failed) · หมายเหตุ: e2e mutation ที่สั่งผ่าน Python runner เปิด browser ไม่ได้ (path ภาษาไทย) → ไม่นับ · รันใหม่จาก Git Bash
+
 ## Master 02 Final Closeout (2026-12-13)
 
 > **CI follow-up:** GitHub CI ของ `953e08b` fail ที่ e2e 375 px บน Linux (ป้าย status 394.3 px > 375.5) แม้ผ่านบน Windows · เพิ่มเทสต์ฟอนต์กว้าง (fail บน Windows ก่อนแก้: 468 px) และแก้ CSS ให้ป้ายขึ้นบรรทัดใหม่ · หลังแก้บนเครื่อง: Vitest 351 · Playwright **26** · tsc/build ผ่าน · ผล CI ของ commit ใหม่ดูใน GitHub Actions · ตารางด้านล่างเป็นผลของ `953e08b`
