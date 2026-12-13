@@ -1,0 +1,14 @@
+{
+ "members_compared": 680,
+ "member_mismatches": [],
+ "slabs_compared": 17,
+ "slab_mismatches": [],
+ "totals": {
+  "app_member_volume_m3": 29.2585,
+  "independent_member_volume_m3": 29.2585,
+  "app_steel_mass_kg": 2163.0068,
+  "independent_steel_mass_kg": 2163.022,
+  "app_slab_concrete_m3": 26.8912,
+  "independent_slab_volume_m3": 26.8912
+ }
+}

@@ -1,0 +1,114 @@
+# automation log 2026-12-13T11:42:37.727Z
+CMD select C-016
+   info: PM > select C-016
+   info: PM เลือก 1 รายการ
+CMD select B-001
+   info: PM > select B-001
+   info: PM เลือก 1 รายการ
+CMD select B-112
+   info: PM > select B-112
+   info: PM เลือก 1 รายการ
+CMD select B-296
+   info: PM > select B-296
+   info: PM เลือก 1 รายการ
+CMD select B-072
+   info: PM > select B-072
+   info: PM เลือก 1 รายการ
+CMD select C-043
+   info: PM > select C-043
+   info: PM เลือก 1 รายการ
+CMD select B-046
+   info: PM > select B-046
+   info: PM เลือก 1 รายการ
+CMD select B-001
+   info: PM > select B-001
+   info: PM เลือก 1 รายการ
+CMD select B-001
+   info: PM > select B-001
+   info: PM เลือก 1 รายการ
+CMD select C-031
+   info: PM > select C-031
+   info: PM เลือก 1 รายการ
+EXPORT BM-01.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-01 Column C1 250x250 -> C2 300x300 (Select All Instances + Section): DONE  · {"error":0,"warning":7,"info":5} · info: PM > select C-031 | info: PM เลือก 1 รายการ | info: PM เลือก 16 ชิ้นที่ชนิดและหน้าตัดเดียวกัน ทั้งโครงการ
+CMD select B-001
+   info: PM > select B-001
+   info: PM เลือก 1 รายการ
+EXPORT BM-02.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-02 Beam B1 200x400 -> B3 250x500 (Select All Instances + Section): DONE  · {"error":0,"warning":7,"info":5} · info: PM > select B-001 | info: PM เลือก 1 รายการ | info: PM เลือก 92 ชิ้นที่ชนิดและหน้าตัดเดียวกัน ทั้งโครงการ
+EXPORT BM-03.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-03 Slab SL-001 thickness 120 -> 150 mm: DONE {"Thickness":"150 mm","Concrete":"2.4000 m³ (provisional)"} · {"error":0,"warning":7,"info":5} · 
+EXPORT BM-04.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-04 SECOND-FLOOR elevation 3.20 -> 3.50 m: DONE {"Elevation":"3.5 m","Story height":"2.900 m","Objects":"31 จุดต่อ, 83 ชิ้นส่วน, 8 พื้น (พื้นเลื่อนตามระดับชั้นเสมอ)"} · {"error":0,"warning":7,"info":5} · 
+EXPORT BM-05.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-05 Grid B 4.00 -> 4.50 m (Grid dialog, after members exist): DONE grid X table: Label Coord (m) Spacing Refs — 40 ✕ 2.200 m 3 ✕ 2.300 m 33 ✕ 1.100 m 24 ✕ 2.400 m 29 ✕ · {"error":0,"warning":19,"info":5} · warning: PM ย้ายจุดต่อ 33 จุดตามกริด
+CMD select C-021
+   info: PM > select C-021
+   info: PM เลือก 1 รายการ
+EXPORT BM-06.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-06 Move column C-021 (B/2, GF->2F) by dX +0.30 m: DONE  · {"error":0,"warning":8,"info":5} · info: PM > select C-021 | info: PM เลือก 1 รายการ | success: PM ย้าย 1 ชิ้น
+EXPORT BM-07.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-07 Add opening 0.6 x 0.6 m in GF slab SL-001: DONE {"Net area":"15.64 m²","Concrete":"1.8768 m³ (provisional)"} · {"error":0,"warning":7,"info":5} · success: PM เพิ่มช่องเปิด OP-002 ในพื้น SL-001
+CMD select B-112
+   info: PM > select B-112
+   info: PM เลือก 1 รายการ
+EXPORT BM-08.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-08 Change roof slope 25 -> 30 deg (no edit for a generated roof: try generating again): DONE rafter B-112 Properties has no slope field: {"Section size":"RHS 100×50×2.3 mm","Length (analytical)":"0.883 m"} · {"error":0,"warning":7,"info":5} · info: PM > select B-112 | info: PM เลือก 1 รายการ | error: PM สร้างโครงหลังคาเหล็กปั้นหยา (Hip): มีชิ้นส่วน C-043 อยู่ที่ตำแหน่งดั้งแล้ว
+CMD select B-296
+   info: PM > select B-296
+   info: PM เลือก 1 รายการ
+EXPORT BM-09.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-09 Purlin section C-100x50x20x2.3 -> RHS-100x50x2.3 (all purlins): DONE  · {"error":0,"warning":7,"info":5} · info: PM > select B-296 | info: PM เลือก 1 รายการ | info: PM เลือก 218 ชิ้นที่ชนิดและหน้าตัดเดียวกัน ทั้งโครงการ
+CMD select C-016
+   info: PM > select C-016
+   info: PM เลือก 1 รายการ
+EXPORT BM-10.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-10 Material: copy concrete, assign copy to column C-016: DONE options: Concrete fc′ 240 ksc cylinder (SAMPLE) / SD40 deformed bar (SAMPLE) / SR24 round bar (SAMPLE) / Structural steel SS400 (SAMPLE) / Concrete fc′ 240 ksc cylinder (SAMPLE) (สำเนา) · {"error":0,"warning":7,"info":7} · info: PM > select C-016 | info: PM เลือก 1 รายการ
+CMD select B-049
+   info: PM > select B-049
+   info: PM เลือก 1 รายการ
+EXPORT BM-11.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-11 Copy to Stories: bath beam B-049 (2F) -> ROOF-SUPPORT: DONE  · {"error":0,"warning":8,"info":5} · info: PM > select B-049 | info: PM เลือก 1 รายการ | success: PM คัดลอกไป ROOF-SUPPORT 1 ชิ้น
+CMD select C-021
+   info: PM > select C-021
+   info: PM เลือก 1 รายการ
+EXPORT BM-12.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-12 Delete C-021 -> Undo -> Redo: DONE after delete: Nodes 367 · Columns 46 · Beams 633 · after undo: Nodes 367 · Columns 47 · Beams 633 · after redo: Nodes 367 · Columns 46 · Beams 633 · {"error":0,"warning":7,"info":5} · info: PM > select C-021 | info: PM เลือก 1 รายการ | success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด | info: PM ย้อนกลับ: ลบ 1 รายการ | info: PM ทำซ้ำ: ลบ 1 รายการ
+EXPORT BM-13-saved.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+EXPORT BM-13.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-13 Save -> Close -> Reopen (export, reload page, open exported file): DONE reopened CIVILVERSE PRO Module 02 · Structural Modeling CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE — BM-13-saved.cvp.json NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED · {"error":0,"warning":7,"info":5} · 
+CMD select B-001
+   info: PM > select B-001
+   info: PM เลือก 1 รายการ
+CMD select B-001
+   info: PM > select B-001
+   info: PM เลือก 1 รายการ
+EXPORT BM-14.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-14 Display units preset change: DONE presets: SI (kN, m, MPa) / SI (N, mm, MPa) / MKS ไทย (tf, m, ksc) · chose "SI (N, mm, MPa)" · before {"Length (analytical)":"4.000 m","Volume":"0.3200 m³ (provisional)"} · after {"Length (analytical)":"4000.0 mm","Volume":"320000000 mm³ (provisional)"} · {"error":0,"warning":7,"info":5} · info: PM > select B-001 | info: PM เลือก 1 รายการ | info: PM > select B-001 | info: PM เลือก 1 รายการ
+CMD select C-001
+   info: PM > select C-001
+   info: PM เลือก 1 รายการ
+CMD select N-001
+   info: PM > select N-001
+   info: PM เลือก 1 รายการ
+EXPORT BM-15.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-15 Change support (if supported): DONE no support/restraint UI: node Properties {"Restraint":"none (Package 02)"} · {"error":0,"warning":7,"info":5} · info: PM > select C-001 | info: PM เลือก 1 รายการ | info: PM > select N-001 | info: PM เลือก 1 รายการ
+CMD select B-001
+   info: PM > select B-001
+   info: PM เลือก 1 รายการ
+EXPORT BM-16.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-16 Change release (if supported): DONE member Properties: {"End release":"none (Package 02)"} (read-only) · {"error":0,"warning":7,"info":5} · info: PM > select B-001 | info: PM เลือก 1 รายการ
+CMD select B-032
+   info: PM > select B-032
+   info: PM เลือก 1 รายการ
+EXPORT BM-17.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-17 Split beam B-032 at the stair-edge beam end and check the joint: DONE no split/divide command in menus or Properties · {"error":0,"warning":7,"info":5} · info: PM > select B-032 | info: PM เลือก 1 รายการ
+EXPORT BM-18.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-18 Bathroom slab SL-016 level offset -100 -> -150 mm: DONE {"Level offset":"-150 mm","Top of slab":"3.050 m"} · {"error":0,"warning":7,"info":5} · 
+EXPORT BM-19.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-19 Move a wall (if supported): DONE no wall object (Model › Wall = Coming Soon) · {"error":0,"warning":7,"info":5} · 
+CMD select C-021
+   info: PM > select C-021
+   info: PM เลือก 1 รายการ
+EXPORT BM-20.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+BM-20 Delete column C-021 that has connected members: DONE browser dialogs so far: confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:57 PM ต้องการกู้คืนหรือไม่? || confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่? · {"error":0,"warning":7,"info":5} · info: PM > select C-021 | info: PM เลือก 1 รายการ | success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด

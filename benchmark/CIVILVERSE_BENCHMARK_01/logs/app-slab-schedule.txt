@@ -1,0 +1,707 @@
+Member Schedule
+✕
+all (680)
+column (47)
+beam (633)
+Export CSV
+สรุปตามหน้าตัด
+Type	Section	จำนวน	ความยาวรวม (m)	ปริมาตรรวม (m³)	น้ำหนักเหล็ก (kg)
+column	C2 RC 300x300	26	54.600 m	4.9140 m³	—
+column	C1 RC 250x250	16	46.800 m	2.9250 m³	—
+column	SHS-75×75×3.2	5	6.640 m	0.0061 m³	47.9 kg
+beam	B1 RC 200x400	92	187.800 m	15.0240 m³	—
+beam	B2 RC 200x450	18	68.000 m	6.1200 m³	—
+beam	RHS-100×50×3.2	53	38.791 m	0.0357 m³	279.9 kg
+beam	RHS-100×50×2.3	240	191.653 m	0.1282 m³	1006.3 kg
+beam	C-100×50×20×2.3	218	186.400 m	0.0989 m³	776.7 kg
+beam	RB12 round bar (sample)	12	58.852 m	0.0067 m³	52.2 kg
+รายการชิ้นส่วน
+ID	Usage	Story	Section	Length	Volume	Steel mass
+C-001	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-002	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-003	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-004	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-005	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-006	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-007	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-008	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-009	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-010	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-011	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-012	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-013	Column	BASE-SUPPORT → GROUND-FLOOR	C2 RC 300x300	1.000 m	0.0900 m³	—
+C-014	Column	BASE-SUPPORT → GROUND-FLOOR	C1 RC 250x250	1.000 m	0.0625 m³	—
+C-015	Column	BASE-SUPPORT → GROUND-FLOOR	C1 RC 250x250	1.000 m	0.0625 m³	—
+C-016	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-017	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-018	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-019	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-020	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-021	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-022	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-023	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-024	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-025	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-026	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-027	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-028	Column	GROUND-FLOOR → SECOND-FLOOR	C2 RC 300x300	3.200 m	0.2880 m³	—
+C-029	Column	GROUND-FLOOR → SECOND-FLOOR	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-030	Column	GROUND-FLOOR → SECOND-FLOOR	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-031	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-032	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-033	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-034	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-035	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-036	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-037	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-038	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-039	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-040	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-041	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-042	Column	SECOND-FLOOR → ROOF-SUPPORT	C1 RC 250x250	3.200 m	0.2000 m³	—
+C-043	Column	ROOF-SUPPORT → —	SHS-75×75×3.2	1.865 m	0.0017 m³	13.5 kg
+C-044	Column	ROOF-SUPPORT → —	SHS-75×75×3.2	1.865 m	0.0017 m³	13.5 kg
+C-045	Column	SECOND-FLOOR → —	SHS-75×75×3.2	0.970 m	0.0009 m³	7.0 kg
+C-046	Column	SECOND-FLOOR → —	SHS-75×75×3.2	0.970 m	0.0009 m³	7.0 kg
+C-047	Column	SECOND-FLOOR → —	SHS-75×75×3.2	0.970 m	0.0009 m³	7.0 kg
+B-001	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-002	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	1.600 m	0.1280 m³	—
+B-003	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	2.400 m	0.1920 m³	—
+B-004	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-005	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-006	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-007	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-008	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-009	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-010	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-011	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-012	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-013	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-014	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-015	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-016	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-017	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-018	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-019	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	5.600 m	0.4480 m³	—
+B-020	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	5.500 m	0.4400 m³	—
+B-021	Girder (คานหลัก)	GROUND-FLOOR	B1 RC 200x400	5.500 m	0.4400 m³	—
+B-022	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-023	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	1.600 m	0.1440 m³	—
+B-024	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	2.400 m	0.2160 m³	—
+B-025	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-026	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-027	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-028	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-029	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-030	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-031	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-032	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-033	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-034	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-035	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-036	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-037	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-038	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-039	Girder (คานหลัก)	SECOND-FLOOR	B2 RC 200x450	4.000 m	0.3600 m³	—
+B-040	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	0.933 m	0.0747 m³	—
+B-040-1	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	0.933 m	0.0747 m³	—
+B-040-1-1	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	0.933 m	0.0747 m³	—
+B-040-1-1-1	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	0.933 m	0.0747 m³	—
+B-040-1-1-1-1	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	0.933 m	0.0747 m³	—
+B-040-1-1-1-1-1	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	0.933 m	0.0747 m³	—
+B-041	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	5.500 m	0.4400 m³	—
+B-042	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-043	Girder (คานหลัก)	SECOND-FLOOR	B1 RC 200x400	1.500 m	0.1200 m³	—
+B-044	Secondary (คานรอง)	SECOND-FLOOR	B1 RC 200x400	1.500 m	0.1200 m³	—
+B-045	Secondary (คานรอง)	SECOND-FLOOR	B1 RC 200x400	2.400 m	0.1920 m³	—
+B-046	Unsupported (ไม่มีจุดรองรับ)	SECOND-FLOOR	B1 RC 200x400	2.200 m	0.1760 m³	—
+B-047	Unsupported (ไม่มีจุดรองรับ)	SECOND-FLOOR	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-048	Unsupported (ไม่มีจุดรองรับ)	SECOND-FLOOR	B1 RC 200x400	2.500 m	0.2000 m³	—
+B-049	Unsupported (ไม่มีจุดรองรับ)	SECOND-FLOOR	B1 RC 200x400	2.000 m	0.1600 m³	—
+B-050	Unsupported (ไม่มีจุดรองรับ)	—	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-051	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-051-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-051-2	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-051-3	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-051-4	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-052	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-053	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-054	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-055	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-056	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-056-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-056-2	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-056-3	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-056-4	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-057	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-057-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-057-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-057-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-057-1-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-058	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-058-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-058-2	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-058-3	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-058-4	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-059	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-059-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-059-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-059-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-060	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-060-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-060-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-060-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-060-1-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-061	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-062	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-063	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	4.000 m	0.3200 m³	—
+B-064	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-064-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-064-2	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-064-3	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-064-4	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-065	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-065-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-065-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-065-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	1.000 m	0.0800 m³	—
+B-066	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-066-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-066-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-066-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-066-1-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-067	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-067-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-067-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-067-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.960 m	0.0768 m³	—
+B-067-1-1-1-1	Girder (คานหลัก)	ROOF-SUPPORT	B1 RC 200x400	0.160 m	0.0128 m³	—
+B-068	Girder (คานหลัก)	—	RHS-100×50×3.2	1.000 m	0.0009 m³	7.2 kg
+B-069	Girder (คานหลัก)	—	RHS-100×50×3.2	1.000 m	0.0009 m³	7.2 kg
+B-070	Girder (คานหลัก)	—	RHS-100×50×3.2	1.000 m	0.0009 m³	7.2 kg
+B-071	Girder (คานหลัก)	—	RHS-100×50×3.2	1.000 m	0.0009 m³	7.2 kg
+B-072	Secondary (คานรอง)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-073	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-074	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-075	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-076	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-077	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-078	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-079	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-080	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-081	Girder (คานหลัก)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-082	Secondary (คานรอง)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-083	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-084	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-085	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-086	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-087	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-088	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-089	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-090	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-091	Girder (คานหลัก)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-092	Secondary (คานรอง)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-093	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-094	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-095	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-096	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-097	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-098	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-099	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-100	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-101	Girder (คานหลัก)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-102	Secondary (คานรอง)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-103	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-104	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-105	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-106	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-107	Girder (คานหลัก)	—	RHS-100×50×3.2	0.715 m	0.0007 m³	5.2 kg
+B-108	Girder (คานหลัก)	—	RHS-100×50×3.2	0.477 m	0.0004 m³	3.4 kg
+B-109	Girder (คานหลัก)	—	RHS-100×50×3.2	0.953 m	0.0009 m³	6.9 kg
+B-110	Girder (คานหลัก)	—	RHS-100×50×3.2	0.238 m	0.0002 m³	1.7 kg
+B-111	Girder (คานหลัก)	—	RHS-100×50×3.2	1.191 m	0.0011 m³	8.6 kg
+B-112	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-113	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-114	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-115	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-116	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-117	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-118	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-119	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-120	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-121	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-122	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-123	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-124	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-125	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-126	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-127	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-128	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-129	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-130	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-131	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-132	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-133	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-134	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-135	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-136	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-137	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-138	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-139	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-140	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-141	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-142	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-143	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-144	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-145	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-146	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-147	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-148	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-149	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-150	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-151	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-152	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-153	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-154	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-155	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-156	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-157	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-158	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-159	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-160	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-161	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-162	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-163	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-164	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-165	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-166	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-167	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-168	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-169	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-170	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-171	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-172	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-173	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-174	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-175	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-176	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-177	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-178	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-179	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-180	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-181	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-182	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-183	Girder (คานหลัก)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-184	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-185	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-186	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-187	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-188	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-189	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-190	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-191	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-192	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-193	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-194	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-195	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-196	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-197	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-198	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-199	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-200	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-201	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-202	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-203	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-204	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-205	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-206	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-207	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-208	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-209	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-210	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-211	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-212	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-213	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-214	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-215	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-216	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-217	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-218	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-219	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-220	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-221	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-222	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-223	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-224	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-225	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-226	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-227	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-228	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-229	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-230	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-231	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-232	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-233	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-234	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-235	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-236	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-237	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-238	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-239	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-240	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-241	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-242	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-243	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-244	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-245	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-246	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-247	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-248	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-249	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-250	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-251	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-252	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-253	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-254	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-255	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-256	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-257	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-258	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-259	Secondary (คานรอง)	—	RHS-100×50×2.3	0.706 m	0.0005 m³	3.7 kg
+B-260	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-261	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-262	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-263	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-264	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-265	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-266	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-267	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-268	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-269	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-270	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-271	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-272	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-273	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-274	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-275	Secondary (คานรอง)	—	RHS-100×50×2.3	0.530 m	0.0004 m³	2.8 kg
+B-276	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-277	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-278	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-279	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-280	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-281	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-282	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-283	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-284	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-285	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-286	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-287	Secondary (คานรอง)	—	RHS-100×50×2.3	0.353 m	0.0002 m³	1.9 kg
+B-288	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-289	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-290	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-291	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-292	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-293	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-294	Secondary (คานรอง)	—	RHS-100×50×2.3	0.883 m	0.0006 m³	4.6 kg
+B-295	Secondary (คานรอง)	—	RHS-100×50×2.3	0.177 m	0.0001 m³	0.9 kg
+B-296	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-297	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-298	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-299	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-300	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-301	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-302	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-303	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-304	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-305	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-306	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-307	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-308	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-309	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-310	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-311	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-312	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-313	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-314	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-315	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-316	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-317	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-318	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-319	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-320	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-321	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-322	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-323	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-324	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-325	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-326	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-327	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-328	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-329	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-330	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-331	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-332	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-333	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-334	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-335	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-336	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-337	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-338	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-339	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-340	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-341	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-342	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-343	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-344	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-345	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-346	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-347	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-348	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-349	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-350	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-351	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-352	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-353	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-354	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-355	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-356	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-357	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-358	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-359	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-360	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-361	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-362	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-363	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-364	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-365	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-366	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-367	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-368	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-369	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-370	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-371	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-372	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-373	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-374	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-375	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-376	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-377	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-378	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-379	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-380	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-381	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-382	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-383	Secondary (คานรอง)	—	C-100×50×20×2.3	0.320 m	0.0002 m³	1.3 kg
+B-384	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-385	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-386	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-387	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-388	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-389	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-390	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-391	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-392	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-393	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-394	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-395	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-396	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-397	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-398	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-399	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-400	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-401	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-402	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-403	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-404	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-405	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-406	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-407	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-408	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-409	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-410	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-411	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-412	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-413	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-414	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-415	Secondary (คานรอง)	—	C-100×50×20×2.3	0.480 m	0.0003 m³	2.0 kg
+B-416	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-417	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-418	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-419	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-420	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-421	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-422	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-423	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-424	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-425	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-426	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-427	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-428	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-429	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-430	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-431	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-432	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-433	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-434	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-435	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-436	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-437	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-438	Secondary (คานรอง)	—	C-100×50×20×2.3	0.960 m	0.0005 m³	4.0 kg
+B-439	Secondary (คานรอง)	—	C-100×50×20×2.3	0.640 m	0.0003 m³	2.7 kg
+B-440	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-441	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-442	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-443	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-444	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-445	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-446	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-447	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-448	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-449	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-450	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-451	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-452	Secondary (คานรอง)	—	C-100×50×20×2.3	1.000 m	0.0005 m³	4.2 kg
+B-453	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-454	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-455	Secondary (คานรอง)	—	C-100×50×20×2.3	0.800 m	0.0004 m³	3.3 kg
+B-456	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-457	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-458	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-459	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-460	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-461	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-462	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-463	Secondary (คานรอง)	—	RB12 round bar (sample)	4.525 m	0.0005 m³	4.0 kg
+B-464	Cantilever (คานยื่น)	—	RHS-100×50×3.2	0.300 m	0.0003 m³	2.2 kg
+B-465	Girder (คานหลัก)	—	RHS-100×50×3.2	0.933 m	0.0009 m³	6.7 kg
+B-466	Girder (คานหลัก)	—	RHS-100×50×3.2	0.933 m	0.0009 m³	6.7 kg
+B-467	Girder (คานหลัก)	—	RHS-100×50×3.2	0.933 m	0.0009 m³	6.7 kg
+B-468	Girder (คานหลัก)	—	RHS-100×50×3.2	0.933 m	0.0009 m³	6.7 kg
+B-469	Girder (คานหลัก)	—	RHS-100×50×3.2	0.267 m	0.0002 m³	1.9 kg
+B-470	Girder (คานหลัก)	—	RHS-100×50×3.2	0.667 m	0.0006 m³	4.8 kg
+B-471	Girder (คานหลัก)	—	RHS-100×50×3.2	0.933 m	0.0009 m³	6.7 kg
+B-472	Cantilever (คานยื่น)	—	RHS-100×50×3.2	0.300 m	0.0003 m³	2.2 kg
+B-473	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-474	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-475	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-476	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-477	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-478	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-479	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-480	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-481	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-482	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-483	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-484	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-485	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-486	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-487	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-488	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-489	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-490	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-491	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-492	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-493	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-494	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-495	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-496	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-497	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-498	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-499	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-500	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-501	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-502	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-503	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-504	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-505	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-506	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-507	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-508	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-509	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-510	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-511	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-512	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-513	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-514	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-515	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-516	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-517	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-518	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-519	Secondary (คานรอง)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-520	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-521	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-522	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-523	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-524	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-525	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-526	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-527	Girder (คานหลัก)	—	RHS-100×50×2.3	0.931 m	0.0006 m³	4.9 kg
+B-528	Secondary (คานรอง)	—	RHS-100×50×2.3	0.305 m	0.0002 m³	1.6 kg
+B-529	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-530	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-531	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-532	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-533	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-534	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-535	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-536	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-537	Cantilever (คานยื่น)	SECOND-FLOOR	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-538	Cantilever (คานยื่น)	SECOND-FLOOR	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-539	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-540	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-541	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-542	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-543	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-544	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-545	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-546	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-547	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-548	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-549	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-550	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-551	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-552	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-553	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-554	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-555	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-556	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-557	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-558	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-559	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-560	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-561	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-562	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-563	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-564	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-565	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-566	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-567	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-568	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-569	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-570	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-571	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-572	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-573	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-574	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-575	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-576	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-577	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-578	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-579	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-580	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-581	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-582	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-583	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-584	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-585	Secondary (คานรอง)	—	C-100×50×20×2.3	0.933 m	0.0005 m³	3.9 kg
+B-586	Cantilever (คานยื่น)	—	C-100×50×20×2.3	0.300 m	0.0002 m³	1.3 kg
+B-587	Secondary (คานรอง)	—	RB12 round bar (sample)	5.662 m	0.0006 m³	5.0 kg
+B-588	Secondary (คานรอง)	—	RB12 round bar (sample)	5.662 m	0.0006 m³	5.0 kg
+B-589	Secondary (คานรอง)	—	RB12 round bar (sample)	5.662 m	0.0006 m³	5.0 kg
+B-590	Secondary (คานรอง)	—	RB12 round bar (sample)	5.662 m	0.0006 m³	5.0 kg
+พื้น Export CSV
+ชนิด	จำนวน	พื้นที่สุทธิ	คอนกรีตหล่อในที่ (m³)
+พื้นวางบนดิน	3	42.40 m²	4.2400 m³
+พื้นหล่อในที่ (บนคาน)	14	188.76 m²	22.6512 m³
+
+พื้นสำเร็จรูป: คอนกรีตหล่อในที่ = topping เท่านั้น · พื้นที่แผ่นพื้น = พื้นที่สุทธิ · ขอบพื้นตามที่วาด ยังไม่หักส่วนที่ซ้อนกับคาน/เสา
+
+Length = ความยาว analytical (จุดต่อถึงจุดต่อ) · ปริมาตร = พื้นที่หน้าตัด × ความยาวสุทธิของชิ้นส่วนจริง (รวม level offset หัก end offset) เป็นปริมาณจากโมเดลแบบ provisional ยังไม่หักส่วนที่ซ้อนกันที่จุดต่อ ใช้ตรวจโมเดลเท่านั้น ไม่ใช่ BOQ · Usage จำแนกจากการเชื่อมต่อของโมเดล ไม่ใช่ผลวิเคราะห์

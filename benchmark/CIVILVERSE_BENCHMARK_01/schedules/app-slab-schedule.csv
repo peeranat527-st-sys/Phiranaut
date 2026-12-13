@@ -1,0 +1,19 @@
+﻿ID,Name,Kind,Story,Top (m),Thickness (mm),Topping (mm),Openings,Net area (m²),Cast concrete (m³)
+SL-001,,castInPlace,GROUND-FLOOR,-0.05,120,,0,16.0000,1.92
+SL-002,,castInPlace,GROUND-FLOOR,-0.05,120,,0,16.0000,1.92
+SL-003,,castInPlace,GROUND-FLOOR,-0.05,120,,0,16.0000,1.92
+SL-004,,castInPlace,GROUND-FLOOR,-0.05,120,,0,16.0000,1.92
+SL-005,,castInPlace,GROUND-FLOOR,-0.05,120,,0,16.0000,1.92
+SL-006,,castInPlace,GROUND-FLOOR,-0.05,120,,0,16.0000,1.92
+SL-007,,onGround,GROUND-FLOOR,-0.15,100,,0,30.8000,3.08
+SL-008,,onGround,GROUND-FLOOR,-0.1,100,,0,3.6000,0.36
+SL-009,,onGround,GROUND-FLOOR,-0.1,100,,0,8.0000,0.8
+SL-010,,castInPlace,SECOND-FLOOR,3.2,120,,0,16.0000,1.92
+SL-011,,castInPlace,SECOND-FLOOR,3.2,120,,0,16.0000,1.92
+SL-012,,castInPlace,SECOND-FLOOR,3.2,120,,0,9.4000,1.128
+SL-013,,castInPlace,SECOND-FLOOR,3.2,120,,1,15.7600,1.8912
+SL-014,,castInPlace,SECOND-FLOOR,3.2,120,,0,16.0000,1.92
+SL-015,,castInPlace,SECOND-FLOOR,3.2,120,,0,11.0000,1.32
+SL-016,,castInPlace,SECOND-FLOOR,3.1,120,,0,5.0000,0.6
+SL-017,,castInPlace,SECOND-FLOOR,3.1,120,,0,3.6000,0.432
+"# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ. Slab boundary as drawn; overlap with beams/columns not deducted. Precast: concrete = topping only."

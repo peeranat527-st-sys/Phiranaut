@@ -1,0 +1,107 @@
+{
+ "C-016": {
+  "Section size": "300 × 300 mm",
+  "Length (analytical)": "3.200 m",
+  "Clear length (physical)": "3.200 m",
+  "Volume": "0.2880 m³ (provisional)",
+  "Mass (steel)": null,
+  "Structural Usage": null,
+  "End release": "none (Package 02)"
+ },
+ "B-001": {
+  "Section size": "200 × 400 mm",
+  "Length (analytical)": "4.000 m",
+  "Clear length (physical)": "4.000 m",
+  "Volume": "0.3200 m³ (provisional)",
+  "Mass (steel)": null,
+  "Structural Usage": "Girder (คานหลัก)\nอัตโนมัติ (Girder (คานหลัก))\nGirder (คานหลัก)\nSecondary (คานรอง)\nCantilever (คานยื่น)",
+  "End release": "none (Package 02)"
+ },
+ "B-112": {
+  "Section size": "RHS 100×50×2.3 mm",
+  "Length (analytical)": "0.883 m",
+  "Clear length (physical)": "0.883 m",
+  "Volume": "0.0006 m³ (provisional)",
+  "Mass (steel)": "4.6 kg (provisional)",
+  "Structural Usage": "Secondary (คานรอง)\nอัตโนมัติ (Secondary (คานรอง))\nGirder (คานหลัก)\nSecondary (คานรอง)\nCantilever (คานยื่น)",
+  "End release": "none (Package 02)"
+ },
+ "B-296": {
+  "Section size": "lippedChannel 100×50×20×2.3 mm",
+  "Length (analytical)": "0.960 m",
+  "Clear length (physical)": "0.960 m",
+  "Volume": "0.0005 m³ (provisional)",
+  "Mass (steel)": "4.0 kg (provisional)",
+  "Structural Usage": "Secondary (คานรอง)\nอัตโนมัติ (Secondary (คานรอง))\nGirder (คานหลัก)\nSecondary (คานรอง)\nCantilever (คานยื่น)",
+  "End release": "R-PIN (Package 02)"
+ },
+ "B-072": {
+  "Section size": "RHS 100×50×3.2 mm",
+  "Length (analytical)": "1.191 m",
+  "Clear length (physical)": "1.191 m",
+  "Volume": "0.0011 m³ (provisional)",
+  "Mass (steel)": "8.6 kg (provisional)",
+  "Structural Usage": "Secondary (คานรอง)\nอัตโนมัติ (Secondary (คานรอง))\nGirder (คานหลัก)\nSecondary (คานรอง)\nCantilever (คานยื่น)",
+  "End release": "none (Package 02)"
+ },
+ "C-043": {
+  "Section size": "SHS 75×3.2 mm",
+  "Length (analytical)": "1.865 m",
+  "Clear length (physical)": "1.865 m",
+  "Volume": "0.0017 m³ (provisional)",
+  "Mass (steel)": "13.5 kg (provisional)",
+  "Structural Usage": null,
+  "End release": "R-PIN (Package 02)"
+ },
+ "B-046": {
+  "Section size": "200 × 400 mm",
+  "Length (analytical)": "2.200 m",
+  "Clear length (physical)": "2.200 m",
+  "Volume": "0.1760 m³ (provisional)",
+  "Mass (steel)": null,
+  "Structural Usage": "Unsupported (ไม่มีจุดรองรับ)\nอัตโนมัติ (Unsupported (ไม่มีจุดรองรับ))\nGirder (คานหลัก)\nSecondary (คานรอง)\nCantilever (คานยื่น)",
+  "End release": "none (Package 02)"
+ },
+ "SL-001": {
+  "Top of slab": "-0.050 m",
+  "Thickness": "120 mm",
+  "Net area": "16.00 m²",
+  "Concrete": "1.9200 m³ (provisional)"
+ },
+ "SL-013": {
+  "Top of slab": "3.200 m",
+  "Thickness": "120 mm",
+  "Net area": "15.76 m²",
+  "Concrete": "1.8912 m³ (provisional)"
+ },
+ "SL-012": {
+  "Top of slab": "3.200 m",
+  "Thickness": "120 mm",
+  "Net area": "9.40 m²",
+  "Concrete": "1.1280 m³ (provisional)"
+ },
+ "SL-016": {
+  "Top of slab": "3.100 m",
+  "Thickness": "120 mm",
+  "Net area": "5.00 m²",
+  "Concrete": "0.6000 m³ (provisional)"
+ },
+ "B-001 with offset start 0.15 m": {
+  "Section size": "200 × 400 mm",
+  "Length (analytical)": "4.000 m",
+  "Clear length (physical)": "3.850 m",
+  "Volume": "0.3080 m³ (provisional)",
+  "Mass (steel)": null,
+  "Structural Usage": "Girder (คานหลัก)\nอัตโนมัติ (Girder (คานหลัก))\nGirder (คานหลัก)\nSecondary (คานรอง)\nCantilever (คานยื่น)",
+  "End release": "none (Package 02)"
+ },
+ "B-001 with offset start 0.15 m and level offset start -0.10 m": {
+  "Section size": "200 × 400 mm",
+  "Length (analytical)": "4.000 m",
+  "Clear length (physical)": "3.851 m",
+  "Volume": "0.3081 m³ (provisional)",
+  "Mass (steel)": null,
+  "Structural Usage": "Girder (คานหลัก)\nอัตโนมัติ (Girder (คานหลัก))\nGirder (คานหลัก)\nSecondary (คานรอง)\nCantilever (คานยื่น)",
+  "End release": "none (Package 02)"
+ }
+}

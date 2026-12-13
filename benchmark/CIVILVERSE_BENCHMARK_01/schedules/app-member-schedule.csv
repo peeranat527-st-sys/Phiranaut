@@ -1,0 +1,682 @@
+﻿ID,Type,Usage,Story,Section,Analytical length (m),Volume (m³),Steel mass (kg),Quantity status
+C-001,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-002,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-003,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-004,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-005,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-006,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-007,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-008,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-009,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-010,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-011,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-012,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-013,column,Column,BASE-SUPPORT → GROUND-FLOOR,C2 RC 300x300,1,0.09,,provisional
+C-014,column,Column,BASE-SUPPORT → GROUND-FLOOR,C1 RC 250x250,1,0.0625,,provisional
+C-015,column,Column,BASE-SUPPORT → GROUND-FLOOR,C1 RC 250x250,1,0.0625,,provisional
+C-016,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-017,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-018,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-019,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-020,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-021,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-022,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-023,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-024,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-025,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-026,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-027,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-028,column,Column,GROUND-FLOOR → SECOND-FLOOR,C2 RC 300x300,3.2,0.288,,provisional
+C-029,column,Column,GROUND-FLOOR → SECOND-FLOOR,C1 RC 250x250,3.2,0.2,,provisional
+C-030,column,Column,GROUND-FLOOR → SECOND-FLOOR,C1 RC 250x250,3.2,0.2,,provisional
+C-031,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-032,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-033,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-034,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-035,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-036,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-037,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-038,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-039,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-040,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-041,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-042,column,Column,SECOND-FLOOR → ROOF-SUPPORT,C1 RC 250x250,3.2,0.2,,provisional
+C-043,column,Column,ROOF-SUPPORT → —,SHS-75×75×3.2,1.86523063262,0.0017142215606,13.4566392507,provisional
+C-044,column,Column,ROOF-SUPPORT → —,SHS-75×75×3.2,1.86523063262,0.0017142215606,13.4566392507,provisional
+C-045,column,Column,SECOND-FLOOR → —,SHS-75×75×3.2,0.969798393897,0.000891283515927,6.99657560002,provisional
+C-046,column,Column,SECOND-FLOOR → —,SHS-75×75×3.2,0.969798393897,0.000891283515927,6.99657560002,provisional
+C-047,column,Column,SECOND-FLOOR → —,SHS-75×75×3.2,0.969798393897,0.000891283515927,6.99657560002,provisional
+B-001,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-002,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,1.6,0.128,,provisional
+B-003,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,2.4,0.192,,provisional
+B-004,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-005,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-006,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-007,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-008,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-009,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-010,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-011,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-012,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-013,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-014,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-015,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-016,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-017,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-018,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-019,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,5.6,0.448,,provisional
+B-020,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,5.5,0.44,,provisional
+B-021,beam,Girder (คานหลัก),GROUND-FLOOR,B1 RC 200x400,5.5,0.44,,provisional
+B-022,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-023,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,1.6,0.144,,provisional
+B-024,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,2.4,0.216,,provisional
+B-025,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-026,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-027,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-028,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-029,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-030,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-031,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-032,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-033,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-034,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-035,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-036,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-037,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-038,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-039,beam,Girder (คานหลัก),SECOND-FLOOR,B2 RC 200x450,4,0.36,,provisional
+B-040,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,0.933333333333,0.0746666666667,,provisional
+B-040-1,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,0.933333333333,0.0746666666667,,provisional
+B-040-1-1,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,0.933333333333,0.0746666666667,,provisional
+B-040-1-1-1,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,0.933333333333,0.0746666666667,,provisional
+B-040-1-1-1-1,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,0.933333333333,0.0746666666667,,provisional
+B-040-1-1-1-1-1,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,0.933333333333,0.0746666666667,,provisional
+B-041,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,5.5,0.44,,provisional
+B-042,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-043,beam,Girder (คานหลัก),SECOND-FLOOR,B1 RC 200x400,1.5,0.12,,provisional
+B-044,beam,Secondary (คานรอง),SECOND-FLOOR,B1 RC 200x400,1.5,0.12,,provisional
+B-045,beam,Secondary (คานรอง),SECOND-FLOOR,B1 RC 200x400,2.4,0.192,,provisional
+B-046,beam,Unsupported (ไม่มีจุดรองรับ),SECOND-FLOOR,B1 RC 200x400,2.2,0.176,,provisional
+B-047,beam,Unsupported (ไม่มีจุดรองรับ),SECOND-FLOOR,B1 RC 200x400,4,0.32,,provisional
+B-048,beam,Unsupported (ไม่มีจุดรองรับ),SECOND-FLOOR,B1 RC 200x400,2.5,0.2,,provisional
+B-049,beam,Unsupported (ไม่มีจุดรองรับ),SECOND-FLOOR,B1 RC 200x400,2,0.16,,provisional
+B-050,beam,Unsupported (ไม่มีจุดรองรับ),—,B1 RC 200x400,4,0.32,,provisional
+B-051,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-051-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-051-2,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-051-3,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-051-4,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-052,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,4,0.32,,provisional
+B-053,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,4,0.32,,provisional
+B-054,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,4,0.32,,provisional
+B-055,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,4,0.32,,provisional
+B-056,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-056-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-056-2,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-056-3,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-056-4,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-057,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-057-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-057-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-057-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-057-1-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-058,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-058-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-058-2,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-058-3,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-058-4,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-059,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-059-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-059-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-059-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-060,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-060-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-060-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-060-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-060-1-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-061,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,4,0.32,,provisional
+B-062,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,4,0.32,,provisional
+B-063,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,4,0.32,,provisional
+B-064,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-064-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-064-2,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-064-3,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-064-4,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-065,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-065-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-065-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-065-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,1,0.08,,provisional
+B-066,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-066-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-066-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-066-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-066-1-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-067,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-067-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-067-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-067-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.96,0.0768,,provisional
+B-067-1-1-1-1,beam,Girder (คานหลัก),ROOF-SUPPORT,B1 RC 200x400,0.16,0.0128,,provisional
+B-068,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1,0.00091904,7.214464,provisional
+B-069,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1,0.00091904,7.214464,provisional
+B-070,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1,0.00091904,7.214464,provisional
+B-071,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1,0.00091904,7.214464,provisional
+B-072,beam,Secondary (คานรอง),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-073,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-074,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-075,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-076,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-077,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-078,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-079,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-080,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-081,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-082,beam,Secondary (คานรอง),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-083,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-084,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-085,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-086,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-087,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-088,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-089,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-090,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-091,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-092,beam,Secondary (คานรอง),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-093,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-094,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-095,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-096,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-097,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-098,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-099,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-100,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-101,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-102,beam,Secondary (คานรอง),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-103,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-104,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-105,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-106,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-107,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.714771871652,0.000656903940923,5.15669593625,provisional
+B-108,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.476514581101,0.000437935960616,3.43779729083,provisional
+B-109,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.953029162203,0.000875871921231,6.87559458166,provisional
+B-110,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.238257290551,0.000218967980308,1.71889864542,provisional
+B-111,beam,Girder (คานหลัก),—,RHS-100×50×3.2,1.19128645275,0.00109483990154,8.59449322708,provisional
+B-112,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-113,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-114,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-115,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-116,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-117,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-118,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-119,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-120,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-121,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-122,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-123,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-124,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-125,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-126,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-127,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-128,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-129,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-130,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-131,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-132,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-133,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-134,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-135,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-136,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-137,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-138,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-139,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-140,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-141,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-142,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-143,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-144,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-145,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-146,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-147,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-148,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-149,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-150,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-151,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-152,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-153,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-154,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-155,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-156,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-157,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-158,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-159,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-160,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-161,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-162,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-163,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-164,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-165,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-166,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-167,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-168,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-169,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-170,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-171,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-172,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-173,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-174,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-175,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-176,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-177,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-178,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-179,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-180,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-181,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-182,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-183,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-184,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-185,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-186,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-187,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-188,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-189,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-190,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-191,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-192,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-193,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-194,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-195,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-196,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-197,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-198,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-199,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-200,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-201,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-202,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-203,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-204,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-205,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-206,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-207,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-208,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-209,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-210,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-211,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-212,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-213,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-214,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-215,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-216,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-217,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-218,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-219,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-220,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-221,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-222,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-223,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-224,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-225,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-226,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-227,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-228,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-229,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-230,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-231,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-232,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-233,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-234,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-235,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-236,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-237,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-238,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-239,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-240,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-241,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-242,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-243,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-244,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-245,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-246,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-247,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-248,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-249,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-250,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-251,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-252,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-253,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-254,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-255,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-256,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-257,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-258,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-259,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.706161868136,0.000472309303884,3.70762803549,provisional
+B-260,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-261,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-262,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-263,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-264,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-265,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-266,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-267,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-268,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-269,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-270,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-271,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-272,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-273,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-274,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-275,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.529621401102,0.000354231977913,2.78072102662,provisional
+B-276,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-277,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-278,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-279,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-280,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-281,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-282,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-283,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-284,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-285,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-286,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-287,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.353080934068,0.000236154651942,1.85381401775,provisional
+B-288,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-289,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-290,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-291,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-292,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-293,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-294,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.88270233517,0.000590386629855,4.63453504436,provisional
+B-295,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.176540467034,0.000118077325971,0.926907008873,provisional
+B-296,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-297,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-298,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-299,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-300,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-301,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-302,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-303,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-304,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-305,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-306,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-307,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-308,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-309,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-310,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-311,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-312,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-313,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-314,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-315,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-316,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-317,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-318,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-319,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-320,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-321,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-322,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-323,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-324,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-325,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-326,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-327,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-328,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-329,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-330,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-331,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-332,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-333,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-334,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-335,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-336,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-337,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-338,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-339,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-340,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-341,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-342,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-343,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-344,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-345,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-346,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-347,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-348,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-349,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-350,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-351,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-352,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-353,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-354,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-355,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-356,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-357,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-358,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-359,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-360,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-361,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-362,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-363,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-364,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-365,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-366,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-367,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-368,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-369,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-370,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-371,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-372,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-373,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-374,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-375,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-376,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-377,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-378,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-379,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-380,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-381,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-382,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-383,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.32,0.0001698688,1.33347008,provisional
+B-384,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-385,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-386,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-387,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-388,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-389,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-390,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-391,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-392,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-393,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-394,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-395,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-396,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-397,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-398,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-399,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-400,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-401,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-402,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-403,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-404,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-405,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-406,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-407,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-408,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-409,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-410,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-411,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-412,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-413,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-414,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-415,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.48,0.0002548032,2.00020512,provisional
+B-416,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-417,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-418,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-419,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-420,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-421,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-422,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-423,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-424,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-425,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-426,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-427,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-428,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-429,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-430,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-431,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-432,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-433,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-434,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-435,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-436,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-437,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-438,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.96,0.0005096064,4.00041024,provisional
+B-439,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.64,0.0003397376,2.66694016,provisional
+B-440,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-441,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-442,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-443,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-444,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-445,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-446,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-447,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-448,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-449,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-450,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-451,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-452,beam,Secondary (คานรอง),—,C-100×50×20×2.3,1,0.00053084,4.167094,provisional
+B-453,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-454,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-455,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.8,0.000424672,3.3336752,provisional
+B-456,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-457,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-458,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-459,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-460,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-461,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-462,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-463,beam,Secondary (คานรอง),—,RB12 round bar (sample),4.52538233886,0.000511808684776,4.01769817549,provisional
+B-464,beam,Cantilever (คานยื่น),—,RHS-100×50×3.2,0.3,0.000275712,2.1643392,provisional
+B-465,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.933333333333,0.000857770666667,6.73349973333,provisional
+B-466,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.933333333333,0.000857770666667,6.73349973333,provisional
+B-467,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.933333333333,0.000857770666667,6.73349973333,provisional
+B-468,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.933333333333,0.000857770666667,6.73349973333,provisional
+B-469,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.266666666667,0.000245077333333,1.92385706667,provisional
+B-470,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.666666666667,0.000612693333333,4.80964266667,provisional
+B-471,beam,Girder (คานหลัก),—,RHS-100×50×3.2,0.933333333333,0.000857770666667,6.73349973333,provisional
+B-472,beam,Cantilever (คานยื่น),—,RHS-100×50×3.2,0.3,0.000275712,2.1643392,provisional
+B-473,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-474,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-475,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-476,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-477,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-478,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-479,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-480,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-481,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-482,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-483,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-484,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-485,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-486,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-487,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-488,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-489,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-490,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-491,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-492,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-493,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-494,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-495,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-496,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-497,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-498,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-499,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-500,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-501,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-502,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-503,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-504,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-505,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-506,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-507,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-508,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-509,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-510,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-511,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-512,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-513,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-514,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-515,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-516,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-517,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-518,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-519,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-520,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-521,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-522,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-523,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-524,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-525,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-526,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-527,beam,Girder (คานหลัก),—,RHS-100×50×2.3,0.930807727562,0.000622561440503,4.88710730794,provisional
+B-528,beam,Secondary (คานรอง),—,RHS-100×50×2.3,0.304627983566,0.000203747380528,1.59941693715,provisional
+B-529,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-530,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-531,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-532,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-533,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-534,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-535,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-536,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-537,beam,Cantilever (คานยื่น),SECOND-FLOOR,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-538,beam,Cantilever (คานยื่น),SECOND-FLOOR,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-539,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-540,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-541,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-542,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-543,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-544,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-545,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-546,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-547,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-548,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-549,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-550,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-551,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-552,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-553,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-554,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-555,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-556,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-557,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-558,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-559,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-560,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-561,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-562,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-563,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-564,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-565,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-566,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-567,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-568,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-569,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-570,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-571,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-572,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-573,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-574,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-575,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-576,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-577,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-578,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-579,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-580,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-581,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-582,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-583,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-584,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-585,beam,Secondary (คานรอง),—,C-100×50×20×2.3,0.933333333333,0.000495450666667,3.88928773333,provisional
+B-586,beam,Cantilever (คานยื่น),—,C-100×50×20×2.3,0.3,0.000159252,1.2501282,provisional
+B-587,beam,Secondary (คานรอง),—,RB12 round bar (sample),5.66229812319,0.000640390830705,5.02706802104,provisional
+B-588,beam,Secondary (คานรอง),—,RB12 round bar (sample),5.66229812319,0.000640390830705,5.02706802104,provisional
+B-589,beam,Secondary (คานรอง),—,RB12 round bar (sample),5.66229812319,0.000640390830705,5.02706802104,provisional
+B-590,beam,Secondary (คานรอง),—,RB12 round bar (sample),5.66229812319,0.000640390830705,5.02706802104,provisional
+"# Model quantity from CIVILVERSE PRO: provisional, not verified, not a BOQ. Overlaps at joints are not deducted."

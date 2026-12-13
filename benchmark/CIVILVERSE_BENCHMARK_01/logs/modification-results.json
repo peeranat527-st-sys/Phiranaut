@@ -1,0 +1,403 @@
+{
+ "results": [
+  {
+   "id": "BM-01",
+   "title": "Column C1 250x250 -> C2 300x300 (Select All Instances + Section)",
+   "msgs": [
+    "info: PM > select C-031",
+    "info: PM เลือก 1 รายการ",
+    "info: PM เลือก 16 ชิ้นที่ชนิดและหน้าตัดเดียวกัน ทั้งโครงการ"
+   ],
+   "status": "DONE",
+   "note": "",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 8.8
+  },
+  {
+   "id": "BM-02",
+   "title": "Beam B1 200x400 -> B3 250x500 (Select All Instances + Section)",
+   "msgs": [
+    "info: PM > select B-001",
+    "info: PM เลือก 1 รายการ",
+    "info: PM เลือก 92 ชิ้นที่ชนิดและหน้าตัดเดียวกัน ทั้งโครงการ"
+   ],
+   "status": "DONE",
+   "note": "",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 7.7
+  },
+  {
+   "id": "BM-03",
+   "title": "Slab SL-001 thickness 120 -> 150 mm",
+   "msgs": [],
+   "status": "DONE",
+   "note": "{\"Thickness\":\"150 mm\",\"Concrete\":\"2.4000 m³ (provisional)\"}",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 8.2
+  },
+  {
+   "id": "BM-04",
+   "title": "SECOND-FLOOR elevation 3.20 -> 3.50 m",
+   "msgs": [],
+   "status": "DONE",
+   "note": "{\"Elevation\":\"3.5 m\",\"Story height\":\"2.900 m\",\"Objects\":\"31 จุดต่อ, 83 ชิ้นส่วน, 8 พื้น (พื้นเลื่อนตามระดับชั้นเสมอ)\"}",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 7.7
+  },
+  {
+   "id": "BM-05",
+   "title": "Grid B 4.00 -> 4.50 m (Grid dialog, after members exist)",
+   "msgs": [
+    "warning: PM ย้ายจุดต่อ 33 จุดตามกริด"
+   ],
+   "status": "DONE",
+   "note": "grid X table: Label Coord (m) Spacing Refs — 40 ✕ 2.200 m 3 ✕ 2.300 m 33 ✕ 1.100 m 24 ✕ 2.400 m 29 ✕",
+   "validation": {
+    "error": 0,
+    "warning": 19,
+    "info": 5
+   },
+   "seconds": 8.4
+  },
+  {
+   "id": "BM-06",
+   "title": "Move column C-021 (B/2, GF->2F) by dX +0.30 m",
+   "msgs": [
+    "info: PM > select C-021",
+    "info: PM เลือก 1 รายการ",
+    "success: PM ย้าย 1 ชิ้น"
+   ],
+   "status": "DONE",
+   "note": "",
+   "validation": {
+    "error": 0,
+    "warning": 8,
+    "info": 5
+   },
+   "seconds": 9.1
+  },
+  {
+   "id": "BM-07",
+   "title": "Add opening 0.6 x 0.6 m in GF slab SL-001",
+   "msgs": [
+    "success: PM เพิ่มช่องเปิด OP-002 ในพื้น SL-001"
+   ],
+   "status": "DONE",
+   "note": "{\"Net area\":\"15.64 m²\",\"Concrete\":\"1.8768 m³ (provisional)\"}",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 10.4
+  },
+  {
+   "id": "BM-08",
+   "title": "Change roof slope 25 -> 30 deg (no edit for a generated roof: try generating again)",
+   "msgs": [
+    "info: PM > select B-112",
+    "info: PM เลือก 1 รายการ",
+    "error: PM สร้างโครงหลังคาเหล็กปั้นหยา (Hip): มีชิ้นส่วน C-043 อยู่ที่ตำแหน่งดั้งแล้ว"
+   ],
+   "status": "DONE",
+   "note": "rafter B-112 Properties has no slope field: {\"Section size\":\"RHS 100×50×2.3 mm\",\"Length (analytical)\":\"0.883 m\"}",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 12.1
+  },
+  {
+   "id": "BM-09",
+   "title": "Purlin section C-100x50x20x2.3 -> RHS-100x50x2.3 (all purlins)",
+   "msgs": [
+    "info: PM > select B-296",
+    "info: PM เลือก 1 รายการ",
+    "info: PM เลือก 218 ชิ้นที่ชนิดและหน้าตัดเดียวกัน ทั้งโครงการ"
+   ],
+   "status": "DONE",
+   "note": "",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 7.7
+  },
+  {
+   "id": "BM-10",
+   "title": "Material: copy concrete, assign copy to column C-016",
+   "msgs": [
+    "info: PM > select C-016",
+    "info: PM เลือก 1 รายการ"
+   ],
+   "status": "DONE",
+   "note": "options: Concrete fc′ 240 ksc cylinder (SAMPLE) / SD40 deformed bar (SAMPLE) / SR24 round bar (SAMPLE) / Structural steel SS400 (SAMPLE) / Concrete fc′ 240 ksc cylinder (SAMPLE) (สำเนา)",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 7
+   },
+   "seconds": 9.6
+  },
+  {
+   "id": "BM-11",
+   "title": "Copy to Stories: bath beam B-049 (2F) -> ROOF-SUPPORT",
+   "msgs": [
+    "info: PM > select B-049",
+    "info: PM เลือก 1 รายการ",
+    "success: PM คัดลอกไป ROOF-SUPPORT 1 ชิ้น"
+   ],
+   "status": "DONE",
+   "note": "",
+   "validation": {
+    "error": 0,
+    "warning": 8,
+    "info": 5
+   },
+   "seconds": 9
+  },
+  {
+   "id": "BM-12",
+   "title": "Delete C-021 -> Undo -> Redo",
+   "msgs": [
+    "info: PM > select C-021",
+    "info: PM เลือก 1 รายการ",
+    "success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด",
+    "info: PM ย้อนกลับ: ลบ 1 รายการ",
+    "info: PM ทำซ้ำ: ลบ 1 รายการ"
+   ],
+   "status": "DONE",
+   "note": "after delete: Nodes 367 · Columns 46 · Beams 633 · after undo: Nodes 367 · Columns 47 · Beams 633 · after redo: Nodes 367 · Columns 46 · Beams 633",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 11.3
+  },
+  {
+   "id": "BM-13",
+   "title": "Save -> Close -> Reopen (export, reload page, open exported file)",
+   "msgs": [],
+   "status": "DONE",
+   "note": "reopened CIVILVERSE PRO Module 02 · Structural Modeling CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE — BM-13-saved.cvp.json NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 9.4
+  },
+  {
+   "id": "BM-14",
+   "title": "Display units preset change",
+   "msgs": [
+    "info: PM > select B-001",
+    "info: PM เลือก 1 รายการ",
+    "info: PM > select B-001",
+    "info: PM เลือก 1 รายการ"
+   ],
+   "status": "DONE",
+   "note": "presets: SI (kN, m, MPa) / SI (N, mm, MPa) / MKS ไทย (tf, m, ksc) · chose \"SI (N, mm, MPa)\" · before {\"Length (analytical)\":\"4.000 m\",\"Volume\":\"0.3200 m³ (provisional)\"} · after {\"Length (analytical)\":\"4000.0 mm\",\"Volume\":\"320000000 mm³ (provisional)\"}",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 11
+  },
+  {
+   "id": "BM-15",
+   "title": "Change support (if supported)",
+   "msgs": [
+    "info: PM > select C-001",
+    "info: PM เลือก 1 รายการ",
+    "info: PM > select N-001",
+    "info: PM เลือก 1 รายการ"
+   ],
+   "status": "DONE",
+   "note": "no support/restraint UI: node Properties {\"Restraint\":\"none (Package 02)\"}",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 8.1
+  },
+  {
+   "id": "BM-16",
+   "title": "Change release (if supported)",
+   "msgs": [
+    "info: PM > select B-001",
+    "info: PM เลือก 1 รายการ"
+   ],
+   "status": "DONE",
+   "note": "member Properties: {\"End release\":\"none (Package 02)\"} (read-only)",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 6.3
+  },
+  {
+   "id": "BM-17",
+   "title": "Split beam B-032 at the stair-edge beam end and check the joint",
+   "msgs": [
+    "info: PM > select B-032",
+    "info: PM เลือก 1 รายการ"
+   ],
+   "status": "DONE",
+   "note": "no split/divide command in menus or Properties",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 6.3
+  },
+  {
+   "id": "BM-18",
+   "title": "Bathroom slab SL-016 level offset -100 -> -150 mm",
+   "msgs": [],
+   "status": "DONE",
+   "note": "{\"Level offset\":\"-150 mm\",\"Top of slab\":\"3.050 m\"}",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 7.7
+  },
+  {
+   "id": "BM-19",
+   "title": "Move a wall (if supported)",
+   "msgs": [],
+   "status": "DONE",
+   "note": "no wall object (Model › Wall = Coming Soon)",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 4.9
+  },
+  {
+   "id": "BM-20",
+   "title": "Delete column C-021 that has connected members",
+   "msgs": [
+    "info: PM > select C-021",
+    "info: PM เลือก 1 รายการ",
+    "success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด"
+   ],
+   "status": "DONE",
+   "note": "browser dialogs so far: confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:57 PM ต้องการกู้คืนหรือไม่? || confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+   "validation": {
+    "error": 0,
+    "warning": 7,
+    "info": 5
+   },
+   "seconds": 7.5
+  }
+ ],
+ "dialogs": [
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:18 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:18 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:27 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:27 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:34 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:34 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:43 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:43 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: ชั้นนี้มีจุดต่อ 31 จุด และชิ้นส่วน 83 ชิ้น จะย้ายตามระดับใหม่ ยืนยัน?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:50 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:50 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: กริดนี้มีจุดต่ออ้างอิง 33 จุด และชิ้นส่วนที่ได้รับผล 109 ชิ้น\n\nOK = ย้ายองค์อาคารตามกริด\nCancel = ไม่ย้าย (ถามต่อ)",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:59 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:43:59 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:18 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:18 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:18 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:18 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:38 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:38 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:48 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:48 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:57 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:44:57 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:08 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:28 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "beforeunload: ",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:57 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:57 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:57 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: พบงานที่บันทึกอัตโนมัติเมื่อ 12/13/2026, 6:45:57 PM ต้องการกู้คืนหรือไม่?",
+  "confirm: มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการทิ้งการแก้ไขหรือไม่?"
+ ],
+ "consoleErrors": []
+}

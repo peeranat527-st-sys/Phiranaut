@@ -1,0 +1,13 @@
+{
+ "3D-Isometric": "View › Isometric View + Fit to View, all stories",
+ "3D-Front": "View › Front View + Fit",
+ "3D-Rear": "NO rear preset in View menu: obtained by orbiting from Front View with a mouse drag (angle approximate)",
+ "Ground-Floor": "View › Plan View (2D), plan story = GROUND-FLOOR",
+ "Second-Floor": "View › Plan View (2D), plan story = SECOND-FLOOR",
+ "Roof-Framing": "View › Top View with Slabs hidden (all members incl. hip and carport roof framing)",
+ "Front-Elevation": "View › Elevation View (2D), grid option \"Grid 1\" (options: Grid A / Grid S / Grid B / Grid P / Grid C / Grid CP / Grid BL / Grid 1 / Grid 2 / Grid ST / Grid 3 / Grid WB / Grid 4 / Grid LD)",
+ "Side-Elevation": "View › Elevation View (2D), grid option \"Grid A\" (options: Grid A / Grid S / Grid B / Grid P / Grid C / Grid CP / Grid BL / Grid 1 / Grid 2 / Grid ST / Grid 3 / Grid WB / Grid 4 / Grid LD)",
+ "Node-Connectivity": "Isometric, Nodes on, Slabs off (all 367 nodes)",
+ "Member-Labels": "Top View, Member Labels on, \"Show Active Story only\" = SECOND-FLOOR (labels hidden above 400 visible members)",
+ "Validation": "Analyze › Validation Results"
+}

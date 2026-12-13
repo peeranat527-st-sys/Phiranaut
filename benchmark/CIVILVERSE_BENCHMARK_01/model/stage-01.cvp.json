@@ -1,0 +1,346 @@
+{
+  "schema": "civilverse.project",
+  "schemaVersion": 8,
+  "meta": {
+    "projectId": "6e82ea51-c1f1-4a85-ac9d-c2dcfc10ec11",
+    "name": "CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE",
+    "number": "CVP-BM-001",
+    "description": "BENCHMARK MODEL · PRELIMINARY MEMBER SIZES · NOT STRUCTURALLY VERIFIED · NOT FOR CONSTRUCTION. Benchmark assumptions only (Master Prompt 03A); sizes are not designed; materials are sample data.",
+    "client": "— (benchmark, no client)",
+    "location": "Thailand (hypothetical housing-estate lot)",
+    "engineer": "— (not engineer-verified)",
+    "createdAt": "2026-12-13T11:31:36.483Z",
+    "modifiedAt": "2026-12-13T11:31:36.483Z",
+    "projectVersion": 0
+  },
+  "settings": {
+    "units": {
+      "structureLength": {
+        "unit": "m",
+        "digits": 3
+      },
+      "angle": {
+        "unit": "deg",
+        "digits": 2
+      },
+      "sectionLength": {
+        "unit": "mm",
+        "digits": 1
+      },
+      "sectionArea": {
+        "unit": "cm²",
+        "digits": 2
+      },
+      "sectionModulus": {
+        "unit": "cm³",
+        "digits": 1
+      },
+      "sectionInertia": {
+        "unit": "cm⁴",
+        "digits": 1
+      },
+      "displacement": {
+        "unit": "mm",
+        "digits": 3
+      },
+      "force": {
+        "unit": "kN",
+        "digits": 3
+      },
+      "moment": {
+        "unit": "kN·m",
+        "digits": 3
+      },
+      "lineLoad": {
+        "unit": "kN/m",
+        "digits": 3
+      },
+      "areaLoad": {
+        "unit": "kN/m²",
+        "digits": 2
+      },
+      "stress": {
+        "unit": "MPa",
+        "digits": 2
+      },
+      "density": {
+        "unit": "kg/m³",
+        "digits": 0
+      },
+      "volume": {
+        "unit": "m³",
+        "digits": 4
+      },
+      "mass": {
+        "unit": "kg",
+        "digits": 1
+      }
+    },
+    "coordinateSystem": "global-rh-z-up",
+    "mergeTolerance": 1
+  },
+  "grids": {
+    "x": [
+      {
+        "id": "GX-01",
+        "label": "A",
+        "coord": 0
+      },
+      {
+        "id": "GX-02",
+        "label": "B",
+        "coord": 4000
+      },
+      {
+        "id": "GX-03",
+        "label": "C",
+        "coord": 8000
+      },
+      {
+        "id": "GX-04",
+        "label": "S",
+        "coord": 2200
+      },
+      {
+        "id": "GX-05",
+        "label": "P",
+        "coord": 5600
+      }
+    ],
+    "y": [
+      {
+        "id": "GY-01",
+        "label": "1",
+        "coord": 0
+      },
+      {
+        "id": "GY-02",
+        "label": "2",
+        "coord": 4000
+      },
+      {
+        "id": "GY-03",
+        "label": "3",
+        "coord": 8000
+      },
+      {
+        "id": "GY-04",
+        "label": "4",
+        "coord": 12000
+      },
+      {
+        "id": "GY-05",
+        "label": "CP",
+        "coord": -5500
+      },
+      {
+        "id": "GY-06",
+        "label": "BL",
+        "coord": -1500
+      },
+      {
+        "id": "GY-07",
+        "label": "ST",
+        "coord": 5000
+      },
+      {
+        "id": "GY-08",
+        "label": "WB",
+        "coord": 10500
+      },
+      {
+        "id": "GY-09",
+        "label": "LD",
+        "coord": 14000
+      }
+    ],
+    "visible": true
+  },
+  "stories": [
+    {
+      "id": "ST-01",
+      "name": "BASE-SUPPORT",
+      "elevation": -1000,
+      "visible": true,
+      "description": ""
+    },
+    {
+      "id": "ST-02",
+      "name": "GROUND-FLOOR",
+      "elevation": 0,
+      "visible": true,
+      "description": ""
+    },
+    {
+      "id": "ST-03",
+      "name": "SECOND-FLOOR",
+      "elevation": 3200,
+      "visible": true,
+      "description": ""
+    },
+    {
+      "id": "ST-04",
+      "name": "ROOF-SUPPORT",
+      "elevation": 6400,
+      "visible": true,
+      "description": ""
+    }
+  ],
+  "nodes": [],
+  "materials": [
+    {
+      "name": "Concrete fc′ 240 ksc cylinder (SAMPLE)",
+      "density": 2400,
+      "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
+      "sample": true,
+      "kind": "concrete",
+      "fc": 23.536,
+      "E": 22801,
+      "poisson": 0.2,
+      "thermal": 0.00001,
+      "id": "MAT-001",
+      "verification": null
+    },
+    {
+      "name": "SD40 deformed bar (SAMPLE)",
+      "density": 7850,
+      "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
+      "sample": true,
+      "kind": "rebar",
+      "grade": "SD40",
+      "fy": 392.27,
+      "fu": 558.98,
+      "E": 200000,
+      "id": "MAT-002",
+      "verification": null
+    },
+    {
+      "name": "SR24 round bar (SAMPLE)",
+      "density": 7850,
+      "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
+      "sample": true,
+      "kind": "rebar",
+      "grade": "SR24",
+      "fy": 235.36,
+      "fu": 382.46,
+      "E": 200000,
+      "id": "MAT-003",
+      "verification": null
+    },
+    {
+      "name": "Structural steel SS400 (SAMPLE)",
+      "density": 7850,
+      "source": "SAMPLE DATA — for software testing only, not verified against a design standard",
+      "sample": true,
+      "kind": "steel",
+      "grade": "SS400",
+      "fy": 245,
+      "fu": 400,
+      "E": 200000,
+      "poisson": 0.3,
+      "id": "MAT-004",
+      "verification": null
+    }
+  ],
+  "sections": [
+    {
+      "name": "C1 RC 250x250",
+      "shape": "rect",
+      "dims": {
+        "b": 250,
+        "h": 250
+      },
+      "materialId": "MAT-001",
+      "source": "",
+      "sample": false,
+      "verification": null,
+      "id": "SEC-001"
+    },
+    {
+      "name": "C2 RC 300x300",
+      "shape": "rect",
+      "dims": {
+        "b": 300,
+        "h": 300
+      },
+      "materialId": "MAT-001",
+      "source": "",
+      "sample": false,
+      "verification": null,
+      "id": "SEC-002"
+    },
+    {
+      "name": "B1 RC 200x400",
+      "shape": "rect",
+      "dims": {
+        "b": 200,
+        "h": 400
+      },
+      "materialId": "MAT-001",
+      "source": "",
+      "sample": false,
+      "verification": null,
+      "id": "SEC-003"
+    },
+    {
+      "name": "B2 RC 200x450",
+      "shape": "rect",
+      "dims": {
+        "b": 200,
+        "h": 450
+      },
+      "materialId": "MAT-001",
+      "source": "",
+      "sample": false,
+      "verification": null,
+      "id": "SEC-004"
+    },
+    {
+      "name": "B3 RC 250x500",
+      "shape": "rect",
+      "dims": {
+        "b": 250,
+        "h": 500
+      },
+      "materialId": "MAT-001",
+      "source": "",
+      "sample": false,
+      "verification": null,
+      "id": "SEC-005"
+    }
+  ],
+  "members": [],
+  "footings": [],
+  "piles": [],
+  "slabs": [],
+  "future": {
+    "loadCases": [],
+    "loadCombinations": [],
+    "nodalLoads": [],
+    "memberLoads": [],
+    "boundaryConditions": [],
+    "endReleases": [],
+    "analysisResults": null,
+    "designResults": null,
+    "reinforcement": [],
+    "quantities": null,
+    "drawingRefs": []
+  },
+  "view": {
+    "displayMode": "solid",
+    "projection": "perspective",
+    "show": {
+      "grid": true,
+      "nodes": true,
+      "columns": true,
+      "beams": true,
+      "slabs": true,
+      "stories": true,
+      "labels": false,
+      "globalAxes": true,
+      "localAxes": false
+    },
+    "activeStoryId": null,
+    "storyFilter": "all"
+  }
+}

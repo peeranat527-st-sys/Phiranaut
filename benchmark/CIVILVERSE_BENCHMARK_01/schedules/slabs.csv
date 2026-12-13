@@ -1,0 +1,19 @@
+﻿# INDEPENDENT EXTRACTION from CVP-BM-001.cvp.json by automation/independent_audit.py (not produced by CIVILVERSE PRO). Provisional geometry quantities; not a BOQ; not analysis results.
+id,name,kind,story,top_of_slab_m,thickness_mm,gross_area_m2,opening_area_m2,net_area_m2,net_volume_m3,mass_kg_density_of_material,openings
+SL-001,,castInPlace,GROUND-FLOOR,-0.05,120,16.0,0.0,16.0,1.92,4608.0,
+SL-002,,castInPlace,GROUND-FLOOR,-0.05,120,16.0,0.0,16.0,1.92,4608.0,
+SL-003,,castInPlace,GROUND-FLOOR,-0.05,120,16.0,0.0,16.0,1.92,4608.0,
+SL-004,,castInPlace,GROUND-FLOOR,-0.05,120,16.0,0.0,16.0,1.92,4608.0,
+SL-005,,castInPlace,GROUND-FLOOR,-0.05,120,16.0,0.0,16.0,1.92,4608.0,
+SL-006,,castInPlace,GROUND-FLOOR,-0.05,120,16.0,0.0,16.0,1.92,4608.0,
+SL-007,,onGround,GROUND-FLOOR,-0.15,100,30.8,0.0,30.8,3.08,7392.0,
+SL-008,,onGround,GROUND-FLOOR,-0.1,100,3.6,0.0,3.6,0.36,864.0,
+SL-009,,onGround,GROUND-FLOOR,-0.1,100,8.0,0.0,8.0,0.8,1920.0,
+SL-010,,castInPlace,SECOND-FLOOR,3.2,120,16.0,0.0,16.0,1.92,4608.0,
+SL-011,,castInPlace,SECOND-FLOOR,3.2,120,16.0,0.0,16.0,1.92,4608.0,
+SL-012,,castInPlace,SECOND-FLOOR,3.2,120,9.4,0.0,9.4,1.128,2707.2,
+SL-013,,castInPlace,SECOND-FLOOR,3.2,120,16.0,0.24,15.76,1.8912,4538.88,OP-001:shaft
+SL-014,,castInPlace,SECOND-FLOOR,3.2,120,16.0,0.0,16.0,1.92,4608.0,
+SL-015,,castInPlace,SECOND-FLOOR,3.2,120,11.0,0.0,11.0,1.32,3168.0,
+SL-016,,castInPlace,SECOND-FLOOR,3.1,120,5.0,0.0,5.0,0.6,1440.0,
+SL-017,,castInPlace,SECOND-FLOOR,3.1,120,3.6,0.0,3.6,0.432,1036.8,

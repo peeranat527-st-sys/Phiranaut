@@ -1,0 +1,33 @@
+﻿# PROPOSED LOAD SCHEDULE (Independent Extraction of the proposal in PROPOSED_LOAD_SCHEDULE.md) — NOT entered in CIVILVERSE PRO — no load totals — values UNVERIFIED or PENDING
+load_id,category,source,receiving_object,magnitude_original,original_unit,magnitude_internal_N_per_mm2,standard,clause,applicability,verification_status
+LL-01,Live,residential rooms,"SL-001..006, SL-010..015",200,kgf/m2,1.9613e-03,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,APPLICABLE (to be confirmed),UNVERIFIED
+LL-02,Live,bathroom (rooms group),SL-016; GF bath in SL-006,200,kgf/m2,1.9613e-03,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,APPLICABLE (to be confirmed),UNVERIFIED
+LL-03,Live,stair,(no stair object),200,kgf/m2,1.9613e-03,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,APPLICABLE (to be confirmed),UNVERIFIED
+LL-04,Live,balcony,SL-017,200,kgf/m2,1.9613e-03,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,APPLICABLE (to be confirmed),UNVERIFIED
+LL-05,Live,carport (cars <=7 seats),SL-007 (SOG),300,kgf/m2,2.9420e-03,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,APPLICABLE (to be confirmed),UNVERIFIED
+LL-06,Live,roof,hip + carport roof via purlins,50,kgf/m2,4.9033e-04,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,APPLICABLE (to be confirmed),UNVERIFIED
+LL-07,Live,roof deck,-,200,kgf/m2,1.9613e-03,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,NOT APPLICABLE,UNVERIFIED
+LL-08,Live,concrete canopy,-,100,kgf/m2,9.8067e-04,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,NOT APPLICABLE,UNVERIFIED
+LL-09,Live,fire escape stair,-,400,kgf/m2,3.9227e-03,กฎกระทรวงออกแบบโครงสร้างอาคาร พ.ศ. 2566 (Research Reference per brief),ข้อ 11,NOT APPLICABLE,UNVERIFIED
+SW-01,Self weight,RC columns,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+SW-02,Self weight,RC beams,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+SW-03,Self weight,RC slabs,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+SW-04,Self weight,stair,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+SW-05,Self weight,steel roof,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-01,Dead,masonry walls,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-02,Dead,plaster,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-03,Dead,floor tiles,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-04,Dead,screed,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-05,Dead,ceiling,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-06,Dead,roof tiles,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-07,Dead,insulation,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-08,Dead,finishes,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-09,Dead,balcony railing,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+DL-10,Dead,doors/windows,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+EQ-01,Equipment,air-con,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+EQ-02,Equipment,electrical,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+EQ-03,Equipment,plumbing,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+EQ-04,Equipment,water tank,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+EN-01,Environmental,wind,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+EN-02,Environmental,earthquake,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING
+EN-03,Environmental,rain/ponding,see PROPOSED_LOAD_SCHEDULE.md,PENDING,,PENDING,PENDING,PENDING,PENDING,PENDING

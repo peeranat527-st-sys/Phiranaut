@@ -1,0 +1,371 @@
+# automation log 2026-12-13T11:31:32.651Z
+UNITS preset: ตรงกับชุดหน่วยมาตรฐาน
+EXPORT stage-01.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+=== STAGE 1 Project setup: project info, units, grid, story, material, section · validation {"error":0,"warning":0,"info":4}
+CMD column A 1
+   info: PM > column A 1
+   success: PM สร้างเสา C-001
+CMD column B 1
+   info: PM > column B 1
+   success: PM สร้างเสา C-002
+CMD column P 1
+   info: PM > column P 1
+   success: PM สร้างเสา C-003
+CMD column C 1
+   info: PM > column C 1
+   success: PM สร้างเสา C-004
+CMD column A 2
+   info: PM > column A 2
+   success: PM สร้างเสา C-005
+CMD column B 2
+   info: PM > column B 2
+   success: PM สร้างเสา C-006
+CMD column C 2
+   info: PM > column C 2
+   success: PM สร้างเสา C-007
+CMD column A 3
+   info: PM > column A 3
+   success: PM สร้างเสา C-008
+CMD column B 3
+   info: PM > column B 3
+   success: PM สร้างเสา C-009
+CMD column C 3
+   info: PM > column C 3
+   success: PM สร้างเสา C-010
+CMD column A 4
+   info: PM > column A 4
+   success: PM สร้างเสา C-011
+CMD column B 4
+   info: PM > column B 4
+   success: PM สร้างเสา C-012
+CMD column C 4
+   info: PM > column C 4
+   success: PM สร้างเสา C-013
+CMD column A CP
+   info: PM > column A CP
+   success: PM สร้างเสา C-014
+CMD column P CP
+   info: PM > column P CP
+   success: PM สร้างเสา C-015
+CMD beam A 1 B 1
+   info: PM > beam A 1 B 1
+   success: PM สร้างคาน B-001
+CMD beam B 1 P 1
+   info: PM > beam B 1 P 1
+   success: PM สร้างคาน B-002
+CMD beam P 1 C 1
+   info: PM > beam P 1 C 1
+   success: PM สร้างคาน B-003
+CMD beam A 2 B 2
+   info: PM > beam A 2 B 2
+   success: PM สร้างคาน B-004
+CMD beam B 2 C 2
+   info: PM > beam B 2 C 2
+   success: PM สร้างคาน B-005
+CMD beam A 3 B 3
+   info: PM > beam A 3 B 3
+   success: PM สร้างคาน B-006
+CMD beam B 3 C 3
+   info: PM > beam B 3 C 3
+   success: PM สร้างคาน B-007
+CMD beam A 4 B 4
+   info: PM > beam A 4 B 4
+   success: PM สร้างคาน B-008
+CMD beam B 4 C 4
+   info: PM > beam B 4 C 4
+   success: PM สร้างคาน B-009
+CMD beam A 1 A 2
+   info: PM > beam A 1 A 2
+   success: PM สร้างคาน B-010
+CMD beam A 2 A 3
+   info: PM > beam A 2 A 3
+   success: PM สร้างคาน B-011
+CMD beam A 3 A 4
+   info: PM > beam A 3 A 4
+   success: PM สร้างคาน B-012
+CMD beam B 1 B 2
+   info: PM > beam B 1 B 2
+   success: PM สร้างคาน B-013
+CMD beam B 2 B 3
+   info: PM > beam B 2 B 3
+   success: PM สร้างคาน B-014
+CMD beam B 3 B 4
+   info: PM > beam B 3 B 4
+   success: PM สร้างคาน B-015
+CMD beam C 1 C 2
+   info: PM > beam C 1 C 2
+   success: PM สร้างคาน B-016
+CMD beam C 2 C 3
+   info: PM > beam C 2 C 3
+   success: PM สร้างคาน B-017
+CMD beam C 3 C 4
+   info: PM > beam C 3 C 4
+   success: PM สร้างคาน B-018
+CMD beam A CP P CP
+   info: PM > beam A CP P CP
+   success: PM สร้างคาน B-019
+CMD beam A CP A 1
+   info: PM > beam A CP A 1
+   success: PM สร้างคาน B-020
+CMD beam P CP P 1
+   info: PM > beam P CP P 1
+   success: PM สร้างคาน B-021
+SLAB GF S1 A-B/1-2 (GROUND-FLOOR, castInPlace, t=120 mm, offset -50 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF S1 B-C/1-2 (GROUND-FLOOR, castInPlace, t=120 mm, offset -50 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF S1 A-B/2-3 (GROUND-FLOOR, castInPlace, t=120 mm, offset -50 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF S1 B-C/2-3 (GROUND-FLOOR, castInPlace, t=120 mm, offset -50 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF S1 A-B/3-4 (GROUND-FLOOR, castInPlace, t=120 mm, offset -50 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF S1 B-C/3-4 (GROUND-FLOOR, castInPlace, t=120 mm, offset -50 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF carport slab-on-ground (GROUND-FLOOR, onGround, t=100 mm, offset -150 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF porch slab-on-ground (GROUND-FLOOR, onGround, t=100 mm, offset -100 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB GF laundry slab-on-ground (GROUND-FLOOR, onGround, t=100 mm, offset -100 mm): success: PM สร้างพื้น 1 แผ่น
+EXPORT stage-02.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+=== STAGE 2 Ground floor: column stubs, ground beams, slabs · validation {"error":0,"warning":3,"info":4}
+CMD column A 1
+   info: PM > column A 1
+   success: PM สร้างเสา C-016
+CMD column B 1
+   info: PM > column B 1
+   success: PM สร้างเสา C-017
+CMD column P 1
+   info: PM > column P 1
+   success: PM สร้างเสา C-018
+CMD column C 1
+   info: PM > column C 1
+   success: PM สร้างเสา C-019
+CMD column A 2
+   info: PM > column A 2
+   success: PM สร้างเสา C-020
+CMD column B 2
+   info: PM > column B 2
+   success: PM สร้างเสา C-021
+CMD column C 2
+   info: PM > column C 2
+   success: PM สร้างเสา C-022
+CMD column A 3
+   info: PM > column A 3
+   success: PM สร้างเสา C-023
+CMD column B 3
+   info: PM > column B 3
+   success: PM สร้างเสา C-024
+CMD column C 3
+   info: PM > column C 3
+   success: PM สร้างเสา C-025
+CMD column A 4
+   info: PM > column A 4
+   success: PM สร้างเสา C-026
+CMD column B 4
+   info: PM > column B 4
+   success: PM สร้างเสา C-027
+CMD column C 4
+   info: PM > column C 4
+   success: PM สร้างเสา C-028
+CMD column A CP
+   info: PM > column A CP
+   success: PM สร้างเสา C-029
+CMD column P CP
+   info: PM > column P CP
+   success: PM สร้างเสา C-030
+CMD beam A 1 B 1
+   info: PM > beam A 1 B 1
+   success: PM สร้างคาน B-022
+CMD beam B 1 P 1
+   info: PM > beam B 1 P 1
+   success: PM สร้างคาน B-023
+CMD beam P 1 C 1
+   info: PM > beam P 1 C 1
+   success: PM สร้างคาน B-024
+CMD beam A 2 B 2
+   info: PM > beam A 2 B 2
+   success: PM สร้างคาน B-025
+CMD beam B 2 C 2
+   info: PM > beam B 2 C 2
+   success: PM สร้างคาน B-026
+CMD beam A 3 B 3
+   info: PM > beam A 3 B 3
+   success: PM สร้างคาน B-027
+CMD beam B 3 C 3
+   info: PM > beam B 3 C 3
+   success: PM สร้างคาน B-028
+CMD beam A 4 B 4
+   info: PM > beam A 4 B 4
+   success: PM สร้างคาน B-029
+CMD beam B 4 C 4
+   info: PM > beam B 4 C 4
+   success: PM สร้างคาน B-030
+CMD beam A 1 A 2
+   info: PM > beam A 1 A 2
+   success: PM สร้างคาน B-031
+CMD beam A 2 A 3
+   info: PM > beam A 2 A 3
+   success: PM สร้างคาน B-032
+CMD beam A 3 A 4
+   info: PM > beam A 3 A 4
+   success: PM สร้างคาน B-033
+CMD beam B 1 B 2
+   info: PM > beam B 1 B 2
+   success: PM สร้างคาน B-034
+CMD beam B 2 B 3
+   info: PM > beam B 2 B 3
+   success: PM สร้างคาน B-035
+CMD beam B 3 B 4
+   info: PM > beam B 3 B 4
+   success: PM สร้างคาน B-036
+CMD beam C 1 C 2
+   info: PM > beam C 1 C 2
+   success: PM สร้างคาน B-037
+CMD beam C 2 C 3
+   info: PM > beam C 2 C 3
+   success: PM สร้างคาน B-038
+CMD beam C 3 C 4
+   info: PM > beam C 3 C 4
+   success: PM สร้างคาน B-039
+CMD beam A CP P CP
+   info: PM > beam A CP P CP
+   success: PM สร้างคาน B-040
+CMD beam A CP A 1
+   info: PM > beam A CP A 1
+   success: PM สร้างคาน B-041
+CMD beam P CP P BL
+   info: PM > beam P CP P BL
+   success: PM สร้างคาน B-042
+CMD beam P 1 P BL
+   info: PM > beam P 1 P BL
+   success: PM สร้างคาน B-043
+CMD beam C 1 C BL
+   info: PM > beam C 1 C BL
+   success: PM สร้างคาน B-044
+CMD beam P BL C BL
+   info: PM > beam P BL C BL
+   success: PM สร้างคาน B-045
+CMD beam A ST S ST
+   info: PM > beam A ST S ST
+   success: PM สร้างคาน B-046
+SECONDARY stair opening edge y=5.0: info: PM > beam A ST S ST | success: PM สร้างคาน B-046
+CMD beam S 2 S 3
+   info: PM > beam S 2 S 3
+   success: PM สร้างคาน B-047
+SECONDARY stair opening edge x=2.2: info: PM > beam S 2 S 3 | success: PM สร้างคาน B-047
+CMD beam 6 8 6 10.5
+   info: PM > beam 6 8 6 10.5
+   success: PM สร้างคาน B-048
+SECONDARY bath wall x=6.0: info: PM > beam 6 8 6 10.5 | success: PM สร้างคาน B-048
+CMD beam 6 10.5 8 10.5
+   info: PM > beam 6 10.5 8 10.5
+   success: PM สร้างคาน B-049
+SECONDARY bath wall y=10.5: info: PM > beam 6 10.5 8 10.5 | success: PM สร้างคาน B-049
+SLAB 2F S1 A-B/1-2 (SECOND-FLOOR, castInPlace, t=120 mm, offset 0 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB 2F S1 B-C/1-2 (SECOND-FLOOR, castInPlace, t=120 mm, offset 0 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB 2F S1 A-B/2-3 (L-shape around stair opening) (SECOND-FLOOR, castInPlace, t=120 mm, offset 0 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB 2F S1 B-C/2-3 (SECOND-FLOOR, castInPlace, t=120 mm, offset 0 mm): success: PM สร้างพื้น 1 แผ่น
+OPENING shaft in B-C/2-3: success: PM เพิ่มช่องเปิด OP-001 ในพื้น SL-013
+SLAB 2F S1 A-B/3-4 (SECOND-FLOOR, castInPlace, t=120 mm, offset 0 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB 2F S1 B-C/3-4 (L-shape) (SECOND-FLOOR, castInPlace, t=120 mm, offset 0 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB 2F S2 bathroom drop slab (SECOND-FLOOR, castInPlace, t=120 mm, offset -100 mm): success: PM สร้างพื้น 1 แผ่น
+SLAB 2F S3 balcony (SECOND-FLOOR, castInPlace, t=120 mm, offset -100 mm): success: PM สร้างพื้น 1 แผ่น
+EXPORT stage-03.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+=== STAGE 3 Second floor: columns, beams, secondary beams, slabs, opening · validation {"error":0,"warning":6,"info":4}
+LANDING BEAM (0,8,1.6)-(4,8,1.6): success: PM สร้าง B-050
+STAIR FLIGHTS: not modelled — the program has no stair object and no inclined slab (see FEATURE_GAP_REGISTER FG-B01). The stair opening and landing beam are modelled.
+EXPORT stage-04.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+=== STAGE 4 Staircase: landing beam only (stair object not supported) · validation {"error":0,"warning":7,"info":4}
+CMD column A 1
+   info: PM > column A 1
+   success: PM สร้างเสา C-031
+CMD column B 1
+   info: PM > column B 1
+   success: PM สร้างเสา C-032
+CMD column C 1
+   info: PM > column C 1
+   success: PM สร้างเสา C-033
+CMD column A 2
+   info: PM > column A 2
+   success: PM สร้างเสา C-034
+CMD column B 2
+   info: PM > column B 2
+   success: PM สร้างเสา C-035
+CMD column C 2
+   info: PM > column C 2
+   success: PM สร้างเสา C-036
+CMD column A 3
+   info: PM > column A 3
+   success: PM สร้างเสา C-037
+CMD column B 3
+   info: PM > column B 3
+   success: PM สร้างเสา C-038
+CMD column C 3
+   info: PM > column C 3
+   success: PM สร้างเสา C-039
+CMD column A 4
+   info: PM > column A 4
+   success: PM สร้างเสา C-040
+CMD column B 4
+   info: PM > column B 4
+   success: PM สร้างเสา C-041
+CMD column C 4
+   info: PM > column C 4
+   success: PM สร้างเสา C-042
+CMD beam A 1 B 1
+   info: PM > beam A 1 B 1
+   success: PM สร้างคาน B-051
+CMD beam A 2 B 2
+   info: PM > beam A 2 B 2
+   success: PM สร้างคาน B-052
+CMD beam B 2 C 2
+   info: PM > beam B 2 C 2
+   success: PM สร้างคาน B-053
+CMD beam A 3 B 3
+   info: PM > beam A 3 B 3
+   success: PM สร้างคาน B-054
+CMD beam B 3 C 3
+   info: PM > beam B 3 C 3
+   success: PM สร้างคาน B-055
+CMD beam A 4 B 4
+   info: PM > beam A 4 B 4
+   success: PM สร้างคาน B-056
+CMD beam B 4 C 4
+   info: PM > beam B 4 C 4
+   success: PM สร้างคาน B-057
+CMD beam A 1 A 2
+   info: PM > beam A 1 A 2
+   success: PM สร้างคาน B-058
+CMD beam A 2 A 3
+   info: PM > beam A 2 A 3
+   success: PM สร้างคาน B-059
+CMD beam A 3 A 4
+   info: PM > beam A 3 A 4
+   success: PM สร้างคาน B-060
+CMD beam B 1 B 2
+   info: PM > beam B 1 B 2
+   success: PM สร้างคาน B-061
+CMD beam B 2 B 3
+   info: PM > beam B 2 B 3
+   success: PM สร้างคาน B-062
+CMD beam B 3 B 4
+   info: PM > beam B 3 B 4
+   success: PM สร้างคาน B-063
+CMD beam C 1 C 2
+   info: PM > beam C 1 C 2
+   success: PM สร้างคาน B-064
+CMD beam C 2 C 3
+   info: PM > beam C 2 C 3
+   success: PM สร้างคาน B-065
+CMD beam C 3 C 4
+   info: PM > beam C 3 C 4
+   success: PM สร้างคาน B-066
+CMD beam A 1 B 1
+   info: PM > beam A 1 B 1
+   error: PM สร้างคาน (คำสั่ง): มีชิ้นส่วน B-051 ระหว่างจุดต่อนี้อยู่แล้ว
+CMD beam B 1 C 1
+   info: PM > beam B 1 C 1
+   success: PM สร้างคาน B-067
+ROOF PREVIEW main hip roof: ปั้นหยา (Hip) · สูง 1.865 m · จันทัน @ 1.000 m · แป 6 แนว/ด้าน · เส้นโครง: อกไก่ 1, ตะเฆ่สัน 4, จันทัน 12, จันทันพราง 32, แป 24
+ROOF main hip roof: success: PM โครงหลังคาปั้นหยา (Hip): อกไก่ 4 ตะเฆ่สัน 40 จันทัน 72 จันทันพราง 112 ดั้ง 2 แป 160 ค้ำยันทแยง 8 · แบ่งคานเดิม 38 จุด · ใช้คานเดิมเป็นแปชายคา 48 ช่วง
+ROOF PREVIEW carport shed roof: เพิง (Shed) · สูง 0.970 m · จันทัน @ 0.933 m · แป 9 แนว/ด้าน · เส้นโครง: อกไก่ 1, จันทัน 7, แป 9
+ROOF carport shed roof: success: PM โครงหลังคาเพิง (Shed): อกไก่ 9 จันทัน 56 ดั้ง 3 แป 58 ค้ำยันทแยง 4 · แบ่งคานเดิม 5 จุด · ใช้คานเดิมเป็นแปชายคา 15 ช่วง
+EXPORT stage-05.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+=== STAGE 5 Roof: roof beams, upper columns, hip roof, carport shed roof · validation {"error":0,"warning":7,"info":5}
+STAGE 06: no support assignment UI — proposed support schedule written outside the program; model is NOT analysis-ready.
+EXPORT stage-06.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
+=== STAGE 6 Foundation interface (Mode A): supports documented externally · validation {"error":0,"warning":7,"info":5}
+EXPORT CVP-BM-001.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)
