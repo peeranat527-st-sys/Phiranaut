@@ -1,0 +1,17 @@
+# automation log 2026-12-13T15:20:29.970Z
+CMD select B-028
+   info: PM > select B-028
+   info: PM เลือก 1 รายการ
+CMD select B-039
+   info: PM > select B-039
+   info: PM เลือก 1 รายการ
+CMD beam C 3 C WB
+   info: PM > beam C 3 C WB
+   success: PM สร้างคาน B-614
+CMD beam C WB C 4
+   info: PM > beam C WB C 4
+   success: PM สร้างคาน B-615
+CMD select B-048
+   info: PM > select B-048
+   info: PM เลือก 1 รายการ
+EXPORT CVP-BM-001_v5.cvp.json (app file name: CIVILVERSE PRO BENCHMARK PROJECT 01 — TWO-STOREY RESIDENTIAL HOUSE.cvp.json)

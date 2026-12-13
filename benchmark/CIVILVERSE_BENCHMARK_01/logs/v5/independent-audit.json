@@ -1,0 +1,672 @@
+{
+ "source": "CVP-BM-001_v5.cvp.json",
+ "schemaVersion": 8,
+ "mergeTolerance_mm": 1,
+ "suspect_distance_mm (proposal D-21, not approved)": 25.0,
+ "counts": {
+  "grids_x": 5,
+  "grids_y": 9,
+  "stories": 4,
+  "nodes": 375,
+  "members": 699,
+  "columns": 49,
+  "beams": 650,
+  "roof_members": 528,
+  "by_role": {
+   "column": 44,
+   "beam": 127,
+   "ridge": 13,
+   "hip": 40,
+   "rafter": 128,
+   "jack": 112,
+   "post": 5,
+   "purlin": 218,
+   "brace": 12
+  },
+  "slabs": 36,
+  "openings": 1,
+  "supports_assigned": 0,
+  "members_with_release": 235,
+  "release_definitions": 1
+ },
+ "nodes": {
+  "duplicate": [],
+  "near_duplicate_within_suspect": [],
+  "orphan": [],
+  "missing_ref_members": [],
+  "without_story": 260,
+  "with_grid_reference": 194,
+  "base_nodes_lowest_level": [
+   "N-001",
+   "N-003",
+   "N-005",
+   "N-007",
+   "N-009",
+   "N-011",
+   "N-013",
+   "N-015",
+   "N-017",
+   "N-019",
+   "N-021",
+   "N-023",
+   "N-025",
+   "N-027",
+   "N-029"
+  ]
+ },
+ "members": {
+  "zero_length": [],
+  "short_lt_300mm": [
+   "B-051 160 mm (beam)",
+   "B-056 160 mm (beam)",
+   "B-057-1-1-1-1 160 mm (beam)",
+   "B-058 160 mm (beam)",
+   "B-060-1-1-1-1 160 mm (beam)",
+   "B-064 160 mm (beam)",
+   "B-066-1-1-1-1 160 mm (beam)",
+   "B-067-1-1-1-1 160 mm (beam)",
+   "B-073 238 mm (hip)",
+   "B-080 238 mm (hip)",
+   "B-083 238 mm (hip)",
+   "B-090 238 mm (hip)",
+   "B-093 238 mm (hip)",
+   "B-100 238 mm (hip)",
+   "B-103 238 mm (hip)",
+   "B-110 238 mm (hip)",
+   "B-233 177 mm (jack)",
+   "B-235 177 mm (jack)",
+   "B-237 177 mm (jack)",
+   "B-239 177 mm (jack)",
+   "B-289 177 mm (jack)",
+   "B-291 177 mm (jack)",
+   "B-293 177 mm (jack)",
+   "B-295 177 mm (jack)",
+   "B-469 267 mm (ridge)"
+  ],
+  "duplicate_pairs": [],
+  "reversed_columns": [],
+  "invalid_section": [],
+  "invalid_material": [],
+  "section_material_mismatch": [],
+  "with_offsets": []
+ },
+ "connectivity": {
+  "components": 1,
+  "main_component_members": 699,
+  "isolated_components": {},
+  "T_junctions_end_inside_member_without_node": [
+   {
+    "node": "N-289",
+    "lies_on": "C-031",
+    "role_of_host": "column",
+    "distance_mm": 0.0,
+    "at_mm_from_start": 970,
+    "members_at_node": [
+     "B-464",
+     "B-465",
+     "B-479",
+     "B-480",
+     "C-045",
+     "B-589"
+    ]
+   },
+   {
+    "node": "N-294",
+    "lies_on": "C-032",
+    "role_of_host": "column",
+    "distance_mm": 0.0,
+    "at_mm_from_start": 970,
+    "members_at_node": [
+     "B-469",
+     "B-470",
+     "C-046"
+    ]
+   }
+  ],
+  "crossings_without_node_within_suspect": [
+   {
+    "a": "B-348",
+    "a_role": "purlin",
+    "b": "B-456",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-348",
+    "a_role": "purlin",
+    "b": "B-457",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-351",
+    "a_role": "purlin",
+    "b": "B-458",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-351",
+    "a_role": "purlin",
+    "b": "B-459",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-368",
+    "a_role": "purlin",
+    "b": "B-460",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-368",
+    "a_role": "purlin",
+    "b": "B-461",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-371",
+    "a_role": "purlin",
+    "b": "B-462",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-371",
+    "a_role": "purlin",
+    "b": "B-463",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-387",
+    "a_role": "purlin",
+    "b": "B-456",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-387",
+    "a_role": "purlin",
+    "b": "B-457",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-390",
+    "a_role": "purlin",
+    "b": "B-458",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-390",
+    "a_role": "purlin",
+    "b": "B-459",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-403",
+    "a_role": "purlin",
+    "b": "B-460",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-403",
+    "a_role": "purlin",
+    "b": "B-461",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-406",
+    "a_role": "purlin",
+    "b": "B-462",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-406",
+    "a_role": "purlin",
+    "b": "B-463",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-418",
+    "a_role": "purlin",
+    "b": "B-456",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-418",
+    "a_role": "purlin",
+    "b": "B-457",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-421",
+    "a_role": "purlin",
+    "b": "B-458",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-421",
+    "a_role": "purlin",
+    "b": "B-459",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-430",
+    "a_role": "purlin",
+    "b": "B-460",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-430",
+    "a_role": "purlin",
+    "b": "B-461",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-433",
+    "a_role": "purlin",
+    "b": "B-462",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-433",
+    "a_role": "purlin",
+    "b": "B-463",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-441",
+    "a_role": "purlin",
+    "b": "B-456",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-441",
+    "a_role": "purlin",
+    "b": "B-457",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-444",
+    "a_role": "purlin",
+    "b": "B-458",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-444",
+    "a_role": "purlin",
+    "b": "B-459",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-449",
+    "a_role": "purlin",
+    "b": "B-460",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-449",
+    "a_role": "purlin",
+    "b": "B-461",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-452",
+    "a_role": "purlin",
+    "b": "B-462",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-452",
+    "a_role": "purlin",
+    "b": "B-463",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-456",
+    "a_role": "brace",
+    "b": "B-457",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-458",
+    "a_role": "brace",
+    "b": "B-459",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-460",
+    "a_role": "brace",
+    "b": "B-461",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-462",
+    "a_role": "brace",
+    "b": "B-463",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-540",
+    "a_role": "purlin",
+    "b": "B-589",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-540",
+    "a_role": "purlin",
+    "b": "B-590",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-545",
+    "a_role": "purlin",
+    "b": "B-587",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-545",
+    "a_role": "purlin",
+    "b": "B-588",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-548",
+    "a_role": "purlin",
+    "b": "B-589",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-548",
+    "a_role": "purlin",
+    "b": "B-590",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-553",
+    "a_role": "purlin",
+    "b": "B-587",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-553",
+    "a_role": "purlin",
+    "b": "B-588",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-556",
+    "a_role": "purlin",
+    "b": "B-589",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-556",
+    "a_role": "purlin",
+    "b": "B-590",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-561",
+    "a_role": "purlin",
+    "b": "B-587",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-561",
+    "a_role": "purlin",
+    "b": "B-588",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-564",
+    "a_role": "purlin",
+    "b": "B-589",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-564",
+    "a_role": "purlin",
+    "b": "B-590",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-569",
+    "a_role": "purlin",
+    "b": "B-587",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-569",
+    "a_role": "purlin",
+    "b": "B-588",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-572",
+    "a_role": "purlin",
+    "b": "B-589",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-572",
+    "a_role": "purlin",
+    "b": "B-590",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-577",
+    "a_role": "purlin",
+    "b": "B-587",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-577",
+    "a_role": "purlin",
+    "b": "B-588",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-587",
+    "a_role": "brace",
+    "b": "B-588",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   },
+   {
+    "a": "B-589",
+    "a_role": "brace",
+    "b": "B-590",
+    "b_role": "brace",
+    "gap_mm": 0.0
+   }
+  ],
+  "free_member_ends": [
+   {
+    "node": "N-288",
+    "member": "B-464",
+    "role": "ridge",
+    "z_mm": 4169.798393896557
+   },
+   {
+    "node": "N-297",
+    "member": "B-472",
+    "role": "ridge",
+    "z_mm": 4169.798393896557
+   },
+   {
+    "node": "N-352",
+    "member": "B-529",
+    "role": "purlin",
+    "z_mm": 3147.1019057874605
+   },
+   {
+    "node": "N-353",
+    "member": "B-536",
+    "role": "purlin",
+    "z_mm": 3147.1019057874605
+   },
+   {
+    "node": "N-354",
+    "member": "B-537",
+    "role": "purlin",
+    "z_mm": 3200
+   },
+   {
+    "node": "N-355",
+    "member": "B-538",
+    "role": "purlin",
+    "z_mm": 3200
+   },
+   {
+    "node": "N-356",
+    "member": "B-539",
+    "role": "purlin",
+    "z_mm": 3361.6330656494265
+   },
+   {
+    "node": "N-357",
+    "member": "B-546",
+    "role": "purlin",
+    "z_mm": 3361.6330656494265
+   },
+   {
+    "node": "N-358",
+    "member": "B-547",
+    "role": "purlin",
+    "z_mm": 3523.2661312988525
+   },
+   {
+    "node": "N-359",
+    "member": "B-554",
+    "role": "purlin",
+    "z_mm": 3523.2661312988525
+   },
+   {
+    "node": "N-360",
+    "member": "B-555",
+    "role": "purlin",
+    "z_mm": 3684.8991969482786
+   },
+   {
+    "node": "N-361",
+    "member": "B-562",
+    "role": "purlin",
+    "z_mm": 3684.8991969482786
+   },
+   {
+    "node": "N-362",
+    "member": "B-563",
+    "role": "purlin",
+    "z_mm": 3846.532262597705
+   },
+   {
+    "node": "N-363",
+    "member": "B-570",
+    "role": "purlin",
+    "z_mm": 3846.532262597705
+   },
+   {
+    "node": "N-364",
+    "member": "B-571",
+    "role": "purlin",
+    "z_mm": 4008.165328247131
+   },
+   {
+    "node": "N-365",
+    "member": "B-578",
+    "role": "purlin",
+    "z_mm": 4008.165328247131
+   },
+   {
+    "node": "N-366",
+    "member": "B-579",
+    "role": "purlin",
+    "z_mm": 4222.696488109097
+   },
+   {
+    "node": "N-367",
+    "member": "B-586",
+    "role": "purlin",
+    "z_mm": 4222.696488109097
+   }
+  ]
+ },
+ "quantities": {
+  "total_gross_member_volume_m3": 30.6469,
+  "by_material_and_type": {
+   "concrete/column": {
+    "count": 44,
+    "gross_volume_m3": 7.839,
+    "mass_kg": 18813.6
+   },
+   "concrete/beam": {
+    "count": 127,
+    "gross_volume_m3": 22.5324,
+    "mass_kg": 54077.7
+   },
+   "steel/beam": {
+    "count": 523,
+    "gross_volume_m3": 0.2694,
+    "mass_kg": 2115.1
+   },
+   "steel/column": {
+    "count": 5,
+    "gross_volume_m3": 0.0061,
+    "mass_kg": 47.9
+   }
+  },
+  "slab_net_volume_m3": 27.6332,
+  "note": "GROSS: overlaps at joints (column/beam/slab) are NOT deducted; RC density 2400 kg/m3 is the app sample value; not a BOQ, not self weight"
+ }
+}

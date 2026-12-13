@@ -1,0 +1,11 @@
+OPEN v4: Nodes 375 · Columns 49 · Beams 648 VALIDATION {"error":0,"warning":23,"info":5}
+DELETE B-028: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 375 · Columns 49 · Beams 647
+DELETE B-039: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 375 · Columns 49 · Beams 646
+SECOND-FLOOR beam C 3 C WB [B2]: info: PM > beam C 3 C WB | success: PM สร้างคาน B-614
+SECOND-FLOOR beam C WB C 4 [B2]: info: PM > beam C WB C 4 | success: PM สร้างคาน B-615
+Beam B-028 piece B3 -> B-048 start [B2] (4,8,3.2) -> (6,8,3.2): success: PM สร้าง B-616
+Beam B-028 piece B-048 start -> C3 [B2] (6,8,3.2) -> (8,8,3.2): success: PM สร้าง B-617
+VALIDATION {"error":0,"warning":22,"info":5}
+COUNTS Nodes 375 · Columns 49 · Beams 650
+automation seconds 33.8, UI actions ~28
+browser dialogs: 

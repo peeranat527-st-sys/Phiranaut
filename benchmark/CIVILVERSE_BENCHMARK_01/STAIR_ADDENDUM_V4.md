@@ -96,3 +96,31 @@ v8 ไม่มีคำสั่ง split (BUG-05 / FG-04) จึงแบ่�
   - `screenshots/Stair-v4-3D-GF-filter.png`
   - `screenshots/Stair-v4-Side-GF-filter.png`
   - `screenshots/Stair-v4-Plan-GF.png`
+
+---
+
+# ADDENDUM v5 (Stage 04E): ต่อ B-048 / B-049 เข้าโครงหลัก
+
+Founder สั่ง "Connect them" จึงสร้าง v5 จาก v4 ผ่าน UI (`automation/stage-04e-wb-v5.mjs`) ไฟล์ v4 ไม่เปลี่ยน
+
+| ชิ้นเดิม | แทนด้วย (v5) | วิธี |
+|---|---|---|
+| B-028 2F B3–C3 (B2) | B-616 (4.0→6.0), B-617 (6.0→8.0) | Delete + Beam by Coordinates; รับปลาย B-048 ที่ x 6.0 |
+| B-039 2F C3–C4 (B2) | B-614 C3–CWB, B-615 CWB–C4 | Delete + `beam C 3 C WB` / `beam C WB C 4`; รับปลาย B-049 ที่ grid WB |
+
+B-048 และ B-049 ไม่ได้แก้ไข
+
+| | v4 | **v5** |
+|---|---|---|
+| Node / Column / Beam | 375 / 49 / 648 | **375 / 49 / 650** |
+| Validation | E0 W23 I5 | **E0 W22 I5** (DISCONNECTED_GROUPS หายไป) |
+| กลุ่มที่ไม่เชื่อมกัน (ตรวจอิสระ) | 1 กลุ่มแยก | **0 (ทั้งโมเดลเป็นกลุ่มเดียว)** |
+| T-junction (ตรวจอิสระ) | 4 | **2** — เหลือเฉพาะ BUG-01 (เสาดั้งหลังคาโรงจอด C-045/C-046 ซ้อนในเสา C-031/C-032) ซึ่งเป็น bug ของ roof generator จึงเก็บไว้เป็นหลักฐาน |
+
+ไฟล์:
+- **โมเดล:** `model/CVP-BM-001_v5.cvp.json`
+- **ผลตรวจอิสระ:** `logs/v5/`
+- **ผลจากโปรแกรม:**
+  - `logs/stage-04e-wb-v5-result.txt`
+  - `logs/validation-v5.txt`
+- **ภาพหน้าจอ:** `screenshots/stage-04e-v5-iso.png`

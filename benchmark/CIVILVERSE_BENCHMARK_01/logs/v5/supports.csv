@@ -1,0 +1,17 @@
+﻿# INDEPENDENT EXTRACTION from CVP-BM-001_v5.cvp.json by automation/independent_audit.py (not produced by CIVILVERSE PRO). Provisional geometry quantities; not a BOQ; not analysis results.
+node,x_m,y_m,z_m,modelled_restraint,PROPOSED_restraint,note
+N-001,0.0,0.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-003,4.0,0.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-005,5.6,0.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-007,8.0,0.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-009,0.0,4.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-011,4.0,4.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-013,8.0,4.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-015,0.0,8.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-017,4.0,8.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-019,8.0,8.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-021,0.0,12.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-023,4.0,12.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-025,8.0,12.0,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-027,0.0,-5.5,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
+N-029,5.6,-5.5,-1.0,NONE (cannot be assigned in v8 UI),"PINNED UX UY UZ (RX RY RZ free) — PROPOSAL, requires engineering review",Mode A superstructure; footing top assumed at -1.00 m
