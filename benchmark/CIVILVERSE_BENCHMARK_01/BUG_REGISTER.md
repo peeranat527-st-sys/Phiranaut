@@ -28,6 +28,7 @@
   - `logs/independent-audit.json` (T_junctions N-289, N-294)
   - `model/CVP-BM-001.cvp.json`
   - `screenshots/3D-Isometric.png`
+- **แก้ในโมเดล v6 แล้ว (workaround ผ่าน UI ตามคำสั่ง Founder):** ลบ C-045/C-046 และแบ่ง C-031/C-032 ที่ N-289/N-294 — ดูท้าย `STAIR_ADDENDUM_V4.md`; **bug ของ generator ใน source ยังเปิดอยู่**
 - **Root cause (เท่าที่ตรวจ):** generator ตรวจเฉพาะ "มีชิ้นส่วนที่ตำแหน่งดั้งแล้ว" แบบ node คู่ตรงกัน (ข้อความของ BM-08) แต่ไม่ตรวจเสาที่ผ่านตำแหน่งนั้นทั้งต้น และไม่แบ่งเสาที่จุดอกไก่
 - **ผลทางวิศวกรรม:**
   - ความแข็งช่วงล่างของเสานับซ้ำ

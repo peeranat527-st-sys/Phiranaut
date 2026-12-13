@@ -1,0 +1,13 @@
+OPEN v5: Nodes 375 · Columns 49 · Beams 650 VALIDATION {"error":0,"warning":22,"info":5}
+DELETE C-045: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 375 · Columns 48 · Beams 650
+DELETE C-046: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 375 · Columns 47 · Beams 650
+DELETE C-031: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 375 · Columns 46 · Beams 650
+DELETE C-032: success: PM ลบชิ้นส่วน 1 ชิ้น, จุดต่อ 0 จุด -> Nodes 375 · Columns 45 · Beams 650
+Column C-031 lower (A-1 2F -> carport ridge node) [C1] (0,0,3.2) -> (0,0,4.169798393896557): success: PM สร้าง C-052 -> Nodes 375 · Columns 46 · Beams 650
+Column C-031 upper (A-1 ridge node -> ROOF) [C1] (0,0,4.169798393896557) -> (0,0,6.4): success: PM สร้าง C-053 -> Nodes 375 · Columns 47 · Beams 650
+Column C-032 lower (B-1 2F -> carport ridge node) [C1] (4,0,3.2) -> (4,0,4.169798393896557): success: PM สร้าง C-054 -> Nodes 375 · Columns 48 · Beams 650
+Column C-032 upper (B-1 ridge node -> ROOF) [C1] (4,0,4.169798393896557) -> (4,0,6.4): success: PM สร้าง C-055 -> Nodes 375 · Columns 49 · Beams 650
+VALIDATION {"error":0,"warning":22,"info":5}
+COUNTS Nodes 375 · Columns 49 · Beams 650
+automation seconds 42.4, UI actions ~31
+browser dialogs: 

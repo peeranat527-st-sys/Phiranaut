@@ -17,6 +17,7 @@
 | **โมเดล v3 (ล่าสุด: แนวแกนถึงกึ่งกลางชานพัก + ลูกตั้ง/ลูกนอน 18 ขั้น)** | `model/CVP-BM-001_v3_stair.cvp.json` — ดู `STAIR_ADDENDUM_V3.md` |
 | **โมเดล v4 (ล่าสุด: บันไดต่อกับโครงหลัก + ปริมาณชานพักไม่นับซ้ำ)** | `model/CVP-BM-001_v4_stair.cvp.json` — ดู `STAIR_ADDENDUM_V4.md` |
 | **โมเดล v5 (ล่าสุด: v4 + ต่อ B-048/B-049 — ทั้งโมเดลเป็นกลุ่มเดียว)** | `model/CVP-BM-001_v5.cvp.json` — ดูท้าย `STAIR_ADDENDUM_V4.md` |
+| **โมเดล v6 (ล่าสุด: v5 + แก้ BUG-01 ในโมเดล — ไม่มี member ซ้อน/T-junction)** | `model/CVP-BM-001_v6.cvp.json` — ดูท้าย `STAIR_ADDENDUM_V4.md` |
 | สำเนาทดสอบแก้ไข | `model/bm/BM-01.cvp.json` … `BM-21.cvp.json` (ต้นฉบับไม่ถูกเขียนทับ) |
 
 ## อ่านตามลำดับนี้
@@ -56,6 +57,7 @@ node automation\stage-04b-stair.mjs          # v2: เพิ่มบันไ�
 node automation\stage-04c-stair-v3.mjs       # v3: บันไดแนวแกนถึงกึ่งกลางชานพัก + ขั้นบันได 18 ก้อน (port 5189)
 node automation\stage-04d-stair-v4.mjs       # v4: ต่อบันไดเข้าโครงหลัก (แบ่งชิ้นส่วนด้วยมือ) (port 5190)
 node automation\stage-04e-wb-v5.mjs          # v5: ต่อ B-048/B-049 (port 5191)
+node automation\stage-04f-bug01-v6.mjs       # v6: แก้ BUG-01 ในโมเดล (port 5192)
 ```
 ต้องติดตั้ง `web/node_modules` (npm ci) และ Playwright Chromium ไว้ก่อน
 
