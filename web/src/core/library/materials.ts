@@ -7,6 +7,7 @@
  * produce a plausible test value; verify against the governing code before use.
  */
 import { nextIds } from '../model/project';
+import { verificationTimestampProblem } from '../model/timestamp';
 import { MaterialSchema, type ConcreteMaterial, type Material, type Project, type RebarMaterial, type SteelMaterial, type Verification } from '../model/schema';
 
 export const SAMPLE_SOURCE = 'SAMPLE DATA — for software testing only, not verified against a design standard';
@@ -87,7 +88,8 @@ export function verificationProblem(m: Material): string | null {
   if (!hasStandardReference(v.standard)) return 'ไม่ได้ระบุเอกสารมาตรฐาน';
   if (!v.clause.trim()) return 'ไม่ได้ระบุข้อ/ตารางของมาตรฐาน';
   if (!v.verifiedBy.trim()) return 'ไม่ได้ระบุผู้ตรวจสอบ';
-  if (Number.isNaN(Date.parse(v.verifiedAt))) return 'วันที่ตรวจสอบไม่ถูกต้อง';
+  const when = verificationTimestampProblem(v.verifiedAt); // review M02-C01: strict contract, never Date.parse
+  if (when) return when;
   const cur = materialValues(m);
   const keys = new Set([...Object.keys(cur), ...Object.keys(v.values)]);
   for (const k of keys) if (cur[k] !== v.values[k]) return `ค่า ${k} ปัจจุบัน (${cur[k]}) ไม่ตรงกับค่าที่ตรวจสอบไว้ (${v.values[k]})`;

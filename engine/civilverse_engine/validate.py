@@ -8,11 +8,11 @@ No structural analysis is performed in Package 01.
 from __future__ import annotations
 
 import math
-from datetime import datetime
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
 from .schema import Material, ProjectFile, Section
+from .timestamp import verification_timestamp_problem
 from .units import UNIT_TABLE
 from .slabs import (
     SLAB_RULES, bearing_edges, opening_inside, polygon_problem, polygons_overlap, slab_concrete_volume,
@@ -205,11 +205,8 @@ VERIFIED_KEYS: dict[str, tuple[str, ...]] = {
 
 
 def _parse_iso(s: str) -> bool:
-    try:
-        datetime.fromisoformat(s.replace("Z", "+00:00"))
-        return True
-    except ValueError:
-        return False
+    """Strict verification timestamp contract (review M02-C01) - never datetime.fromisoformat()."""
+    return verification_timestamp_problem(s) is None
 
 
 def _same(a: object, b: object) -> bool:

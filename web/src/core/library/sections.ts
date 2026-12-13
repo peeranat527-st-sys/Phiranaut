@@ -16,6 +16,7 @@
  *   Iz = h·b³/12
  */
 import { nextIds } from '../model/project';
+import { verificationTimestampProblem } from '../model/timestamp';
 import { fromCanonical, type UnitOf } from '../units/units';
 import type { Project, Section, SectionShape, SectionVerification } from '../model/schema';
 import { hasStandardReference } from './materials';
@@ -206,7 +207,8 @@ export function sectionVerificationProblem(s: Section): string | null {
   if (!hasStandardReference(v.standard)) return 'ไม่ได้ระบุเอกสารมาตรฐาน';
   if (!v.clause.trim()) return 'ไม่ได้ระบุข้อ/ตารางของมาตรฐาน';
   if (!v.verifiedBy.trim()) return 'ไม่ได้ระบุผู้ตรวจสอบ';
-  if (Number.isNaN(Date.parse(v.verifiedAt))) return 'วันที่ตรวจสอบไม่ถูกต้อง';
+  const when = verificationTimestampProblem(v.verifiedAt); // review M02-C01: strict contract, never Date.parse
+  if (when) return when;
   if (!sameSnapshot(sectionSnapshot(s), v.snapshot)) return 'รูปหน้าตัด ขนาด หรือวัสดุปัจจุบันไม่ตรงกับที่ตรวจสอบไว้';
   return null;
 }
