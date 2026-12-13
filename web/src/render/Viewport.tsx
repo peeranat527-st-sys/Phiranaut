@@ -12,9 +12,7 @@
  * (InstancedMembers, see memberBatches.ts) — a fixed number of draw calls for any model size.
  */
 import { finiteRange } from '../core/coords/extent';
-import { fromCanonical } from '../core/units/units'; // audit F-02: level tags in m by drawing convention, factor from units.ts
 /** level tag in m (drawing convention); a value the unit system cannot represent shows — instead of throwing in render */
-const levelTag = (mm: number) => { try { return fromCanonical('length', mm, 'm').toFixed(2); } catch { return '—'; } };
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -29,7 +27,7 @@ import { SlabsView } from './SlabsView';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode, findNodeAt } from '../core/model/nodes';
 import { indexById } from '../core/model/project';
-import { ownerStory, sortedStories, storyBelow } from '../core/model/story';
+import { formatStoryLevel, ownerStory, sortedStories, storyBelow } from '../core/model/story'; // formatStoryLevel: D-14 level tags in m
 import type { Member, ModelNode, Project, Section } from '../core/model/schema';
 import { useApp, type SelRef } from '../store/store';
 
@@ -299,7 +297,7 @@ function StoriesView({ p, activeId }: { p: Project; activeId: string | null }) {
               <bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(pts), 3]} /></bufferGeometry>
               <lineBasicMaterial color={active ? C.sel : C.story} transparent opacity={active ? 0.9 : 0.35} />
             </line>
-            <ScreenLabel position={engToRender([geo.x1, geo.y0, s.elevation])} anchor="left" style={active ? 'tag-on' : 'tag'} text={`${s.name} ${s.elevation >= 0 ? '+' : ''}${levelTag(s.elevation)}`} />
+            <ScreenLabel position={engToRender([geo.x1, geo.y0, s.elevation])} anchor="left" style={active ? 'tag-on' : 'tag'} text={`${s.name} ${formatStoryLevel(s.elevation)}`} />
           </group>
         );
       })}

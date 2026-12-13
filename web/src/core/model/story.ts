@@ -2,6 +2,21 @@
 import { reconcileMembers } from './integrity';
 import { nextIds } from './project';
 import type { Project, Story } from './schema';
+import { fromCanonical } from '../units/units';
+
+/**
+ * Founder decision D-14: a story level label follows the drawing convention — metres, 2 decimals, an
+ * explicit sign and the unit, whatever the display units are: "±0.00 m", "+3.20 m", "-1.50 m".
+ * The sign follows the ROUNDED value, so −4 mm reads "±0.00 m" (never "-0.00 m"). The stored
+ * elevation (mm) is never changed. A value that cannot be represented in m reads "—".
+ */
+export function formatStoryLevel(elevationMm: number): string {
+  let m: number;
+  try { m = fromCanonical('length', elevationMm, 'm'); } catch { return '—'; }
+  const text = Math.abs(m).toFixed(2);
+  if (Number(text) === 0) return '±0.00 m';
+  return `${m > 0 ? '+' : '-'}${text} m`;
+}
 
 export function sortedStories(p: Project): Story[] {
   return [...p.stories].sort((a, b) => a.elevation - b.elevation);

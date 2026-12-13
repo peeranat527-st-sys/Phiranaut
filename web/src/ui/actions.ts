@@ -73,7 +73,7 @@ export const ACTIONS: Record<string, Action> = {
   export: { id: 'export', label: 'Export Project (JSON)', icon: '⇩', run: () => exportProject() },
   demo: {
     id: 'demo', label: 'Open Demonstration Model', icon: '▦',
-    run: () => { if (confirmDiscard()) { forgetFileHandle(); clearAutosave(); S().load(buildDemoProject(), null, 'เปิดโมเดลตัวอย่าง: DEMONSTRATION MODEL — NOT FOR CONSTRUCTION'); } },
+    run: () => { if (confirmDiscard()) { forgetFileHandle(); clearAutosave(); S().load(buildDemoProject(), null, 'เปิดโมเดลตัวอย่าง: DEMONSTRATION MODEL — NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED'); } },
   },
   projectInfo: { id: 'projectInfo', label: 'Project Information', icon: 'ℹ', run: () => S().select([{ kind: 'project', id: 'meta' }]) },
   units: { id: 'units', label: 'Units & Tolerance', icon: '⚖', run: () => S().openDialog('units') },

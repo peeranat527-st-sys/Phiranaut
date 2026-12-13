@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('opens with the demonstration model and correct counts', async ({ page }) => {
-  await expect(page.getByText('DEMONSTRATION MODEL — NOT FOR CONSTRUCTION').first()).toBeVisible();
+  await expect(page.getByText('DEMONSTRATION MODEL — NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED').first()).toBeVisible(); // Master 02 Part 13
   await expect(page.locator('.statusbar')).toContainText('Nodes 48 · Columns 36 · Beams 51');
   expect(await state(page, 's.issues.filter(i => i.severity === "error").length')).toBe(0);
   await page.getByRole('button', { name: /^▸ Beams/ }).click();

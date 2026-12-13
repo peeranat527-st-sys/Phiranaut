@@ -1,6 +1,6 @@
 /** Title bar, main menu, ribbon, status bar, command & notification panel. */
 import { useEffect, useRef, useState } from 'react';
-import { DEMO_NOTICE } from '../core/demo/demoModel';
+import { DEMO_NOTICE, DEMO_STATUS } from '../core/demo/demoModel';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode } from '../core/model/nodes';
 import { findGridByLabel } from '../core/model/grid';
@@ -21,7 +21,7 @@ export function TitleBar() {
       <span className="brand">CIVILVERSE <b>PRO</b></span>
       <span className="module">Module 02 · Structural Modeling</span>
       <span className="pname">{name}{dirty ? ' •' : ''}{!dirty && viewDirty ? ' ◦' : ''}<small>{file ? ` — ${file}` : ' — ยังไม่ได้บันทึกเป็นไฟล์'}</small></span>
-      {isDemo && <span className="demo-flag">{DEMO_NOTICE}</span>}
+      {isDemo && <span className="demo-flag">{DEMO_STATUS}</span>}
     </div>
   );
 }

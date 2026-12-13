@@ -163,7 +163,7 @@ export const useApp = create<AppState>((set, get) => ({
   defaults: pickDefaults(initial),
   cursor: null,
   issues: validateProject(initial),
-  log: [{ t: Date.now(), level: 'warning', text: 'เปิดโมเดลตัวอย่าง: DEMONSTRATION MODEL — NOT FOR CONSTRUCTION' }],
+  log: [{ t: Date.now(), level: 'warning', text: 'เปิดโมเดลตัวอย่าง: DEMONSTRATION MODEL — NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED' }],
   cameraRequest: { view: 'fit', n: 0 },
   dialog: null,
 
