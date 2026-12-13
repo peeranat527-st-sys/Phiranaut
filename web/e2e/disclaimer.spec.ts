@@ -1,0 +1,50 @@
+/**
+ * Founder D-20 (Master 02 final closeout): NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED on every project,
+ * DEMONSTRATION MODEL only on the demonstration model; the notices never cover the project name,
+ * the menu bar or the ribbon, also on a narrow window.
+ */
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  page.on('dialog', d => d.dismiss());
+  await page.goto('/');
+  await expect(page.locator('canvas')).toBeVisible();
+});
+
+const box = async (l: Locator) => (await l.boundingBox())!;
+const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+async function newUserProject(page: Page) {
+  await page.locator('.ribbon button[title^="New Project"]').click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.keyboard.press('Escape'); // grid dialog that follows
+  await expect(page.locator('.titlebar .pname')).toContainText('New Project');
+}
+
+test('demonstration model: demo flag + status; user project: status only', async ({ page }) => {
+  await expect(page.getByTestId('notice-demo')).toHaveText('DEMONSTRATION MODEL');
+  await expect(page.getByTestId('notice-status')).toHaveText('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
+  await newUserProject(page);
+  await expect(page.getByTestId('notice-demo')).toHaveCount(0);
+  await expect(page.getByTestId('notice-status')).toHaveText('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
+});
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 700 }, { width: 375, height: 812 }]) {
+  test(`notices do not cover the project name, menu or ribbon at ${size.width}px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const name = page.locator('.titlebar .pname'), status = page.getByTestId('notice-status'), demo = page.getByTestId('notice-demo');
+    await expect(name).toBeVisible();
+    await expect(status).toBeVisible();
+    await expect(demo).toBeVisible();
+    const [n, s, d] = [await box(name), await box(status), await box(demo)];
+    expect(overlap(n, s), 'name vs status').toBe(false);
+    expect(overlap(n, d), 'name vs demo').toBe(false);
+    // everything in the title bar ends above the menu bar (nothing spills over the menu, ribbon or views)
+    const title = await box(page.locator('.titlebar')), menu = await box(page.locator('.menubar'));
+    expect(title.y + title.height).toBeLessThanOrEqual(menu.y + 0.5);
+    for (const b of [n, s, d]) expect(b.y + b.height).toBeLessThanOrEqual(title.y + title.height + 0.5);
+    // the status text is fully readable (not clipped)
+    expect(await status.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  });
+}

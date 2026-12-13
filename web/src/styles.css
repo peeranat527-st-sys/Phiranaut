@@ -17,13 +17,17 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .app { display: grid; grid-template-rows: auto auto auto 1fr auto; height: 100%; }
 
 /* title */
-.titlebar { display: flex; align-items: center; gap: 16px; padding: 6px 12px; background: var(--title); color: var(--title-ink); }
+.titlebar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 12px; background: var(--title); color: var(--title-ink); }
 .titlebar .brand { letter-spacing: .08em; font-weight: 600; }
 .titlebar .brand b { color: #ff7a59; }
 .titlebar .module { opacity: .7; }
 .titlebar .pname { margin-left: auto; font-weight: 600; }
 .titlebar .pname small { opacity: .6; font-weight: 400; }
-.demo-flag { background: #ffd24a; color: #1b1b1b; font-weight: 700; padding: 2px 8px; border-radius: 3px; font-size: 12px; }
+.demo-flag { background: #ffd24a; color: #1b1b1b; font-weight: 700; padding: 2px 8px; border-radius: 3px; font-size: 12px; white-space: nowrap; }
+/* Founder D-20: shown for every project; wraps to its own line on narrow windows instead of covering the name */
+.titlebar .notices { display: flex; flex-wrap: wrap; gap: 6px; }
+.status-flag { border: 1px solid #ff9b85; color: #ffd0c4; font-weight: 700; padding: 1px 8px; border-radius: 3px; font-size: 11px; letter-spacing: .02em; white-space: nowrap; }
+@media (max-width: 760px) { .titlebar .module { display: none; } }
 
 /* menu */
 .menubar { display: flex; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 4px; position: relative; z-index: 20; }

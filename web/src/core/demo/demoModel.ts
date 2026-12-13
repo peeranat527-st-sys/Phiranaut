@@ -13,8 +13,6 @@ import { setStories, sortedStories } from '../model/story';
 import type { Project } from '../model/schema';
 
 export const DEMO_NOTICE = 'DEMONSTRATION MODEL — NOT FOR CONSTRUCTION';
-/** Master 02 Part 13: what the UI shows. DEMO_NOTICE stays the detection key so older demo files are still flagged. */
-export const DEMO_STATUS = `${DEMO_NOTICE} · NOT STRUCTURALLY VERIFIED`;
 
 /** schema v8 (review M-06): the demonstration sections are sample data */
 export const DEMO_SECTION_SOURCE = 'SAMPLE — CIVILVERSE demonstration model, not a design';

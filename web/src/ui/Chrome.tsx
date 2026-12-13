@@ -1,6 +1,6 @@
 /** Title bar, main menu, ribbon, status bar, command & notification panel. */
 import { useEffect, useRef, useState } from 'react';
-import { DEMO_NOTICE, DEMO_STATUS } from '../core/demo/demoModel';
+import { NOTICE_DEMO, projectNotices } from '../core/model/disclaimer';
 import { createBeamByCoords, createColumnByCoords } from '../core/model/members';
 import { ensureNode } from '../core/model/nodes';
 import { findGridByLabel } from '../core/model/grid';
@@ -15,13 +15,17 @@ export function TitleBar() {
   const dirty = useApp(s => s.dirty);
   const viewDirty = useApp(s => s.viewDirty);
   const file = useApp(s => s.fileName);
-  const isDemo = useApp(s => s.project.meta.description.includes(DEMO_NOTICE));
+  const meta = useApp(s => s.project.meta);
+  const notices = projectNotices({ meta }); // Founder D-20: every project; demo flag only for the demonstration model
   return (
     <div className="titlebar">
       <span className="brand">CIVILVERSE <b>PRO</b></span>
       <span className="module">Module 02 · Structural Modeling</span>
       <span className="pname">{name}{dirty ? ' •' : ''}{!dirty && viewDirty ? ' ◦' : ''}<small>{file ? ` — ${file}` : ' — ยังไม่ได้บันทึกเป็นไฟล์'}</small></span>
-      {isDemo && <span className="demo-flag">{DEMO_STATUS}</span>}
+      <span className="notices">
+        {notices.demo && <span className="demo-flag" data-testid="notice-demo">{NOTICE_DEMO}</span>}
+        <span className="status-flag" data-testid="notice-status" title="ยังไม่มีการวิเคราะห์ ออกแบบ หรือการรับรองโดยวิศวกรสำหรับ revision นี้">{notices.status.join(' · ')}</span>
+      </span>
     </div>
   );
 }
