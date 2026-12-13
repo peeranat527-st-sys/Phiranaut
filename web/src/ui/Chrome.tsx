@@ -15,8 +15,8 @@ export function TitleBar() {
   const dirty = useApp(s => s.dirty);
   const viewDirty = useApp(s => s.viewDirty);
   const file = useApp(s => s.fileName);
-  const meta = useApp(s => s.project.meta);
-  const notices = projectNotices({ meta }); // Founder D-20: every project; demo flag only for the demonstration model
+  const origin = useApp(s => s.origin);
+  const notices = projectNotices(origin); // Founder D-20: every project; demo flag only for the built-in demonstration model (review m02: session origin, not text)
   return (
     <div className="titlebar">
       <span className="brand">CIVILVERSE <b>PRO</b></span>

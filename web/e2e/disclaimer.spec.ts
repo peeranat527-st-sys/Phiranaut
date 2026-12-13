@@ -15,8 +15,9 @@ const box = async (l: Locator) => (await l.boundingBox())!;
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-async function newUserProject(page: Page) {
+async function newUserProject(page: Page, description?: string) {
   await page.locator('.ribbon button[title^="New Project"]').click();
+  if (description !== undefined) await page.getByLabel('Description').fill(description);
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.keyboard.press('Escape'); // grid dialog that follows
   await expect(page.locator('.titlebar .pname')).toContainText('New Project');
@@ -28,6 +29,13 @@ test('demonstration model: demo flag + status; user project: status only', async
   // assistive technology reads the notice itself, not only the tooltip
   await expect(page.getByTestId('notice-status')).toHaveAccessibleName('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
   await newUserProject(page);
+  await expect(page.getByTestId('notice-demo')).toHaveCount(0);
+  await expect(page.getByTestId('notice-status')).toHaveText('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
+});
+
+// review M02-FINAL-m02: the demo flag follows how the project was loaded, never the description text
+test('a user project whose description contains the demo text shows no demo flag', async ({ page }) => {
+  await newUserProject(page, 'DEMONSTRATION MODEL — NOT FOR CONSTRUCTION. คัดลอกมาจากตัวอย่าง');
   await expect(page.getByTestId('notice-demo')).toHaveCount(0);
   await expect(page.getByTestId('notice-status')).toHaveText('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
 });

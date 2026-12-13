@@ -13,6 +13,7 @@
 import { importLegacyModel, isLegacyModel } from '../core/model/legacyImport';
 import { parseProjectWithReport, ProjectFileError, serializeProject, stampSaved } from '../core/model/serialize';
 import type { Project } from '../core/model/schema';
+import { PROJECT_ORIGINS, type ProjectOrigin } from '../core/model/disclaimer';
 import { useApp } from '../store/store';
 
 export const FILE_EXT = '.cvp.json';
@@ -154,11 +155,11 @@ export function confirmDiscard(): boolean {
 }
 
 /** Parse + load. Returns false (and leaves the current project untouched) on any error. */
-export function loadFromText(text: string, fileName: string | null, opts: { dirty?: boolean } = {}): boolean {
+export function loadFromText(text: string, fileName: string | null, opts: { dirty?: boolean; origin?: ProjectOrigin } = {}): boolean {
   const st = useApp.getState();
   try {
     const { project, unknownFields, migratedFrom } = parseProjectWithReport(text);
-    st.load(project, fileName, `เปิดโปรเจค "${project.meta.name}"`);
+    st.load(project, fileName, `เปิดโปรเจค "${project.meta.name}"`, opts.origin ?? 'opened');
     if (opts.dirty) useApp.setState({ dirty: true, savedContent: null });
     if (migratedFrom !== null) st.message('info', `แปลงไฟล์จาก schema v${migratedFrom} เป็น v${project.schemaVersion} แล้ว — บันทึกครั้งถัดไปจะเป็นรูปแบบใหม่`);
     if (unknownFields.length) {
@@ -198,7 +199,7 @@ export function importFromText(text: string, fileName: string): boolean {
   if (isLegacyModel(raw)) {
     try {
       const { project, report } = importLegacyModel(raw, fileName.replace(/\.json$/i, ''));
-      st.load(project, null, `นำเข้าโมเดล 3D Frame เดิม: จุดต่อ ${report.nodes}, เสา ${report.columns}, คาน ${report.beams}, หน้าตัด ${report.sections}, วัสดุ ${report.materials}`);
+      st.load(project, null, `นำเข้าโมเดล 3D Frame เดิม: จุดต่อ ${report.nodes}, เสา ${report.columns}, คาน ${report.beams}, หน้าตัด ${report.sections}, วัสดุ ${report.materials}`, 'imported');
       useApp.setState({ dirty: true, savedContent: null });
       st.message('info', report.axisMapping);
       report.notes.forEach(s => st.message('info', s));
@@ -210,7 +211,7 @@ export function importFromText(text: string, fileName: string): boolean {
       return false;
     }
   }
-  const ok = loadFromText(text, null, { dirty: true });
+  const ok = loadFromText(text, null, { dirty: true, origin: 'imported' });
   if (ok) currentHandle = null;
   return ok;
 }
@@ -231,7 +232,7 @@ export function writeAutosave(): boolean {
   const st = useApp.getState();
   if (!st.dirty && !st.viewDirty) return true;
   try {
-    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ at: new Date().toISOString(), fileName: st.fileName, text: serializeProject(st.project) }));
+    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ at: new Date().toISOString(), fileName: st.fileName, origin: st.origin, text: serializeProject(st.project) }));
     if (autosaveFailing) st.message('info', 'Auto Save กลับมาทำงานแล้ว');
     autosaveFailing = false;
     return true;
@@ -241,13 +242,15 @@ export function writeAutosave(): boolean {
     return false;
   }
 }
-export function readAutosave(): { at: string; fileName: string | null; text: string } | null {
+export function readAutosave(): { at: string; fileName: string | null; origin: ProjectOrigin; text: string } | null {
   try {
     const r = localStorage.getItem(AUTOSAVE_KEY);
     if (!r) return null;
-    const v = JSON.parse(r) as { at?: unknown; fileName?: unknown; text?: unknown };
+    const v = JSON.parse(r) as { at?: unknown; fileName?: unknown; origin?: unknown; text?: unknown };
     if (typeof v?.text !== 'string' || typeof v.at !== 'string') return null;
-    return { at: v.at, fileName: typeof v.fileName === 'string' ? v.fileName : null, text: v.text };
+    // an autosave written before review m02 has no origin: restore it as an opened project (never as the demo)
+    const origin = PROJECT_ORIGINS.find(o => o === v.origin) ?? 'opened';
+    return { at: v.at, fileName: typeof v.fileName === 'string' ? v.fileName : null, origin, text: v.text };
   } catch { return null; }
 }
 export function clearAutosave() { try { localStorage.removeItem(AUTOSAVE_KEY); } catch { /* ignore */ } }

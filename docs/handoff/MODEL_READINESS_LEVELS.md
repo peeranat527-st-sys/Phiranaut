@@ -25,8 +25,8 @@
 ## 3. ข้อความสถานะบนหน้าจอ (Founder D-20 · IMPLEMENTED + TESTED)
 | โมเดล | Title bar | Command log เมื่อเปิด demo |
 |---|---|---|
-| Demonstration model (`DEMO_NOTICE` ใน description) | `DEMONSTRATION MODEL` + `NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED` | "เปิดโมเดลตัวอย่าง: DEMONSTRATION MODEL — NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED" |
-| โครงการที่ผู้ใช้สร้าง / เปิดไฟล์ | `NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED` (ไม่มี DEMONSTRATION MODEL) | — |
+| Demonstration model ในตัวโปรแกรม (session origin `builtin-demo` — ไม่ใช้ข้อความ description · review M02-FINAL-m02) | `DEMONSTRATION MODEL` + `NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED` | "เปิดโมเดลตัวอย่าง: DEMONSTRATION MODEL — NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED" |
+| โครงการที่ผู้ใช้สร้าง / เปิดไฟล์ / import (รวมไฟล์ที่บันทึกจาก demo แล้วเปิดใหม่ — v8 ไม่มี field ตัวตน, D-26) | `NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED` (ไม่มี DEMONSTRATION MODEL) | — |
 โค้ด: `web/src/core/model/disclaimer.ts` (`projectNotices`), `web/src/ui/Chrome.tsx` · เทสต์: `projectNotices.test.ts`, `e2e/disclaimer.spec.ts` (ไม่ทับชื่อโครงการ เมนู ribbon ที่ 1440/1024/375 px)
 - เหตุผล: Phase 1 ไม่มี solver, design engine หรือบันทึกการรับรอง → **ทุกโมเดล** ไม่มีผลรับรองทางโครงสร้าง
 - สถานะ Draft / Preliminary / Unverified / Outdated / Engineer Verified **ยังไม่แสดง** เพราะยังไม่มีข้อมูลรองรับใน schema v8 (sizingStatus, ผลวิเคราะห์, บันทึกรับรอง) → เพิ่มเมื่อ schema v9 และ package ที่เกี่ยวข้องพร้อม ไม่แสดงสถานะที่คำนวณไม่ได้

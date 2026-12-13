@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import { buildDemoProject } from '../core/demo/demoModel';
+import type { ProjectOrigin } from '../core/model/disclaimer';
 import { assertMemberIntegrity, geometryChangedMembers, IntegrityError } from '../core/model/integrity';
 import { createProject, type NewProjectInput } from '../core/model/project';
 import type { Project, ViewSettings } from '../core/model/schema';
@@ -42,6 +43,8 @@ export interface AppState {
   /** content identity of the last saved/loaded state (null = never saved) */
   savedContent: unknown[] | null;
   fileName: string | null;
+  /** how this session's project got here (review M02-FINAL-m02) — session state, not saved in the file */
+  origin: ProjectOrigin;
   selection: SelRef[];
   hover: SelRef | null;
   tool: Tool;
@@ -59,7 +62,8 @@ export interface AppState {
   setView2d: (v: View2DState) => void;
   undo: () => void;
   redo: () => void;
-  load: (p: Project, fileName: string | null, label: string) => void;
+  /** origin defaults to 'opened': only an explicit 'builtin-demo' shows DEMONSTRATION MODEL */
+  load: (p: Project, fileName: string | null, label: string, origin?: ProjectOrigin) => void;
   newProject: (input: NewProjectInput) => void;
   /**
    * Record a completed save. `snapshot` is the project object that was serialised,
@@ -155,6 +159,7 @@ export const useApp = create<AppState>((set, get) => ({
   viewDirty: false,
   savedContent: contentKey(initial),
   fileName: null,
+  origin: 'builtin-demo',
   selection: [],
   view2d: null,
   hover: null,
@@ -203,14 +208,14 @@ export const useApp = create<AppState>((set, get) => ({
   undo: () => step(get, set, 'undo'),
   redo: () => step(get, set, 'redo'),
 
-  load: (p, fileName, label) => {
-    set({ project: p, fileName, sessionId: newSessionId(), history: { past: [], future: [] }, dirty: false, viewDirty: false, savedContent: contentKey(p), selection: [], hover: null, pendingNode: null, issues: validateProject(p), defaults: pickDefaults(p) });
+  load: (p, fileName, label, origin = 'opened') => {
+    set({ project: p, fileName, origin, sessionId: newSessionId(), history: { past: [], future: [] }, dirty: false, viewDirty: false, savedContent: contentKey(p), selection: [], hover: null, pendingNode: null, issues: validateProject(p), defaults: pickDefaults(p) });
     get().message('success', label);
     get().requestCamera('fit');
   },
   newProject: input => {
     const p = createProject(input);
-    get().load(p, null, `สร้างโปรเจคใหม่ "${p.meta.name}"`);
+    get().load(p, null, `สร้างโปรเจคใหม่ "${p.meta.name}"`, 'new');
     set({ dirty: true, savedContent: null });
   },
   markSaved: (snapshot, stamped, fileName, sessionId) => {

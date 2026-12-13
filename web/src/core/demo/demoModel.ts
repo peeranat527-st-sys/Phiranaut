@@ -12,6 +12,7 @@ import { addOpening, createSlabs, createSlabsFromBays, rectPolygon, slabBays } f
 import { setStories, sortedStories } from '../model/story';
 import type { Project } from '../model/schema';
 
+/** Text placed in the demo's description for the reader. NOT an identity: the demo flag comes from the session origin (review M02-FINAL-m02). */
 export const DEMO_NOTICE = 'DEMONSTRATION MODEL — NOT FOR CONSTRUCTION';
 
 /** schema v8 (review M-06): the demonstration sections are sample data */
