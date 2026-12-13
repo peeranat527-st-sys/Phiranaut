@@ -24,7 +24,7 @@ export function TitleBar() {
       <span className="pname">{name}{dirty ? ' •' : ''}{!dirty && viewDirty ? ' ◦' : ''}<small>{file ? ` — ${file}` : ' — ยังไม่ได้บันทึกเป็นไฟล์'}</small></span>
       <span className="notices">
         {notices.demo && <span className="demo-flag" data-testid="notice-demo">{NOTICE_DEMO}</span>}
-        <span className="status-flag" data-testid="notice-status" title="ยังไม่มีการวิเคราะห์ ออกแบบ หรือการรับรองโดยวิศวกรสำหรับ revision นี้">{notices.status.join(' · ')}</span>
+        <span className="status-flag" data-testid="notice-status" aria-label={notices.status.join(" · ")} title="ยังไม่มีการวิเคราะห์ ออกแบบ หรือการรับรองโดยวิศวกรสำหรับ revision นี้">{notices.status.join(' · ')}</span>
       </span>
     </div>
   );

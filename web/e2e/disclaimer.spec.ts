@@ -25,6 +25,8 @@ async function newUserProject(page: Page) {
 test('demonstration model: demo flag + status; user project: status only', async ({ page }) => {
   await expect(page.getByTestId('notice-demo')).toHaveText('DEMONSTRATION MODEL');
   await expect(page.getByTestId('notice-status')).toHaveText('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
+  // assistive technology reads the notice itself, not only the tooltip
+  await expect(page.getByTestId('notice-status')).toHaveAccessibleName('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
   await newUserProject(page);
   await expect(page.getByTestId('notice-demo')).toHaveCount(0);
   await expect(page.getByTestId('notice-status')).toHaveText('NOT FOR CONSTRUCTION · NOT STRUCTURALLY VERIFIED');
@@ -44,6 +46,11 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 700 }, 
     const title = await box(page.locator('.titlebar')), menu = await box(page.locator('.menubar'));
     expect(title.y + title.height).toBeLessThanOrEqual(menu.y + 0.5);
     for (const b of [n, s, d]) expect(b.y + b.height).toBeLessThanOrEqual(title.y + title.height + 0.5);
+    // nothing runs off the window (review D-20: small screens)
+    for (const [label, b] of [['name', n], ['status', s], ['demo', d]] as const) {
+      expect(b.x, `${label} left`).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, `${label} right`).toBeLessThanOrEqual(size.width + 0.5);
+    }
     // the status text is fully readable (not clipped)
     expect(await status.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   });

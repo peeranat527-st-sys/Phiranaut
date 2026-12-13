@@ -14,7 +14,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 .num, td.num { font-variant-numeric: tabular-nums; }
 
-.app { display: grid; grid-template-rows: auto auto auto 1fr auto; height: 100%; }
+.app { display: grid; grid-template-rows: auto auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); height: 100%; } /* D-20: rows fit the window (the implicit auto column grew to the widest row and the title bar ran off small screens) */
 
 /* title */
 .titlebar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 12px; background: var(--title); color: var(--title-ink); }
